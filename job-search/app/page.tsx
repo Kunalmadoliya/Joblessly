@@ -62,7 +62,6 @@ export default function Home() {
         <Workflow />
         <Ticker />
         <Who />
-        <AiNote />
         <Pricing />
         <Faq />
         <Closing />
@@ -320,26 +319,22 @@ function Ticker() {
 }
 
 function Who() {
+  const words = ["Freshers.", "Students.", "Freelancers.", "Switchers."];
   return (
-    <section id="who" className="scroll-mt-24 px-5 py-24 text-center">
-      <p className="reveal text-[15px] font-semibold text-muted">Made for people without a referral</p>
-      <h2 className="display reveal mx-auto mt-6 max-w-6xl text-[clamp(3rem,9vw,8.4rem)]">
-        Freshers. <span className="text-muted">Students. Freelancers. Switchers.</span>
-      </h2>
-      <p className="reveal mx-auto mt-8 max-w-2xl text-[clamp(1.05rem,1.6vw,1.3rem)] leading-relaxed text-muted">
-        No experience to show an ATS, no senior to refer you, and every portal wants two years. Skip the queue and talk to the people who hire.
-      </p>
-    </section>
-  );
-}
-
-function AiNote() {
-  return (
-    <section className="border-y border-line px-5 py-20 text-center">
-      <p className="display reveal mx-auto max-w-5xl text-[clamp(2rem,4.6vw,3.8rem)]">
-        An AI wrote every line of this site. It has made <span className="text-brand">0</span> phone calls.
-      </p>
-      <p className="reveal mt-5 text-[17px] text-muted">That part&rsquo;s yours.</p>
+    <section id="who" className="who-track relative scroll-mt-24 px-5 text-center">
+      <div className="who-stage flex flex-col items-center justify-center py-24">
+        <p className="text-[15px] font-semibold text-muted">Made for people without a referral</p>
+        <h2 className="display mt-6 max-w-6xl text-[clamp(3rem,9vw,8.4rem)]">
+          {words.map((w) => (
+            <span key={w} className="who-word block">
+              {w}
+            </span>
+          ))}
+        </h2>
+        <p className="mx-auto mt-8 max-w-2xl text-[clamp(1.05rem,1.6vw,1.3rem)] leading-relaxed text-muted">
+          No experience to show an ATS, no senior to refer you, and every portal wants two years. Skip the queue and talk to the people who hire.
+        </p>
+      </div>
     </section>
   );
 }
@@ -399,7 +394,7 @@ function Faq() {
         <h2 className="display reveal mb-10 text-center text-[clamp(2.6rem,6vw,5.2rem)]">Questions.</h2>
         <div className="divide-y divide-line border-y border-line">
           {FAQ.map((f) => (
-            <details key={f.q} className="group py-5">
+            <details key={f.q} name="faq" className="group py-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-[17px] font-semibold">
                 {f.q}
                 <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-paper text-[20px] leading-none transition-transform duration-200 group-open:rotate-45">+</span>

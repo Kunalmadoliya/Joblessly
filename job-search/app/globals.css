@@ -368,3 +368,47 @@ dialog::backdrop {
   --logo-body: var(--color-sun);
   --logo-person: #2a1a10;
 }
+
+.who-word {
+  color: color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+.who-word:first-child {
+  color: var(--color-ink);
+}
+@keyframes who-lit {
+  0% { color: color-mix(in srgb, var(--color-ink) 22%, transparent); }
+  25%, 75% { color: var(--color-ink); }
+  100% { color: color-mix(in srgb, var(--color-ink) 22%, transparent); }
+}
+@keyframes who-lit-first {
+  0%, 75% { color: var(--color-ink); }
+  100% { color: color-mix(in srgb, var(--color-ink) 22%, transparent); }
+}
+@keyframes who-lit-last {
+  0% { color: color-mix(in srgb, var(--color-ink) 22%, transparent); }
+  25%, 100% { color: var(--color-ink); }
+}
+@supports (animation-timeline: view()) {
+  .who-track {
+    height: 280vh;
+    view-timeline-name: --who;
+  }
+  .who-stage {
+    position: sticky;
+    top: 0;
+    min-height: 100svh;
+  }
+  .who-word {
+    animation: who-lit linear both;
+    animation-timeline: --who;
+  }
+  .who-word:nth-child(1) { animation-name: who-lit-first; animation-range: contain 0% contain 25%; }
+  .who-word:nth-child(2) { animation-range: contain 22% contain 50%; }
+  .who-word:nth-child(3) { animation-range: contain 47% contain 75%; }
+  .who-word:nth-child(4) { animation-name: who-lit-last; animation-range: contain 72% contain 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .who-track { height: auto; }
+  .who-stage { position: static; min-height: 0; }
+  .who-word { animation: none; }
+}
