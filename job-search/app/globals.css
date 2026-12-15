@@ -3,29 +3,29 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-canvas: #ffffff;
-  --color-paper: #f6f5f3;
-  --color-sheet: #ffffff;
-  --color-line: #ebe8e4;
-  --color-line-strong: #d3cec7;
-  --color-ink: #1c1917;
-  --color-ink-soft: #3a3532;
-  --color-ink-raise: #f6f5f3;
-  --color-text: #1c1917;
-  --color-muted: #6b6560;
-  --color-veil: #6b6560;
-  --color-veil-soft: #3a3532;
-  --color-rim: #d3cec7;
+  --color-canvas: #f3ebdd;
+  --color-paper: #eadfcb;
+  --color-sheet: #fcf8f1;
+  --color-line: #e3d6c0;
+  --color-line-strong: #c8b496;
+  --color-ink: #2a1a10;
+  --color-ink-soft: #46301f;
+  --color-ink-raise: #eadfcb;
+  --color-text: #2a1a10;
+  --color-muted: #76604c;
+  --color-veil: #76604c;
+  --color-veil-soft: #46301f;
+  --color-rim: #c8b496;
 
-  --color-brand: #d4460b;
-  --color-brand-soft: #b93c09;
-  --color-on-brand: #ffffff;
-  --color-night: #1c1917;
-  --color-sun: #ffdcc7;
-  --color-rose: #ffd6cf;
-  --color-mint: #efede9;
-  --color-peach: #ffeadb;
-  --color-sage: #f5f2ee;
+  --color-brand: #c24e14;
+  --color-brand-soft: #a8420f;
+  --color-on-brand: #fffaf3;
+  --color-night: #2a1a10;
+  --color-sun: #e8b08a;
+  --color-rose: #f4b3a2;
+  --color-mint: #cfd9a4;
+  --color-peach: #f6d4b8;
+  --color-sage: #e6d3b0;
 
   --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
@@ -38,22 +38,22 @@
 }
 
 html.dark {
-  --color-canvas: #0f0e0d;
-  --color-paper: #1f1c1a;
-  --color-sheet: #171513;
-  --color-line: #2a2724;
-  --color-line-strong: #46413c;
-  --color-ink: #f5f3f0;
-  --color-ink-soft: #d6d1cb;
-  --color-ink-raise: #1f1c1a;
-  --color-text: #f5f3f0;
-  --color-muted: #a8a29e;
-  --color-veil: #a8a29e;
-  --color-veil-soft: #d6d1cb;
-  --color-rim: #46413c;
-  --color-brand: #f26b2a;
-  --color-brand-soft: #f5844b;
-  --color-on-brand: #1a0d05;
+  --color-canvas: #19110b;
+  --color-paper: #2b1f16;
+  --color-sheet: #221810;
+  --color-line: #3a2b1f;
+  --color-line-strong: #5c4633;
+  --color-ink: #f6ecdd;
+  --color-ink-soft: #e2d2bc;
+  --color-ink-raise: #2b1f16;
+  --color-text: #f6ecdd;
+  --color-muted: #bea78e;
+  --color-veil: #bea78e;
+  --color-veil-soft: #e2d2bc;
+  --color-rim: #5c4633;
+  --color-brand: #ef7a3a;
+  --color-brand-soft: #f39158;
+  --color-on-brand: #1c0f06;
   color-scheme: dark;
 }
 
@@ -75,9 +75,18 @@ body {
   color: var(--color-on-brand);
 }
 
-:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-brand);
+:where(a, button, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-ink);
   outline-offset: 3px;
+}
+:where(input, textarea):focus-visible {
+  outline: none;
+}
+.pill-field {
+  transition: box-shadow 150ms var(--ease-out);
+}
+.pill-field:focus-within {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand) 22%, transparent);
 }
 
 .tabular {
@@ -275,22 +284,22 @@ dialog::backdrop {
 }
 
 .on-color {
-  --color-ink: #1c1917;
-  --color-ink-soft: #3a3532;
-  --color-text: #1c1917;
-  --color-muted: #5e5853;
-  --color-veil: #5e5853;
-  --color-veil-soft: #3a3532;
-  --color-line: rgb(28 25 23 / 0.1);
-  --color-line-strong: rgb(28 25 23 / 0.28);
-  --color-rim: rgb(28 25 23 / 0.28);
-  --color-sheet: #ffffff;
-  --color-paper: rgb(255 255 255 / 0.65);
-  --color-ink-raise: rgb(28 25 23 / 0.08);
-  --color-brand: #d4460b;
-  --color-brand-soft: #b93c09;
-  --color-on-brand: #ffffff;
-  color: #1c1917;
+  --color-ink: #2a1a10;
+  --color-ink-soft: #46301f;
+  --color-text: #2a1a10;
+  --color-muted: #5a4535;
+  --color-veil: #5a4535;
+  --color-veil-soft: #46301f;
+  --color-line: rgb(42 26 16 / 0.14);
+  --color-line-strong: rgb(42 26 16 / 0.32);
+  --color-rim: rgb(42 26 16 / 0.32);
+  --color-sheet: #fffaf3;
+  --color-paper: rgb(255 250 243 / 0.6);
+  --color-ink-raise: rgb(42 26 16 / 0.1);
+  --color-brand: #c24e14;
+  --color-brand-soft: #a8420f;
+  --color-on-brand: #fffaf3;
+  color: #2a1a10;
 }
 .on-brand {
   --color-ink: var(--color-on-brand);
@@ -365,8 +374,8 @@ dialog::backdrop {
 }
 
 .on-brand {
-  --logo-body: #ffffff;
-  --logo-person: #d4460b;
+  --logo-body: #fbe3cf;
+  --logo-person: #2a1a10;
 }
 
 .who-word {

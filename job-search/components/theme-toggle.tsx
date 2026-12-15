@@ -4,27 +4,35 @@ import { useSyncExternalStore, type MouseEvent } from "react";
 import type { ThemeMode } from "@/lib/theme";
 import { cx } from "./ui";
 
-declare global {
-  interface Window {
-    __applyTheme?: () => void;
-  }
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function applyMode(mode: ThemeMode) {
+  try {
+    localStorage.setItem("theme", mode);
+  } catch {}
+  const root = document.documentElement;
+  root.classList.toggle("dark", mode === "dark" || (mode === "system" && matchMedia(DARK_QUERY).matches));
+  root.dataset.theme = mode;
 }
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  return () => observer.disconnect();
+  const query = matchMedia(DARK_QUERY);
+  const follow = () => {
+    if (read() === "system") document.documentElement.classList.toggle("dark", query.matches);
+  };
+  query.addEventListener("change", follow);
+  return () => {
+    observer.disconnect();
+    query.removeEventListener("change", follow);
+  };
 }
 const read = () => (document.documentElement.dataset.theme as ThemeMode | undefined) ?? "system";
 
 function choose(mode: ThemeMode, e: MouseEvent<HTMLButtonElement>) {
-  const apply = () => {
-    try {
-      localStorage.setItem("theme", mode);
-    } catch {}
-    window.__applyTheme?.();
-  };
-  const willBeDark = mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const apply = () => applyMode(mode);
+  const willBeDark = mode === "dark" || (mode === "system" && matchMedia(DARK_QUERY).matches);
   const changes = willBeDark !== document.documentElement.classList.contains("dark");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!changes || !document.startViewTransition || reduce) return apply();

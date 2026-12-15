@@ -70,7 +70,7 @@ function SearchTile() {
     <Card className="p-6 md:col-span-4 md:p-8">
       <h1 className="display text-[clamp(2.4rem,5vw,4rem)]">Who are you calling today?</h1>
       <form
-        className="mt-6 flex items-center gap-2 rounded-full border border-ink p-1.5 pl-5"
+        className="pill-field mt-6 flex items-center gap-2 rounded-full border border-ink p-1.5 pl-5"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();

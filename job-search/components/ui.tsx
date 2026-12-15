@@ -67,9 +67,9 @@ export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: st
 }
 
 export const inputCls =
-  "w-full rounded-field border border-line bg-sheet px-4 h-11 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-colors focus:border-ink";
+  "w-full rounded-field border border-line bg-sheet px-4 h-11 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] focus:border-ink focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_18%,transparent)]";
 export const textareaCls =
-  "w-full rounded-field border border-line bg-sheet px-4 py-3 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-colors focus:border-ink";
+  "w-full rounded-field border border-line bg-sheet px-4 py-3 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] focus:border-ink focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_18%,transparent)]";
 
 export function FieldError({ children }: { children?: ReactNode }) {
   if (!children) return null;

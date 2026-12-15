@@ -74,7 +74,7 @@ export default function Home() {
 function Nav() {
   return (
     <div className="sticky top-3 z-30 px-3">
-      <header className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 rounded-full border border-line bg-sheet/80 pl-5 pr-2 shadow-[0_10px_30px_-18px_rgb(28_25_23/0.35)] backdrop-blur-md">
+      <header className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 rounded-full border border-line bg-sheet/80 pl-5 pr-2 shadow-[0_10px_30px_-18px_rgb(42_26_16/0.35)] backdrop-blur-md">
         <Link href="/" aria-label="Joblessly home">
           <Wordmark className="text-[22px]" />
         </Link>
@@ -94,7 +94,7 @@ function Nav() {
 
 function Sticker({ className, style, children }: { className: string; style: CSSProperties; children: ReactNode }) {
   return (
-    <div aria-hidden style={style} className={cx("float on-color absolute hidden rounded-[20px] px-4 py-3 text-left shadow-[0_18px_40px_-22px_rgb(28_25_23/0.55)] xl:block", className)}>
+    <div aria-hidden style={style} className={cx("float on-color absolute hidden rounded-[20px] px-4 py-3 text-left shadow-[0_18px_40px_-22px_rgb(42_26_16/0.55)] xl:block", className)}>
       {children}
     </div>
   );
@@ -125,7 +125,7 @@ function Hero() {
         <span className="sr-only">AI took your first job? Stop applying. Start calling.</span>
         <span aria-hidden className="rise block" style={at(0)}>AI took your</span>
         <span aria-hidden className="rise mt-2 block" style={at(1)}>
-          <span className="inline-block -rotate-2 rounded-[0.22em] bg-brand px-[0.2em] pb-[0.06em] text-on-brand shadow-[0_0.12em_0_rgb(28_25_23/0.9)]">
+          <span className="inline-block -rotate-2 rounded-[0.22em] bg-brand px-[0.2em] pb-[0.06em] text-on-brand shadow-[0_0.12em_0_rgb(42_26_16/0.9)]">
             <span className="rotator center">
               <span>
                 {[...words, words[0]].map((w, i) => (
@@ -142,7 +142,7 @@ function Hero() {
       </p>
 
       <div className="rise mx-auto mt-9 flex max-w-xl flex-col items-center gap-3" style={at(3)}>
-        <form action="/sign-up" className="flex w-full items-center gap-2 rounded-full border-2 border-ink bg-sheet p-1.5 pl-5 shadow-[0_6px_0_var(--color-ink)]">
+        <form action="/sign-up" className="flex w-full items-center gap-2 rounded-full border-2 border-ink bg-sheet p-1.5 pl-5 shadow-[0_6px_0_var(--color-ink)] transition-[box-shadow] duration-150 focus-within:shadow-[0_6px_0_var(--color-ink),0_0_0_6px_color-mix(in_srgb,var(--color-brand)_22%,transparent)]">
           <label htmlFor="hero-q" className="sr-only">Company name or website</label>
           <input id="hero-q" name="q" placeholder="Type a company you like" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted" />
           <button className="h-11 shrink-0 rounded-full bg-brand px-5 text-[14px] font-semibold text-on-brand transition-[background-color,transform] duration-150 hover:bg-brand-soft active:scale-[0.97]">
@@ -189,7 +189,7 @@ function Workflow() {
           ))}
         </ol>
 
-        <div aria-hidden className="relative overflow-hidden rounded-[32px] border border-line bg-sheet shadow-[0_40px_80px_-40px_rgb(28_25_23/0.45)]">
+        <div aria-hidden className="relative overflow-hidden rounded-[32px] border border-line bg-sheet shadow-[0_40px_80px_-40px_rgb(42_26_16/0.45)]">
           <div className="flex items-center gap-1.5 border-b border-line px-5 py-3.5">
             <span className="size-3 rounded-full bg-rose" />
             <span className="size-3 rounded-full bg-sun" />
@@ -373,7 +373,7 @@ function Pricing() {
                   href={plan.id === "free" ? "/sign-up" : `/sign-up?plan=${plan.id}`}
                   className={cx(
                     "mt-8 flex h-14 items-center justify-center rounded-full text-[16px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97]",
-                    brand ? "bg-white text-night hover:bg-peach" : plan.id === "pro" ? "bg-brand text-white hover:bg-brand-soft" : "border-2 border-ink hover:bg-paper",
+                    brand ? "bg-sun text-night hover:bg-peach" : plan.id === "pro" ? "bg-night text-sun hover:opacity-90" : "border-2 border-ink hover:bg-paper",
                   )}
                 >
                   {cta}
@@ -414,7 +414,7 @@ function Closing() {
       <div className="on-brand reveal relative mx-auto max-w-[1400px] overflow-hidden rounded-[36px] bg-brand px-6 py-24 text-center md:py-32">
         <h2 className="display relative mx-auto max-w-5xl text-[clamp(3rem,8vw,7rem)]">AI can&rsquo;t take a phone call. You can.</h2>
         <div className="relative mt-10 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/sign-up" className="flex h-14 items-center rounded-full bg-white px-8 text-[16px] font-semibold text-night shadow-[0_5px_0_rgb(28_25_23/0.85)] transition-transform duration-150 active:translate-y-[3px] active:shadow-[0_2px_0_rgb(28_25_23/0.85)]">
+          <Link href="/sign-up" className="flex h-14 items-center rounded-full bg-sun px-8 text-[16px] font-semibold text-night shadow-[0_5px_0_rgb(42_26_16/0.85)] transition-transform duration-150 active:translate-y-[3px] active:shadow-[0_2px_0_rgb(42_26_16/0.85)]">
             Start free
           </Link>
           <ShareButton label="Send to a friend" tone="ghost" className="h-14 border-2 border-rim px-8 text-[16px] !text-on-brand hover:!bg-brand-soft" />
@@ -435,7 +435,7 @@ function Footer() {
       <p>Joblessly only reads pages a company publishes, follows each site&rsquo;s robots.txt and waits between requests.</p>
       <p>Emails go out from your own Gmail. Your inbox is read only after you allow it, and only to sort replies.</p>
       <div className="flex items-start gap-3 md:justify-end">
-        <span className="pt-2.5 font-semibold text-ink">Theme</span>
+        <span className="pt-2 font-semibold text-ink">Theme</span>
         <ThemeToggle />
       </div>
     </footer>
