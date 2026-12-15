@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Providers } from "@/components/providers";
@@ -33,7 +32,6 @@ async function Gate({ children }: { children: React.ReactNode }) {
               <span className="rounded-full border border-rim px-2.5 py-0.5 text-[12px] font-semibold">Admin</span>
             </div>
             <div className="flex items-center gap-3">
-              <ThemeToggle />
               <Link href="/app" className="text-[14px] font-semibold text-muted hover:text-ink">Back to app</Link>
             </div>
           </div>

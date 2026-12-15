@@ -3,47 +3,62 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-paper: #f5f5f5;
-  --color-sheet: #ffffff;
-  --color-line: #e5e5e5;
-  --color-line-strong: #bdbdbd;
-  --color-ink: #000000;
-  --color-ink-soft: #262626;
-  --color-ink-raise: #f0f0f0;
-  --color-text: #000000;
-  --color-muted: #666666;
-  --color-veil: #666666;
-  --color-veil-soft: #333333;
-  --color-rim: #d4d4d4;
+  --color-canvas: #f3ebdd;
+  --color-paper: #eadfcb;
+  --color-sheet: #fcf8f1;
+  --color-line: #e3d6c0;
+  --color-line-strong: #c8b496;
+  --color-ink: #2a1a10;
+  --color-ink-soft: #46301f;
+  --color-ink-raise: #eadfcb;
+  --color-text: #2a1a10;
+  --color-muted: #76604c;
+  --color-veil: #76604c;
+  --color-veil-soft: #46301f;
+  --color-rim: #c8b496;
+
+  --color-brand: #c24e14;
+  --color-brand-soft: #a8420f;
+  --color-on-brand: #fffaf3;
+  --color-night: #2a1a10;
+  --color-sun: #f6c453;
+  --color-rose: #f4b3a2;
+  --color-mint: #cfd9a4;
+  --color-peach: #f8c9a0;
+  --color-sage: #e6d3b0;
 
   --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
 
-  --radius-card: 24px;
-  --radius-field: 12px;
+  --radius-card: 28px;
+  --radius-field: 14px;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 html.dark {
-  --color-paper: #121212;
-  --color-sheet: #000000;
-  --color-line: #222222;
-  --color-line-strong: #4a4a4a;
-  --color-ink: #ffffff;
-  --color-ink-soft: #d9d9d9;
-  --color-ink-raise: #161616;
-  --color-text: #ffffff;
-  --color-muted: #9a9a9a;
-  --color-veil: #9a9a9a;
-  --color-veil-soft: #cccccc;
-  --color-rim: #333333;
+  --color-canvas: #19110b;
+  --color-paper: #2b1f16;
+  --color-sheet: #221810;
+  --color-line: #3a2b1f;
+  --color-line-strong: #5c4633;
+  --color-ink: #f6ecdd;
+  --color-ink-soft: #e2d2bc;
+  --color-ink-raise: #2b1f16;
+  --color-text: #f6ecdd;
+  --color-muted: #bea78e;
+  --color-veil: #bea78e;
+  --color-veil-soft: #e2d2bc;
+  --color-rim: #5c4633;
+  --color-brand: #ef7a3a;
+  --color-brand-soft: #f39158;
+  --color-on-brand: #1c0f06;
   color-scheme: dark;
 }
 
 html {
-  background: var(--color-sheet);
+  background: var(--color-canvas);
   color: var(--color-text);
   color-scheme: light;
   -webkit-font-smoothing: antialiased;
@@ -56,12 +71,12 @@ body {
 }
 
 ::selection {
-  background: var(--color-ink);
-  color: var(--color-sheet);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
 }
 
 :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-brand);
   outline-offset: 3px;
 }
 
@@ -244,4 +259,112 @@ dialog::backdrop {
 
 .rotator.center > span > span {
   text-align: center;
+}
+
+@keyframes float {
+  from { transform: translateY(0) rotate(var(--r, 0deg)); }
+  to { transform: translateY(-10px) rotate(var(--r, 0deg)); }
+}
+.float {
+  transform: rotate(var(--r, 0deg));
+  animation: float 3.6s var(--ease-in-out) infinite alternate;
+  animation-delay: var(--d, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .float { animation: none; }
+}
+
+.on-color {
+  --color-ink: #2a1a10;
+  --color-ink-soft: #46301f;
+  --color-text: #2a1a10;
+  --color-muted: #5a4535;
+  --color-veil: #5a4535;
+  --color-veil-soft: #46301f;
+  --color-line: rgb(42 26 16 / 0.14);
+  --color-line-strong: rgb(42 26 16 / 0.32);
+  --color-rim: rgb(42 26 16 / 0.32);
+  --color-sheet: #fffaf3;
+  --color-paper: rgb(255 250 243 / 0.6);
+  --color-ink-raise: rgb(42 26 16 / 0.1);
+  --color-brand: #c24e14;
+  --color-brand-soft: #a8420f;
+  --color-on-brand: #fffaf3;
+  color: #2a1a10;
+}
+.on-brand {
+  --color-ink: var(--color-on-brand);
+  --color-text: var(--color-on-brand);
+  --color-muted: color-mix(in srgb, var(--color-on-brand) 78%, transparent);
+  --color-veil: color-mix(in srgb, var(--color-on-brand) 78%, transparent);
+  --color-line: color-mix(in srgb, var(--color-on-brand) 22%, transparent);
+  --color-rim: color-mix(in srgb, var(--color-on-brand) 40%, transparent);
+  color: var(--color-on-brand);
+}
+
+.flow-step {
+  animation: flow-step 18s linear infinite both;
+  animation-delay: calc(var(--n) * 3s - 18s);
+}
+@keyframes flow-step {
+  0%, 16% { opacity: 1; }
+  17.5%, 100% { opacity: 0.38; }
+}
+.flow-bar {
+  transform-origin: left;
+  animation: flow-bar 18s linear infinite both;
+  animation-delay: calc(var(--n) * 3s - 18s);
+}
+@keyframes flow-bar {
+  0% { transform: scaleX(0); }
+  16.6% { transform: scaleX(1); }
+  16.7%, 100% { transform: scaleX(0); }
+}
+.flow-pane {
+  position: absolute;
+  inset: 0;
+  animation: flow-pane 18s var(--ease-out) infinite both;
+  animation-delay: calc(var(--n) * 3s - 18s);
+}
+@keyframes flow-pane {
+  0% { opacity: 0; transform: translateY(18px) scale(0.98); }
+  3%, 15% { opacity: 1; transform: none; }
+  16.6%, 100% { opacity: 0; transform: translateY(-12px); }
+}
+.flow-item {
+  animation: flow-item 18s var(--ease-out) infinite both;
+  animation-delay: calc(var(--n) * 3s - 18s + var(--o, 0ms));
+}
+@keyframes flow-item {
+  0% { opacity: 0; transform: translateY(12px); }
+  3%, 100% { opacity: 1; transform: none; }
+}
+.flow-type {
+  animation: flow-type 18s steps(30, end) infinite both;
+  animation-delay: calc(var(--n) * 3s - 18s + var(--o, 0ms));
+}
+@keyframes flow-type {
+  0% { clip-path: inset(0 100% 0 0); }
+  5%, 100% { clip-path: inset(0 0 0 0); }
+}
+.flow-fly {
+  animation: flow-fly 18s var(--ease-in-out) infinite both;
+  animation-delay: calc(var(--n) * 3s - 18s + 900ms);
+}
+@keyframes flow-fly {
+  0% { transform: none; opacity: 1; }
+  5% { transform: translate(140px, -60px) rotate(-12deg); opacity: 0; }
+  100% { transform: translate(140px, -60px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-step, .flow-item, .flow-type, .flow-fly { animation: none; }
+  .flow-bar { animation: none; transform: scaleX(0); }
+  .flow-pane { animation: none; opacity: 0; }
+  .flow-pane:first-child { opacity: 1; }
+}
+
+.on-brand {
+  --logo-body: var(--color-sun);
+  --logo-person: #2a1a10;
 }

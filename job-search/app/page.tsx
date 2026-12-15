@@ -2,12 +2,12 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ShareButton } from "@/components/share";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Badge, ButtonLink, Wordmark, cx } from "@/components/ui";
+import { ButtonLink, Wordmark, cx } from "@/components/ui";
 import { PLANS } from "@/lib/billing/plans";
 import { SITE } from "@/lib/site";
 
 const at = (i: number) => ({ "--i": i }) as CSSProperties;
-const after = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+const tilt = (deg: number, delay = 0) => ({ "--r": `${deg}deg`, "--d": `${delay}ms` }) as CSSProperties;
 
 const FAQ = [
   {
@@ -59,10 +59,10 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
-        <Bento />
+        <Workflow />
         <Ticker />
-        <Flow />
         <Who />
+        <AiNote />
         <Pricing />
         <Faq />
         <Closing />
@@ -74,187 +74,226 @@ export default function Home() {
 
 function Nav() {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-sheet/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-5">
+    <div className="sticky top-3 z-30 px-3">
+      <header className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 rounded-full border border-line bg-sheet/80 pl-5 pr-2 shadow-[0_10px_30px_-18px_rgb(42_26_16/0.35)] backdrop-blur-md">
         <Link href="/" aria-label="Joblessly home">
-          <Wordmark className="text-[24px]" />
+          <Wordmark className="text-[22px]" />
         </Link>
-        <nav className="flex items-center gap-1 text-[14px]" aria-label="Main">
-          <a href="#how" className="hidden rounded-full px-3.5 py-2 font-semibold text-muted hover:text-ink md:block">How it works</a>
-          <a href="#who" className="hidden rounded-full px-3.5 py-2 font-semibold text-muted hover:text-ink md:block">Who it&rsquo;s for</a>
-          <a href="#pricing" className="hidden rounded-full px-3.5 py-2 font-semibold text-muted hover:text-ink md:block">Pricing</a>
-          <ThemeToggle className="mx-1" />
-          <Link href="/sign-in" className="hidden rounded-full px-3 py-2 font-semibold text-ink sm:block">Sign in</Link>
-          <ButtonLink href="/sign-up">Start free</ButtonLink>
+        <nav className="hidden items-center gap-1 text-[14px] md:flex" aria-label="Main">
+          <a href="#how" className="rounded-full px-3.5 py-2 font-semibold text-muted transition-colors hover:text-ink">How it works</a>
+          <a href="#who" className="rounded-full px-3.5 py-2 font-semibold text-muted transition-colors hover:text-ink">Who it&rsquo;s for</a>
+          <a href="#pricing" className="rounded-full px-3.5 py-2 font-semibold text-muted transition-colors hover:text-ink">Pricing</a>
         </nav>
-      </div>
-    </header>
+        <div className="flex items-center gap-1">
+          <Link href="/sign-in" className="rounded-full px-3.5 py-2 text-[14px] font-semibold">Sign in</Link>
+          <ButtonLink href="/sign-up">Start free</ButtonLink>
+        </div>
+      </header>
+    </div>
+  );
+}
+
+function Sticker({ className, style, children }: { className: string; style: CSSProperties; children: ReactNode }) {
+  return (
+    <div aria-hidden style={style} className={cx("float on-color absolute hidden rounded-[20px] px-4 py-3 text-left shadow-[0_18px_40px_-22px_rgb(42_26_16/0.55)] xl:block", className)}>
+      {children}
+    </div>
   );
 }
 
 function Hero() {
   const words = ["first job?", "internship?", "placement?", "interview?"];
   return (
-    <section className="mx-auto max-w-7xl px-5 pb-16 pt-14 text-center md:pb-24 md:pt-24">
-      <p className="rise inline-flex items-center gap-2 rounded-full border border-line px-3.5 py-1.5 text-[13px] font-semibold" style={at(0)}>
-        <span className="ping size-2 rounded-full bg-ink text-ink" aria-hidden />
-        For freshers. Yes, an AI built this.
-      </p>
-      <h1 className="display mt-7 text-[clamp(3.3rem,10.5vw,9.6rem)]">
+    <section className="relative mx-auto max-w-7xl px-5 pb-20 pt-20 text-center md:pb-28 md:pt-28">
+      <Sticker className="left-6 top-24 bg-sun" style={tilt(-7)}>
+        <p className="text-[12px] font-semibold text-muted">Found on /contact</p>
+        <p className="tabular text-[16px] font-bold">+91 80 4718 2290</p>
+      </Sticker>
+      <Sticker className="right-4 top-32 bg-rose" style={tilt(6, 600)}>
+        <p className="text-[12px] font-semibold text-muted">Mail server found</p>
+        <p className="text-[16px] font-bold">hr@kestrel.in ✓</p>
+      </Sticker>
+      <Sticker className="bottom-24 left-16 bg-mint" style={tilt(5, 1200)}>
+        <p className="text-[12px] font-semibold text-muted">Didn&rsquo;t pick up</p>
+        <p className="text-[16px] font-bold">Call back in 15 min</p>
+      </Sticker>
+      <Sticker className="bottom-32 right-14 bg-peach" style={tilt(-5, 300)}>
+        <p className="text-[12px] font-semibold text-muted">Reply sorted</p>
+        <p className="text-[16px] font-bold">Interview on Thursday?</p>
+      </Sticker>
+
+      <h1 className="display relative text-[clamp(3.2rem,10vw,9rem)]">
         <span className="sr-only">AI took your first job? Stop applying. Start calling.</span>
-        <span aria-hidden className="rise block" style={at(1)}>AI took your</span>
-        <span aria-hidden className="rise block" style={at(2)}>
-          <span className="rotator center">
-            <span>
-              {[...words, words[0]].map((w, i) => (
-                <span key={i}>{w}</span>
-              ))}
+        <span aria-hidden className="rise block" style={at(0)}>AI took your</span>
+        <span aria-hidden className="rise mt-2 block" style={at(1)}>
+          <span className="inline-block -rotate-2 rounded-[0.22em] bg-brand px-[0.2em] pb-[0.06em] text-on-brand shadow-[0_0.12em_0_rgb(42_26_16/0.9)]">
+            <span className="rotator center">
+              <span>
+                {[...words, words[0]].map((w, i) => (
+                  <span key={i}>{w}</span>
+                ))}
+              </span>
             </span>
           </span>
         </span>
       </h1>
-      <div className="mx-auto mt-10 flex max-w-2xl flex-col items-center gap-9">
-        <p className="rise max-w-[40ch] text-[clamp(1.15rem,2vw,1.5rem)] leading-snug" style={at(3)}>
-          Portals and AI filters reject freshers before a person reads a line. <span className="text-muted">Joblessly gets you to the person: their number, their email, your first message, and a nudge to call back.</span>
-        </p>
-        <div className="rise flex w-full max-w-xl flex-col items-center gap-3" style={at(4)}>
-          <form action="/sign-up" className="flex w-full items-center gap-2 rounded-full border border-ink bg-sheet p-1.5 pl-5">
-            <label htmlFor="hero-q" className="sr-only">Company name or website</label>
-            <input id="hero-q" name="q" placeholder="Try a company you like" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted" />
-            <button className="h-11 shrink-0 rounded-full bg-ink px-5 text-[14px] font-semibold text-sheet transition-[background-color,transform] duration-150 hover:bg-ink-soft active:scale-[0.97]">
-              Find contacts
-            </button>
-          </form>
-          <p className="text-[13px] text-muted">Free, 10 emails a day. No card.</p>
-        </div>
+
+      <p className="rise mx-auto mt-10 max-w-[38ch] text-[clamp(1.1rem,1.9vw,1.45rem)] leading-snug text-muted" style={at(2)}>
+        Portals and AI filters reject freshers before a person reads a line. <span className="text-ink">Joblessly gets you to the person who hires.</span>
+      </p>
+
+      <div className="rise mx-auto mt-9 flex max-w-xl flex-col items-center gap-3" style={at(3)}>
+        <form action="/sign-up" className="flex w-full items-center gap-2 rounded-full border-2 border-ink bg-sheet p-1.5 pl-5 shadow-[0_6px_0_var(--color-ink)]">
+          <label htmlFor="hero-q" className="sr-only">Company name or website</label>
+          <input id="hero-q" name="q" placeholder="Type a company you like" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted" />
+          <button className="h-11 shrink-0 rounded-full bg-brand px-5 text-[14px] font-semibold text-on-brand transition-[background-color,transform] duration-150 hover:bg-brand-soft active:scale-[0.97]">
+            Find contacts
+          </button>
+        </form>
+        <p className="text-[13px] text-muted">Free, 10 emails a day. No card.</p>
       </div>
     </section>
   );
 }
 
-function Tile({ className, children, label, i = 0 }: { className?: string; children: ReactNode; label: string; i?: number }) {
-  return (
-    <article aria-label={label} style={at(i)} className={cx("rise relative flex flex-col overflow-hidden rounded-card p-6 md:p-7", className)}>
-      {children}
-    </article>
-  );
-}
+const n = (i: number) => ({ "--n": i }) as CSSProperties;
+const o = (ms: number) => ({ "--o": `${ms}ms` }) as CSSProperties;
 
-function TileHead({ title, note, dim }: { title: string; note: string; dim?: boolean }) {
-  return (
-    <header className="mb-5">
-      <h3 className="display text-[clamp(1.6rem,2.4vw,2.1rem)]">{title}</h3>
-      <p className={cx("mt-2 max-w-[42ch] text-[14.5px] leading-relaxed", dim ? "text-veil" : "text-muted")}>{note}</p>
-    </header>
-  );
-}
-
-function Bento() {
-  const rows = [
-    { k: "Phone", v: "+91 80 4718 2290", src: "/contact", score: 92 },
-    { k: "Email", v: "careers@kestrel-logistics.in", src: "/careers", score: 95 },
-    { k: "Email", v: "priya.n@kestrel-logistics.in", src: "/team", score: 71 },
-    { k: "Guess", v: "hr@kestrel-logistics.in", src: "mail server found", score: 45 },
-  ];
-  const inbox = [
-    { from: "Kestrel Logistics", s: "Interview on Thursday?", tag: "Interview", v: "solid" as const },
-    { from: "Monsoon Retail", s: "Your assessment link", tag: "Assessment", v: "outline" as const },
-    { from: "Daily Job Digest", s: "50 new jobs for you", tag: "Archived", v: "strike" as const, strike: true },
-    { from: "Course Sale", s: "Last day: 90% off", tag: "Archived", v: "strike" as const, strike: true },
+function Workflow() {
+  const steps = [
+    { you: true, t: "Type a company.", d: "Any company you would like to work at." },
+    { you: false, t: "Get every number and email.", d: "Read from the company’s own pages, with where each one was found." },
+    { you: false, t: "Your first email, drafted.", d: "From your resume and a short brief on the company." },
+    { you: true, t: "Edit it. Send from Gmail.", d: "It goes from your own address, so replies come to you." },
+    { you: false, t: "Replies sorted for you.", d: "Interviews up top, newsletters archived, your board updated." },
+    { you: true, t: "Call. Then call back.", d: "Nobody picked up? Pick a time and get a reminder." },
   ];
   return (
-    <section id="how" className="mx-auto max-w-7xl scroll-mt-20 px-5 pb-24">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-6">
-        <Tile label="Contacts from one search" i={5} className="border border-line bg-sheet md:col-span-4 md:row-span-2">
-          <TileHead title="One search. Every number." note="Type a company. Joblessly reads its own pages and lists each phone and email with where it was found." />
-          <div className="flex h-12 items-center rounded-full border border-line px-5 text-[15px]">
-            <span className="caret">Kestrel Logistics</span>
+    <section id="how" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-24">
+      <h2 className="display reveal mx-auto max-w-4xl text-center text-[clamp(2.4rem,5.6vw,4.8rem)]">What you do. What it does.</h2>
+      <p className="reveal mx-auto mt-5 max-w-xl text-center text-[17px] text-muted">Six steps from a company name to a phone call. Three of them are yours.</p>
+
+      <div className="mt-16 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
+        <ol>
+          {steps.map((s, i) => (
+            <li key={s.t} style={n(i)} className="flow-step relative grid grid-cols-[44px_minmax(0,1fr)] gap-4 py-4">
+              <span className={cx("display grid size-11 place-items-center rounded-full text-[18px]", s.you ? "on-color bg-sun" : "bg-brand text-on-brand")}>{i + 1}</span>
+              <div>
+                <p className="text-[13px] font-semibold text-muted">{s.you ? "You" : "Joblessly"}</p>
+                <h3 className="display mt-0.5 text-[clamp(1.35rem,2vw,1.75rem)]">{s.t}</h3>
+                <p className="mt-1 text-[15px] leading-relaxed text-muted">{s.d}</p>
+              </div>
+              <span className="absolute bottom-0 left-[60px] right-0 h-[2px] overflow-hidden rounded-full bg-line" aria-hidden>
+                <span className="flow-bar block h-full bg-brand" />
+              </span>
+            </li>
+          ))}
+        </ol>
+
+        <div aria-hidden className="relative overflow-hidden rounded-[32px] border border-line bg-sheet shadow-[0_40px_80px_-40px_rgb(42_26_16/0.45)]">
+          <div className="flex items-center gap-1.5 border-b border-line px-5 py-3.5">
+            <span className="size-3 rounded-full bg-rose" />
+            <span className="size-3 rounded-full bg-sun" />
+            <span className="size-3 rounded-full bg-mint" />
+            <span className="ml-3 text-[12.5px] font-semibold text-muted">joblessly.app</span>
           </div>
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="display text-[clamp(1.9rem,3.6vw,2.8rem)]">Kestrel Logistics</p>
-              <p className="mt-1 text-[14px] text-muted">kestrel-logistics.in. 9 pages read in 14 seconds.</p>
+          <div className="relative h-[440px] md:h-[480px]">
+            <div className="flow-pane flex flex-col justify-center p-6 md:p-10" style={n(0)}>
+              <p className="text-[14px] font-semibold text-muted">Who are you calling today?</p>
+              <div className="mt-3 flex h-16 items-center rounded-full border-2 border-ink px-6 text-[22px] font-semibold">
+                <span className="flow-type inline-block whitespace-nowrap" style={o(300)}>Kestrel Logistics</span>
+                <span className="caret" />
+              </div>
+              <ul className="mt-6 space-y-2.5 text-[15px]">
+                <li className="flow-item flex items-center gap-3" style={o(1200)}><span className="grid size-6 place-items-center rounded-full bg-mint text-[13px] text-night">✓</span>Official site found: kestrel-logistics.in</li>
+                <li className="flow-item flex items-center gap-3" style={o(1700)}><span className="grid size-6 place-items-center rounded-full bg-sun text-[13px] text-night">…</span>Reading /contact, /careers, /team</li>
+              </ul>
             </div>
-            <Badge variant="soft">Hiring backend, ops</Badge>
-          </div>
-          <ul className="mt-5 divide-y divide-line border-y border-line">
-            {rows.map((r, i) => (
-              <li key={r.v} style={at(i + 8)} className="rise-sm grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 py-3.5 text-[14.5px]">
-                <span className="text-muted">{r.k}</span>
-                <span className="min-w-0">
-                  <span className="tabular block truncate font-semibold">{r.v}</span>
-                  <span className="block truncate text-[12.5px] text-muted">{r.src}</span>
+
+            <div className="flow-pane flex flex-col justify-center p-6 md:p-10" style={n(1)}>
+              <p className="display text-[clamp(1.8rem,3vw,2.6rem)]">Kestrel Logistics</p>
+              <p className="text-[14px] text-muted">9 pages read in 14 seconds</p>
+              <ul className="mt-5 divide-y divide-line border-y border-line">
+                {[
+                  ["Phone", "+91 80 4718 2290", "/contact"],
+                  ["Email", "careers@kestrel-logistics.in", "/careers"],
+                  ["Email", "priya.n@kestrel-logistics.in", "/team"],
+                  ["Guess", "hr@kestrel-logistics.in", "mail server found"],
+                ].map(([k, v, src], j) => (
+                  <li key={v} className="flow-item grid grid-cols-[56px_minmax(0,1fr)] items-center gap-3 py-3 text-[14.5px]" style={o(300 + j * 250)}>
+                    <span className="text-muted">{k}</span>
+                    <span className="min-w-0">
+                      <span className="tabular block truncate font-semibold">{v}</span>
+                      <span className="block truncate text-[12.5px] text-muted">{src}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flow-pane flex flex-col justify-center p-6 md:p-10" style={n(2)}>
+              <p className="text-[13px] font-semibold text-muted">To priya.n@kestrel-logistics.in</p>
+              <p className="mt-2 text-[20px] font-semibold">Backend fresher who ships freight APIs</p>
+              <div className="mt-4 space-y-1.5 text-[16px] leading-relaxed text-muted">
+                <p className="flow-type" style={o(200)}>Hi Priya, I saw Kestrel is moving shippers</p>
+                <p className="flow-type" style={o(1000)}>off spreadsheets. My final-year project is a</p>
+                <p className="flow-type" style={o(1800)}>tracking API that handles 40k events a day.</p>
+              </div>
+              <p className="flow-item mt-6 w-fit rounded-full bg-paper px-3.5 py-1.5 text-[13px] font-semibold" style={o(2300)}>Drafted by AI. Edit anything.</p>
+            </div>
+
+            <div className="flow-pane flex flex-col items-center justify-center p-6 text-center md:p-10" style={n(3)}>
+              <div className="relative">
+                <span className="flex h-14 items-center gap-3 rounded-full bg-brand px-7 text-[17px] font-semibold text-on-brand">
+                  Send from Gmail
+                  <svg viewBox="0 0 24 24" className="flow-fly size-5" fill="currentColor"><path d="M2 21 23 12 2 3v7l15 2-15 2z" /></svg>
                 </span>
-                <span className="flex items-center gap-2">
-                  <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-paper sm:block">
-                    <span className="block h-full rounded-full bg-ink" style={{ width: `${r.score}%` }} />
+              </div>
+              <p className="flow-item display mt-8 text-[clamp(1.8rem,3vw,2.6rem)]" style={o(1300)}>Sent.</p>
+              <p className="flow-item mt-2 text-[16px] text-muted" style={o(1600)}>Kestrel Logistics moved to Awaiting. Follow-up in 5 days.</p>
+            </div>
+
+            <div className="flow-pane flex flex-col justify-center p-6 md:p-10" style={n(4)}>
+              <p className="text-[14px] font-semibold text-muted">Inbox, sorted</p>
+              <ul className="mt-3 divide-y divide-line">
+                {[
+                  ["Kestrel Logistics", "Interview on Thursday?", "Interview", false],
+                  ["Monsoon Retail", "Your assessment link", "Assessment", false],
+                  ["Daily Job Digest", "50 new jobs for you", "Archived", true],
+                  ["Course Sale", "Last day: 90% off", "Archived", true],
+                ].map(([f, sub, tag, junk], j) => (
+                  <li key={String(f)} className="flow-item flex items-center justify-between gap-3 py-3.5" style={o(200 + j * 250)}>
+                    <span className={cx("min-w-0", junk && "text-muted")}>
+                      <span className="block truncate text-[15px] font-semibold">{f}</span>
+                      <span className={cx("block truncate text-[13.5px] text-muted", junk && "line-through")}>{sub}</span>
+                    </span>
+                    <span className={cx("shrink-0 rounded-full px-3 py-1 text-[12.5px] font-semibold", junk ? "border border-line text-muted" : "on-color bg-mint")}>{tag}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flow-pane flex flex-col justify-center p-6 md:p-10" style={n(5)}>
+              <p className="text-[14px] font-semibold text-muted">Called Kestrel Logistics, 2:05 pm</p>
+              <p className="display mt-2 text-[clamp(1.8rem,3vw,2.6rem)]">Didn&rsquo;t pick up.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {["In 15 min", "In 1 hour", "Tomorrow, 10 am"].map((c, j) => (
+                  <span key={c} className={cx("flow-item flex h-10 items-center rounded-full px-4 text-[14px] font-semibold", j === 0 ? "bg-brand text-on-brand" : "border border-line-strong")} style={o(300 + j * 120)}>
+                    {c}
                   </span>
-                  <span className="tabular w-6 text-right text-[13px] font-semibold">{r.score}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Tile>
-
-        <Tile label="Call-back reminder" i={6} className="bg-paper md:col-span-2">
-          <TileHead dim title="No answer isn’t a no." note="Tap “Didn’t pick up”, pick a time, and the number pops up when it’s due." />
-          <div className="mt-auto rounded-[18px] border border-line bg-sheet p-4 shadow-[0_18px_40px_-20px_rgb(0_0_0/0.25)]">
-            <p className="flex items-center gap-2 text-[12.5px] font-semibold text-veil">
-              <span className="ping size-2 rounded-full bg-ink text-ink" aria-hidden />
-              Due now. Attempt 2.
-            </p>
-            <p className="mt-1.5 text-[16px] font-semibold">Call Kestrel Logistics</p>
-            <p className="tabular text-[13.5px] text-veil">+91 80 4718 2290</p>
-            <div className="mt-3 flex gap-2">
-              <span className="flex h-9 items-center rounded-full bg-ink px-4 text-[13px] font-semibold text-sheet">Call now</span>
-              <span className="flex h-9 items-center rounded-full border border-line-strong px-4 text-[13px] font-semibold">In 30 min</span>
+                ))}
+              </div>
+              <div className="flow-item on-color mt-7 rounded-[22px] bg-sun p-5" style={o(1500)}>
+                <p className="flex items-center gap-2 text-[13px] font-semibold text-muted">
+                  <span className="ping size-2 rounded-full bg-brand text-brand" />
+                  2:20 pm. Call-back due.
+                </p>
+                <p className="mt-1 text-[18px] font-semibold">Call Kestrel Logistics again</p>
+                <p className="tabular text-[14px] text-muted">+91 80 4718 2290</p>
+              </div>
             </div>
           </div>
-        </Tile>
-
-        <Tile label="AI email draft" i={7} className="bg-paper md:col-span-2">
-          <TileHead title="Your first email, drafted." note="From your resume and the company’s brief. You edit, you send." />
-          <div className="mt-auto space-y-1.5 rounded-[18px] border border-line bg-sheet p-4 text-[13.5px] leading-relaxed">
-            <p className="font-semibold">Backend fresher who ships freight APIs</p>
-            <p className="type-in text-muted" style={after(900)}>Hi Priya, I saw Kestrel is moving</p>
-            <p className="type-in text-muted" style={after(2500)}>shippers off spreadsheets. My final-</p>
-            <p className="type-in caret text-muted" style={after(4100)}>year project tracks 40k events a day.</p>
-          </div>
-        </Tile>
-
-        <Tile label="Inbox sorting" i={8} className="border border-line bg-sheet md:col-span-3">
-          <TileHead title="Replies up top. Noise archived." note="Interview, assessment, rejection: labelled and moved on your board. Nothing gets deleted." />
-          <ul className="mt-auto divide-y divide-line">
-            {inbox.map((m, i) => (
-              <li key={m.from} className="flex items-center justify-between gap-3 py-3">
-                <span className={cx("min-w-0", m.strike && "text-muted")}>
-                  <span className="block truncate text-[14px] font-semibold">{m.from}</span>
-                  <span className={cx("block w-fit max-w-full truncate text-[13px] text-muted", m.strike && "strike")} style={after(1200 + i * 250)}>{m.s}</span>
-                </span>
-                <Badge variant={m.v}>{m.tag}</Badge>
-              </li>
-            ))}
-          </ul>
-        </Tile>
-
-        <Tile label="Built by AI" i={9} className="border-2 border-ink bg-sheet md:col-span-3">
-          <p className="text-[13px] font-semibold text-veil">Full disclosure</p>
-          <p className="display mt-4 text-[clamp(2.2rem,4.4vw,3.8rem)]">An AI built this site.</p>
-          <dl className="mt-8 grid grid-cols-2 gap-3">
-            <div className="rounded-[18px] bg-paper p-4">
-              <dt className="text-[13px] text-veil">Code written by AI</dt>
-              <dd className="display tabular mt-2 text-[44px]">100%</dd>
-            </div>
-            <div className="rounded-[18px] border border-line p-4">
-              <dt className="text-[13px] text-veil">Calls made by AI</dt>
-              <dd className="display tabular mt-2 text-[44px]">0</dd>
-            </div>
-          </dl>
-          <p className="mt-auto pt-8 text-[17px] leading-snug text-veil-soft">
-            It found the numbers, wrote the drafts and sorted the inbox. It still can&rsquo;t make the call.
-            <span className="font-semibold text-ink"> That part&rsquo;s yours.</span>
-          </p>
-        </Tile>
+        </div>
       </div>
     </section>
   );
@@ -262,109 +301,69 @@ function Bento() {
 
 function Ticker() {
   const no = ["Auto-rejected", "2 years experience required", "Referral only", "Position filled", "Seen, no reply", "ATS score: 41", "We’ll keep your CV on file", "Ghosted"];
+  const colors = ["bg-sun", "bg-rose", "bg-mint", "bg-peach", "bg-sage"];
   return (
-    <section aria-label="What portals tell freshers" className="border-y border-line py-14">
-      <div className="mx-auto max-w-7xl px-5">
-        <h2 className="display reveal mx-auto max-w-4xl text-center text-[clamp(2.4rem,5.6vw,4.8rem)]">The portal said no before a person saw you.</h2>
-      </div>
-      <div className="mt-10 overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)]" aria-hidden>
+    <section aria-label="What portals tell freshers" className="py-20">
+      <h2 className="display reveal mx-auto max-w-4xl px-5 text-center text-[clamp(2.4rem,5.6vw,4.8rem)]">The portal said no before a person saw you.</h2>
+      <div className="mt-12 -rotate-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_6%,#000_94%,transparent)]" aria-hidden>
         <div className="marquee gap-3">
           {[...no, ...no].map((t, i) => (
-            <span key={i} className="flex h-14 shrink-0 items-center rounded-full border border-line px-6 text-[18px] font-semibold text-muted line-through decoration-ink decoration-2">
+            <span key={i} className={cx("on-color flex h-16 shrink-0 items-center rounded-full px-7 text-[20px] font-semibold line-through decoration-2", colors[i % colors.length])}>
               {t}
             </span>
           ))}
         </div>
       </div>
-      <p className="reveal mx-auto mt-10 max-w-7xl px-5 text-center text-[clamp(1.2rem,2vw,1.6rem)] font-semibold">A phone call skips all of it.</p>
-    </section>
-  );
-}
-
-function Flow() {
-  const steps = [
-    { t: "Search once.", d: "Type a company name or website. Joblessly finds the official site and checks it loads.", span: "md:col-span-2" },
-    { t: "Get every number.", d: "Up to 12 pages read, contact and careers first. Every phone and email, with the page it came from.", span: "md:col-span-4", hi: true },
-    { t: "No HR email? We try the usual ones.", d: "hr@, careers@, jobs@, info@. Kept only if the company’s mail server exists.", span: "md:col-span-3" },
-    { t: "Your first email, written.", d: "A 4-line brief on the company, then 120 words from your resume. Never invents experience.", span: "md:col-span-3" },
-    { t: "Sent from your Gmail.", d: "Replies land in your own inbox. The company moves to Awaiting and gets a follow-up date.", span: "md:col-span-3" },
-    { t: "Call, and call back.", d: "Log every call. Missed ones come back as reminders with the number ready to dial.", span: "md:col-span-3", hi: true },
-  ];
-  return (
-    <section className="py-24">
-      <div className="mx-auto max-w-7xl px-5">
-        <h2 className="display reveal mx-auto max-w-4xl text-center text-[clamp(2.6rem,6vw,5.2rem)]">Stop applying. Start calling.</h2>
-        <p className="reveal mx-auto mt-5 max-w-xl text-center text-[17px] text-muted">Six steps, most of them done for you.</p>
-        <ol className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-6">
-          {steps.map((s, i) => (
-            <li key={s.t} className={cx("reveal flex min-h-[220px] flex-col justify-between rounded-card p-7", s.span, s.hi ? "bg-paper" : "border border-line")}>
-              <span className={cx("tabular text-[14px] font-semibold", s.hi ? "text-muted" : "text-veil")}>Step {i + 1}</span>
-              <div>
-                <h3 className="display text-[clamp(1.7rem,2.6vw,2.4rem)]">{s.t}</h3>
-                <p className={cx("mt-3 max-w-[52ch] text-[15px] leading-relaxed", s.hi ? "text-muted" : "text-veil")}>{s.d}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <p className="reveal mx-auto mt-12 max-w-7xl px-5 text-center text-[clamp(1.3rem,2.2vw,1.8rem)] font-semibold">A phone call skips all of it.</p>
     </section>
   );
 }
 
 function Who() {
-  const others = [
-    { who: "Students.", line: "Internship season without 200 open tabs. Search, call, track." },
-    { who: "Freelancers.", line: "Find the businesses you want as clients and call the person who decides." },
-    { who: "Switchers.", line: "New industry, no network in it yet. Here are the numbers to start one." },
-  ];
   return (
-    <section id="who" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-24">
-      <h2 className="display reveal mx-auto max-w-4xl text-center text-[clamp(2.6rem,6vw,5.2rem)]">Made for people without a referral.</h2>
-      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3 md:grid-rows-[auto_auto]">
-        <article className="reveal flex min-h-[420px] flex-col justify-between rounded-card border-2 border-ink bg-sheet p-8 md:col-span-2 md:row-span-2 md:p-12">
-          <p className="text-[14px] font-semibold text-veil">Mostly, freshers</p>
-          <div>
-            <p className="display text-[clamp(3.4rem,9vw,8rem)]">Freshers.</p>
-            <p className="mt-6 max-w-[40ch] text-[clamp(1.05rem,1.6vw,1.3rem)] leading-relaxed text-veil-soft">
-              No experience to show an ATS, no senior to refer you, and every portal wants two years. Skip the queue and talk to the people who hire.
-            </p>
-          </div>
-        </article>
-        {others.slice(0, 2).map((p) => (
-          <article key={p.who} className="reveal flex min-h-[200px] flex-col justify-between rounded-card bg-paper p-7">
-            <p className="display text-[clamp(2rem,3.4vw,2.8rem)]">{p.who}</p>
-            <p className="mt-6 max-w-sm text-[15.5px] leading-relaxed text-muted">{p.line}</p>
-          </article>
-        ))}
-        <article className="reveal flex flex-col justify-between gap-4 rounded-card border border-line p-7 md:col-span-3 md:flex-row md:items-center">
-          <p className="display text-[clamp(2rem,3.4vw,2.8rem)]">{others[2].who}</p>
-          <p className="max-w-sm text-[15.5px] leading-relaxed text-muted">{others[2].line}</p>
-        </article>
-      </div>
+    <section id="who" className="scroll-mt-24 px-5 py-24 text-center">
+      <p className="reveal text-[15px] font-semibold text-muted">Made for people without a referral</p>
+      <h2 className="display reveal mx-auto mt-6 max-w-6xl text-[clamp(3rem,9vw,8.4rem)]">
+        Freshers. <span className="text-muted">Students. Freelancers. Switchers.</span>
+      </h2>
+      <p className="reveal mx-auto mt-8 max-w-2xl text-[clamp(1.05rem,1.6vw,1.3rem)] leading-relaxed text-muted">
+        No experience to show an ATS, no senior to refer you, and every portal wants two years. Skip the queue and talk to the people who hire.
+      </p>
+    </section>
+  );
+}
+
+function AiNote() {
+  return (
+    <section className="border-y border-line px-5 py-20 text-center">
+      <p className="display reveal mx-auto max-w-5xl text-[clamp(2rem,4.6vw,3.8rem)]">
+        An AI wrote every line of this site. It has made <span className="text-brand">0</span> phone calls.
+      </p>
+      <p className="reveal mt-5 text-[17px] text-muted">That part&rsquo;s yours.</p>
     </section>
   );
 }
 
 function Pricing() {
   const items = [
-    { plan: PLANS.free, detail: ["Unlimited searches", "AI briefs and drafts", "Call-back reminders", "Inbox sorting"], cta: "Start free" },
-    { plan: PLANS.pro, detail: ["Everything in Free", "A 30-day pass", "Pay by UPI or card"], cta: "Get Pro" },
-    { plan: PLANS.lifetime, detail: ["Everything, for good", "Pay once, never renew", "Up to 300 a day keeps your Gmail safe"], cta: "Get Lifetime" },
+    { plan: PLANS.free, detail: ["Unlimited searches", "AI briefs and drafts", "Call-back reminders", "Inbox sorting"], cta: "Start free", c: "bg-sheet border border-line" },
+    { plan: PLANS.pro, detail: ["Everything in Free", "A 30-day pass", "Pay by UPI or card"], cta: "Get Pro", c: "on-color bg-sun" },
+    { plan: PLANS.lifetime, detail: ["Everything, for good", "Pay once, never renew", "Up to 300 a day keeps your Gmail safe"], cta: "Get Lifetime", c: "on-brand bg-brand" },
   ];
   return (
-    <section id="pricing" className="border-t border-line py-24">
-      <div className="mx-auto max-w-7xl scroll-mt-16 px-5">
+    <section id="pricing" className="scroll-mt-24 py-24">
+      <div className="mx-auto max-w-7xl px-5">
         <h2 className="display reveal text-center text-[clamp(2.6rem,6vw,5.2rem)]">Start free. Pay when it works.</h2>
         <p className="reveal mx-auto mt-5 max-w-xl text-center text-[17px] text-muted">Plans count emails you send. Searching, calling, reminders and inbox sorting are always free.</p>
-        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3">
-          {items.map(({ plan, detail, cta }) => {
-            const dark = plan.id === "lifetime";
+        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
+          {items.map(({ plan, detail, cta, c }) => {
+            const brand = plan.id === "lifetime";
             return (
-              <article key={plan.id} className={cx("reveal flex flex-col rounded-card p-8", dark ? "border-2 border-ink" : plan.id === "pro" ? "bg-paper" : "border border-line")}>
+              <article key={plan.id} className={cx("reveal flex flex-col rounded-card p-8", c)}>
                 <h3 className="text-[18px] font-semibold">{plan.name}</h3>
-                <p className="display tabular mt-6 text-[60px]">{plan.priceLabel.replace(" once", "")}</p>
-                <p className={cx("mt-2 text-[15px] font-semibold", dark ? "text-veil" : "text-muted")}>
-                  {plan.id === "lifetime" ? "One payment. " : ""}
+                <p className="display tabular mt-6 text-[64px]">{plan.priceLabel.replace(" once", "")}</p>
+                <p className="mt-2 text-[15px] font-semibold text-muted">
+                  {brand ? "One payment. " : ""}
                   {plan.blurb}
                 </p>
                 <ul className="mt-8 flex-1 space-y-3 text-[15px]">
@@ -375,9 +374,15 @@ function Pricing() {
                     </li>
                   ))}
                 </ul>
-                <ButtonLink href={plan.id === "free" ? "/sign-up" : `/sign-up?plan=${plan.id}`} tone={dark ? "inverse" : plan.id === "free" ? "outline" : "solid"} size="lg" className="mt-8 w-full">
+                <Link
+                  href={plan.id === "free" ? "/sign-up" : `/sign-up?plan=${plan.id}`}
+                  className={cx(
+                    "mt-8 flex h-14 items-center justify-center rounded-full text-[16px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97]",
+                    brand ? "bg-sun text-night hover:bg-peach" : plan.id === "pro" ? "bg-night text-sun hover:opacity-90" : "border-2 border-ink hover:bg-paper",
+                  )}
+                >
                   {cta}
-                </ButtonLink>
+                </Link>
               </article>
             );
           })}
@@ -389,15 +394,15 @@ function Pricing() {
 
 function Faq() {
   return (
-    <section className="border-t border-line py-24">
+    <section className="py-24">
       <div className="mx-auto max-w-3xl px-5">
         <h2 className="display reveal mb-10 text-center text-[clamp(2.6rem,6vw,5.2rem)]">Questions.</h2>
         <div className="divide-y divide-line border-y border-line">
           {FAQ.map((f) => (
             <details key={f.q} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-[18px] font-semibold">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-[17px] font-semibold">
                 {f.q}
-                <span aria-hidden className="text-[24px] leading-none transition-transform duration-200 group-open:rotate-45">+</span>
+                <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-paper text-[20px] leading-none transition-transform duration-200 group-open:rotate-45">+</span>
               </summary>
               <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-muted">{f.a}</p>
             </details>
@@ -411,13 +416,15 @@ function Faq() {
 function Closing() {
   return (
     <section className="px-3 pb-3">
-      <div className="reveal mx-auto max-w-[1400px] rounded-[32px] bg-paper px-6 py-24 text-center md:py-32">
-        <h2 className="display mx-auto max-w-5xl text-[clamp(3rem,8vw,7rem)]">AI can&rsquo;t take a phone call. You can.</h2>
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          <ButtonLink href="/sign-up" tone="inverse" size="lg">Start free</ButtonLink>
-          <ShareButton label="Send to a friend" tone="ghost" className="h-14 border border-ink px-8 text-[16px]" />
+      <div className="on-brand reveal relative mx-auto max-w-[1400px] overflow-hidden rounded-[36px] bg-brand px-6 py-24 text-center md:py-32">
+        <h2 className="display relative mx-auto max-w-5xl text-[clamp(3rem,8vw,7rem)]">AI can&rsquo;t take a phone call. You can.</h2>
+        <div className="relative mt-10 flex flex-wrap items-center justify-center gap-3">
+          <Link href="/sign-up" className="flex h-14 items-center rounded-full bg-sun px-8 text-[16px] font-semibold text-night shadow-[0_5px_0_rgb(42_26_16/0.85)] transition-transform duration-150 active:translate-y-[3px] active:shadow-[0_2px_0_rgb(42_26_16/0.85)]">
+            Start free
+          </Link>
+          <ShareButton label="Send to a friend" tone="ghost" className="h-14 border-2 border-rim px-8 text-[16px] !text-on-brand hover:!bg-brand-soft" />
         </div>
-        <p className="mt-5 text-[14px] text-muted">10 emails a day free. No card needed.</p>
+        <p className="relative mt-5 text-[14px] text-muted">10 emails a day free. No card needed.</p>
       </div>
     </section>
   );
@@ -425,13 +432,17 @@ function Closing() {
 
 function Footer() {
   return (
-    <footer className="mx-auto grid w-full max-w-7xl gap-8 px-5 py-14 text-[14px] text-muted md:grid-cols-[1.2fr_1fr_1fr]">
+    <footer className="mx-auto grid w-full max-w-7xl gap-8 px-5 py-14 text-[14px] text-muted md:grid-cols-[1.2fr_1fr_1fr_auto]">
       <div>
         <Wordmark className="text-[28px] text-ink" />
         <p className="mt-2 max-w-xs">For freshers, students, freelancers and career switchers in India. Built by AI, used by humans.</p>
       </div>
       <p>Joblessly only reads pages a company publishes, follows each site&rsquo;s robots.txt and waits between requests.</p>
       <p>Emails go out from your own Gmail. Your inbox is read only after you allow it, and only to sort replies.</p>
+      <div className="flex items-start gap-3 md:justify-end">
+        <span className="pt-2 font-semibold text-ink">Theme</span>
+        <ThemeToggle />
+      </div>
     </footer>
   );
 }

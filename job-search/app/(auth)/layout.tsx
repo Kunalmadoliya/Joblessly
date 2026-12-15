@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/ui";
 
 export const metadata: Metadata = { robots: { index: true, follow: true } };
@@ -9,8 +8,7 @@ export const metadata: Metadata = { robots: { index: true, follow: true } };
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative grid flex-1 md:grid-cols-[1.1fr_1fr]">
-      <ThemeToggle className="absolute right-5 top-5" />
-      <aside className="hidden flex-col justify-between border-r border-line bg-paper p-10 md:flex">
+      <aside className="hidden flex-col justify-between on-brand bg-brand p-10 md:flex">
         <Link href="/" aria-label="Joblessly home">
           <Wordmark className="text-[26px]" />
         </Link>
@@ -18,7 +16,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <p className="display text-[clamp(3rem,6vw,6rem)]">
             <span className="sr-only">AI took your first job?</span>
             <span aria-hidden className="block">AI took your</span>
-            <span aria-hidden className="rotator">
+            <span aria-hidden className="rotator text-sun">
               <span>
                 {["first job?", "internship?", "placement?", "interview?", "first job?"].map((w, i) => (
                   <span key={i}>{w}</span>

@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
 import { keys, useGmail, useProfile, type Profile } from "@/lib/client/queries";
 import { profileInput } from "@/lib/validators";
+import { ThemeToggle } from "./theme-toggle";
 import { Button, Card, FieldError, Label, cx, inputCls, textareaCls } from "./ui";
 
 const SEND = "https://www.googleapis.com/auth/gmail.send";
@@ -17,8 +18,15 @@ export function Settings() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-6">
       <div className="lg:col-span-4">{profile.data ? <ProfileForm initial={profile.data} /> : <Card variant="soft" className="h-96" />}</div>
-      <div className="lg:col-span-2">
+      <div className="flex flex-col gap-4 lg:col-span-2">
         <GmailPanel />
+        <Card className="flex items-center justify-between gap-4 p-6">
+          <div>
+            <h2 className="text-[16px] font-semibold">Appearance</h2>
+            <p className="mt-1 text-[14px] text-muted">Switch between light and dark.</p>
+          </div>
+          <ThemeToggle />
+        </Card>
       </div>
     </div>
   );
