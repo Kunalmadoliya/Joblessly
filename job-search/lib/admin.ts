@@ -2,7 +2,8 @@ import "server-only";
 import { count, desc, eq, gte, ilike, or, sql, sum } from "drizzle-orm";
 import { HttpError } from "./api";
 import { db } from "./db";
-import { crawlJobs, emails, entitlements, payments, user } from "./db/schema";
+import { usage } from "./billing/quota";
+import { crawlJobs, emails, entitlements, payments, session, user } from "./db/schema";
 import { env } from "./env";
 import { callbackQueue, crawlQueue, inboxQueue, sendQueue } from "./queue";
 import { getSessionUser } from "./session";
@@ -76,6 +77,10 @@ export async function listUsers(q: string) {
       createdAt: user.createdAt,
       plan: entitlements.plan,
       periodEnd: entitlements.periodEnd,
+      banned: user.banned,
+      searches30: sql<number>`(select coalesce(sum(amount),0)::int from usage_events e where e.user_id = ${user.id} and e.meter = 'site' and e.created_at > now() - interval '30 days')`,
+      ai30: sql<number>`(select coalesce(sum(amount),0)::int from usage_events e where e.user_id = ${user.id} and e.meter = 'ai' and e.created_at > now() - interval '30 days')`,
+      lastActive: sql<string | null>`(select max(s.updated_at) from session s where s.user_id = ${user.id})`,
       sent: sql<number>`(select count(*)::int from emails e where e.user_id = ${user.id} and e.status = 'sent')`,
       companies: sql<number>`(select count(*)::int from pipeline_entries p where p.user_id = ${user.id})`,
     })
@@ -111,6 +116,61 @@ export async function setPlan(userId: string, plan: "free" | "pro" | "lifetime",
     .onConflictDoUpdate({ target: entitlements.userId, set: { plan, periodEnd } });
 }
 
+export type DayPoint = { day: string; signups: number; searches: number; emails: number; ai: number };
+
+export async function dailySeries(userId?: string): Promise<DayPoint[]> {
+  const only = userId ? sql`and e.user_id = ${userId}` : sql``;
+  const res = await db.execute(sql`
+    with days as (
+      select generate_series((now() at time zone 'Asia/Kolkata')::date - 29, (now() at time zone 'Asia/Kolkata')::date, interval '1 day')::date as d
+    )
+    select to_char(d, 'YYYY-MM-DD') as day,
+      (select count(*) from "user" u where (u.created_at at time zone 'Asia/Kolkata')::date = d ${userId ? sql`and u.id = ${userId}` : sql``})::int as signups,
+      (select coalesce(sum(amount), 0) from usage_events e where e.meter = 'site' and (e.created_at at time zone 'Asia/Kolkata')::date = d ${only})::int as searches,
+      (select coalesce(sum(amount), 0) from usage_events e where e.meter = 'email' and (e.created_at at time zone 'Asia/Kolkata')::date = d ${only})::int as emails,
+      (select coalesce(sum(amount), 0) from usage_events e where e.meter = 'ai' and (e.created_at at time zone 'Asia/Kolkata')::date = d ${only})::int as ai
+    from days order by d`);
+  return (res.rows as DayPoint[]).map((r) => ({ day: r.day, signups: Number(r.signups), searches: Math.max(0, Number(r.searches)), emails: Math.max(0, Number(r.emails)), ai: Math.max(0, Number(r.ai)) }));
+}
+
+export async function userDetail(id: string) {
+  const u = await db.query.user.findFirst({ where: eq(user.id, id), columns: { id: true, name: true, email: true, createdAt: true, banned: true, banReason: true } });
+  if (!u) throw new HttpError(404, "No such user.");
+  const [ent, credits, series, totals] = await Promise.all([
+    db.query.entitlements.findFirst({ where: eq(entitlements.userId, id) }),
+    usage(id),
+    dailySeries(id),
+    db.execute(sql`select
+      (select count(*) from pipeline_entries where user_id = ${id})::int as companies,
+      (select count(*) from emails where user_id = ${id} and status = 'sent')::int as sent,
+      (select coalesce(sum(amount),0) from usage_events where user_id = ${id} and meter = 'site')::int as searches,
+      (select coalesce(sum(amount),0) from usage_events where user_id = ${id} and meter = 'ai')::int as ai,
+      (select count(*) from user_memories where user_id = ${id})::int as memories,
+      (select max(updated_at) from session where user_id = ${id}) as last_active`),
+  ]);
+  const t = totals.rows[0] as Record<string, unknown>;
+  return {
+    user: u,
+    plan: ent?.plan ?? "free",
+    periodEnd: ent?.periodEnd ?? null,
+    extras: { site: ent?.extraSite ?? 0, email: ent?.extraEmail ?? 0, ai: ent?.extraAi ?? 0 },
+    credits,
+    series,
+    totals: { companies: Number(t.companies), sent: Number(t.sent), searches: Number(t.searches), ai: Number(t.ai), memories: Number(t.memories), lastActive: (t.last_active as string | null) ?? null },
+  };
+}
+
+export async function setExtras(userId: string, extras: { site: number; email: number; ai: number }) {
+  const set = { extraSite: extras.site, extraEmail: extras.email, extraAi: extras.ai };
+  await db.insert(entitlements).values({ userId, plan: "free", ...set }).onConflictDoUpdate({ target: entitlements.userId, set });
+}
+
+export async function setBlocked(userId: string, blocked: boolean, reason: string | null) {
+  await db.update(user).set({ banned: blocked, banReason: blocked ? reason : null }).where(eq(user.id, userId));
+  if (blocked) await db.delete(session).where(eq(session.userId, userId));
+}
+
+export type UserDetail = Awaited<ReturnType<typeof userDetail>>;
 export type Overview = Awaited<ReturnType<typeof overview>>;
 export type AdminUser = Awaited<ReturnType<typeof listUsers>>[number];
 export type AdminPayment = Awaited<ReturnType<typeof recentPayments>>[number];

@@ -29,6 +29,8 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  banned: boolean("banned").notNull().default(false),
+  banReason: text("ban_reason"),
   ...timestamps,
 });
 
@@ -336,6 +338,9 @@ export const entitlements = pgTable("entitlements", {
   plan: plan("plan").default("free").notNull(),
 
   periodEnd: timestamp("period_end", { withTimezone: true }),
+  extraSite: integer("extra_site").default(0).notNull(),
+  extraEmail: integer("extra_email").default(0).notNull(),
+  extraAi: integer("extra_ai").default(0).notNull(),
   ...timestamps,
 });
 
@@ -408,4 +413,38 @@ export const callbacks = pgTable(
     ...timestamps,
   },
   (t) => [index("callbacks_user_due_idx").on(t.userId, t.status, t.dueAt)],
+);
+
+export const usageEvents = pgTable(
+  "usage_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    meter: text("meter").$type<"email" | "ai" | "site">().notNull(),
+    amount: integer("amount").default(1).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("usage_events_at_idx").on(t.createdAt), index("usage_events_user_at_idx").on(t.userId, t.createdAt)],
+);
+
+export const memorySource = pgEnum("memory_source", ["resume", "note", "outcome", "manual"]);
+
+export const userMemories = pgTable(
+  "user_memories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    content: text("content").notNull(),
+    source: memorySource("source").notNull(),
+    embedding: vector("embedding", { dimensions: 1536 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("user_memories_user_content_uq").on(t.userId, t.content),
+    index("user_memories_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
+  ],
 );

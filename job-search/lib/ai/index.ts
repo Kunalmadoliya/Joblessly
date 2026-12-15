@@ -81,13 +81,15 @@ export async function draftColdEmail(input: {
   company: { name: string; summary: string | null; hiringRoles: string[] };
   toAddress: string;
   instructions?: string;
+  memories?: string[];
 }) {
   return jsonCompletion(
     emailDraft,
     `You write short, honest cold emails from a job seeker to a company. Rules:
 - 90–150 words, plain text, no markdown, no placeholders like [Name].
 - First line shows you know what the company does (use the summary).
-- One concrete reason the sender fits, taken from their resume. Never invent experience.
+- One concrete reason the sender fits, taken from their resume or the remembered facts. Never invent experience.
+- Remembered facts include past outcomes. If an approach got replies before, lean on it; if one was rejected, try a different angle.
 - End with one clear ask (a 15-minute call or where to send a CV), then the signature.`,
     `Sender: ${input.senderName}
 Headline: ${input.headline || "Not given"}
@@ -101,6 +103,7 @@ Company: ${input.company.name}
 About: ${input.company.summary ?? "Unknown"}
 Likely roles: ${input.company.hiringRoles.join(", ") || "Unknown"}
 Sending to: ${input.toAddress}
+${input.memories?.length ? `Remembered about the sender (most relevant first):\n${input.memories.map((m) => `- ${m}`).join("\n")}` : ""}
 ${input.instructions ? `Extra instructions from the sender: ${input.instructions}` : ""}
 
 Return {"subject": "...", "body": "..."}`,
@@ -146,4 +149,32 @@ export async function embed(text: string): Promise<number[] | null> {
   if (!aiEnabled()) return null;
   const res = await client().embeddings.create({ model: env().OPENAI_EMBEDDING_MODEL, input: text.slice(0, 6000) });
   return res.data[0]?.embedding ?? null;
+}
+
+export async function embedMany(texts: string[]): Promise<(number[] | null)[]> {
+  if (!aiEnabled() || texts.length === 0) return texts.map(() => null);
+  const res = await client().embeddings.create({ model: env().OPENAI_EMBEDDING_MODEL, input: texts.map((t) => t.slice(0, 2000)) });
+  return texts.map((_, i) => res.data[i]?.embedding ?? null);
+}
+
+export const resumeProfile = z.object({
+  name: z.string().max(120).default(""),
+  headline: z.string().max(160).default(""),
+  targetRoles: z.string().max(300).default(""),
+  signature: z.string().max(400).default(""),
+  facts: z.array(z.string().min(4).max(240)).max(20).default([]),
+});
+export type ResumeProfile = z.infer<typeof resumeProfile>;
+
+export async function profileFromResume(resumeText: string) {
+  return jsonCompletion(
+    resumeProfile,
+    `You turn a resume into a job seeker's profile. Use only what the resume says. Never invent anything.
+- headline: one line, like "Final-year B.Tech CSE, React and Node.js, 2 internships". Under 120 characters.
+- targetRoles: 2 to 4 roles this person fits, comma separated.
+- signature: name, then phone, email and LinkedIn or portfolio on separate lines, only those present in the resume.
+- facts: 8 to 15 short, specific facts useful in a cold email (projects with numbers, internships, skills with context, awards, availability). Third person, no name, one fact each.`,
+    `Resume:\n${resumeText.slice(0, 12000)}\n\nReturn {"name": "...", "headline": "...", "targetRoles": "...", "signature": "...", "facts": ["..."]}`,
+    1500,
+  );
 }

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { companies, emails, userProfiles } from "@/lib/db/schema";
 import { refund } from "@/lib/billing/quota";
 import { spend } from "@/lib/billing/spend";
+import { recall, remember } from "@/lib/memory";
 import { rateLimit } from "@/lib/ratelimit";
 import { draftInput } from "@/lib/validators";
 
@@ -18,6 +19,7 @@ export const POST = authed(async ({ user, req }) => {
   const profile = await db.query.userProfiles.findFirst({ where: eq(userProfiles.userId, user.id) });
 
   const credit = await spend(user.id, "ai");
+  const memories = await recall(user.id, [company.name, company.summary ?? "", company.hiringRoles.join(", "), input.instructions ?? ""].join("\n")).catch(() => []);
   const draft = await draftColdEmail({
     senderName: user.name,
     headline: profile?.headline ?? "",
@@ -27,6 +29,7 @@ export const POST = authed(async ({ user, req }) => {
     company: { name: company.name, summary: company.summary, hiringRoles: company.hiringRoles },
     toAddress: input.toAddress,
     instructions: input.instructions,
+    memories,
   }).catch(async (err) => {
     await refund(user.id, credit);
     throw err;
@@ -38,5 +41,6 @@ export const POST = authed(async ({ user, req }) => {
   const [row] = existing
     ? await db.update(emails).set({ subject: draft.subject, body: draft.body }).where(eq(emails.id, existing.id)).returning()
     : await db.insert(emails).values({ userId: user.id, companyId: company.id, toAddress: input.toAddress, subject: draft.subject, body: draft.body }).returning();
-  return { id: row.id, ...draft, needsProfile: !profile?.resumeText };
+  if (input.instructions && input.instructions.trim().length >= 8) await remember(user.id, [{ content: input.instructions.trim(), source: "note" }]).catch(() => undefined);
+  return { id: row.id, ...draft, needsProfile: !profile?.resumeText, remembered: memories.length };
 });

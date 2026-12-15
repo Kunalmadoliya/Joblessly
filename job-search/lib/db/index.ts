@@ -5,18 +5,18 @@ import * as schema from "./schema";
 
 export type DB = NodePgDatabase<typeof schema>;
 
-const globalForDb = globalThis as unknown as { __db?: DB; __pool?: Pool };
+const globalForDb = globalThis as unknown as { __pool?: Pool };
+let instance: DB | undefined;
 
 function create(): DB {
-  const pool = new Pool({ connectionString: env().DATABASE_URL, max: 10 });
-  globalForDb.__pool = pool;
-  return drizzle(pool, { schema, casing: "snake_case" });
+  globalForDb.__pool ??= new Pool({ connectionString: env().DATABASE_URL, max: 10 });
+  return drizzle(globalForDb.__pool, { schema, casing: "snake_case" });
 }
 
 export const db: DB = new Proxy({} as DB, {
   get(_target, prop, receiver) {
-    globalForDb.__db ??= create();
-    return Reflect.get(globalForDb.__db, prop, receiver);
+    instance ??= create();
+    return Reflect.get(instance, prop, receiver);
   },
 });
 

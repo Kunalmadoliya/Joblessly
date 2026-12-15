@@ -1,7 +1,8 @@
 import type { Job } from "bullmq";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../lib/db";
-import { inboxMessages, pipelineEntries, userProfiles } from "../lib/db/schema";
+import { companies, emails, inboxMessages, pipelineEntries, userProfiles } from "../lib/db/schema";
+import { remember } from "../lib/memory";
 import { decide } from "../lib/mail/classify";
 import { archiveWithLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox } from "../lib/mail/gmail";
 import { ensureEntry, logActivity, moveEntry, type PipelineStatus } from "../lib/pipeline";
@@ -104,9 +105,29 @@ export async function processInbox(job: Job<InboxJob>) {
       const target = OUTCOME_TO_STATUS[d.outcome];
       const entry = await db.query.pipelineEntries.findFirst({ where: eq(pipelineEntries.id, entryId) });
       if (target && entry && entry.status !== "selected") await moveEntry(userId, entryId, target, OUTCOME_TEXT[d.outcome]);
+      if (d.outcome !== "auto_ack") await rememberOutcome(userId, d.companyId, d.outcome).catch(() => undefined);
     }
   }
 
   await db.update(userProfiles).set({ inboxLastSyncedAt: new Date() }).where(eq(userProfiles.userId, userId));
   if (newCount) await publish(userId, { type: "inbox.synced", newMessages: newCount, companyReplies: replies, archived });
+}
+
+const OUTCOME_MEMORY: Record<string, string> = {
+  interview: "got an interview",
+  assessment: "got an assessment",
+  selected: "led to an offer",
+  rejected: "was rejected",
+  info_request: "got a request for more details",
+  other: "got a reply",
+};
+
+async function rememberOutcome(userId: string, companyId: string, outcome: string) {
+  const [company, sent] = await Promise.all([
+    db.query.companies.findFirst({ where: eq(companies.id, companyId), columns: { name: true, industry: true } }),
+    db.query.emails.findFirst({ where: and(eq(emails.userId, userId), eq(emails.companyId, companyId), eq(emails.status, "sent")), orderBy: desc(emails.sentAt) }),
+  ]);
+  if (!company || !sent) return;
+  const what = OUTCOME_MEMORY[outcome] ?? "got a reply";
+  await remember(userId, [{ content: `Cold email "${sent.subject}" to ${company.name}${company.industry ? ` (${company.industry})` : ""} ${what}.`, source: "outcome" }]);
 }

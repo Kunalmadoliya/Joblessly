@@ -2,10 +2,11 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
-import { keys, useGmail, useProfile, type Profile } from "@/lib/client/queries";
+import { keys, useGmail, useMemories, useProfile, type Profile } from "@/lib/client/queries";
+import { timeAgo } from "./format";
 import { profileInput } from "@/lib/validators";
 import { ThemeToggle } from "./theme-toggle";
 import { Button, Card, FieldError, Label, cx, inputCls, textareaCls } from "./ui";
@@ -20,7 +21,10 @@ export function Settings() {
       <h1 className="display text-[clamp(2.4rem,5vw,3.6rem)]">Profile</h1>
       <p className="mt-2 max-w-[60ch] text-[16px] text-muted">What AI drafts know about you, and what Joblessly can do with your Gmail.</p>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">{profile.data ? <ProfileForm initial={profile.data} /> : <Card variant="soft" className="h-96" />}</div>
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
+          {profile.data ? <ProfileForm initial={profile.data} /> : <Card variant="soft" className="h-96" />}
+          <Memories />
+        </div>
         <div className="flex flex-col gap-4">
           <GmailPanel />
           <Card className="p-6">
@@ -72,8 +76,56 @@ function ProfileForm({ initial }: { initial: Profile }) {
     </form.Field>
   );
 
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [upload, setUpload] = useState<{ busy: boolean; msg?: string; error?: string }>({ busy: false });
+  const [over, setOver] = useState(false);
+
+  async function readResume(file: File) {
+    setUpload({ busy: true });
+    const body = new FormData();
+    body.set("file", file);
+    try {
+      const r = await api<{ resumeText: string; headline: string; targetRoles: string; signature: string; facts: number }>("/api/profile/resume", { method: "POST", body });
+      form.setFieldValue("resumeText", r.resumeText);
+      if (r.headline) form.setFieldValue("headline", r.headline);
+      if (r.targetRoles) form.setFieldValue("targetRoles", r.targetRoles);
+      if (r.signature) form.setFieldValue("signature", r.signature);
+      setSaved(false);
+      setUpload({ busy: false, msg: r.headline ? `Profile filled in from your resume${r.facts ? `, and ${r.facts} facts saved to memory` : ""}. Edit anything, then save.` : "Resume saved. Add a headline and roles, then save." });
+      qc.invalidateQueries({ queryKey: keys.memories });
+      qc.invalidateQueries({ queryKey: keys.usage });
+    } catch (e) {
+      setUpload({ busy: false, error: e instanceof Error ? e.message : "Upload failed. Try again." });
+    }
+  }
+
   return (
     <Card className="p-6 md:p-8">
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          const f = e.dataTransfer.files[0];
+          if (f) void readResume(f);
+        }}
+        className={cx("mb-8 flex flex-col items-start gap-4 rounded-[20px] border-2 border-dashed p-5 transition-colors sm:flex-row sm:items-center", over ? "border-brand bg-paper" : "border-line-strong")}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-[16px] font-semibold">Fill this in from your resume</p>
+          <p className="mt-0.5 text-[13px] text-muted">Drop a PDF, Word or text file. AI writes your headline, roles and signature, and remembers your projects for emails. Uses 1 AI credit.</p>
+        </div>
+        <input ref={fileRef} type="file" accept=".pdf,.docx,.txt,.md" className="sr-only" id="resume-file" onChange={(e) => e.target.files?.[0] && readResume(e.target.files[0])} />
+        <Button className="h-11 shrink-0" disabled={upload.busy} onClick={() => fileRef.current?.click()}>
+          {upload.busy ? "Reading resume…" : "Upload resume"}
+        </Button>
+      </div>
+      {upload.msg && <p className="-mt-5 mb-6 text-[14px] font-semibold text-brand" role="status">{upload.msg}</p>}
+      {upload.error && <p className="-mt-5 mb-6 text-[14px] font-semibold" role="alert">{upload.error}</p>}
       <form
         className="space-y-6"
         noValidate
@@ -127,6 +179,63 @@ function ProfileForm({ initial }: { initial: Profile }) {
           {saved && <span className="text-[14px] font-semibold" role="status">Profile saved</span>}
         </div>
       </form>
+    </Card>
+  );
+}
+
+const SOURCE: Record<string, string> = { resume: "From resume", note: "From a draft note", outcome: "From a reply", manual: "Added by you" };
+
+function Memories() {
+  const qc = useQueryClient();
+  const { data } = useMemories();
+  const [text, setText] = useState("");
+  const add = useMutation({
+    mutationFn: () => api("/api/memories", { method: "POST", json: { content: text } }),
+    onSuccess: () => {
+      setText("");
+      qc.invalidateQueries({ queryKey: keys.memories });
+    },
+  });
+  const del = useMutation({
+    mutationFn: (id: string) => api(`/api/memories/${id}`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.memories }),
+  });
+
+  return (
+    <Card className="p-6 md:p-8">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[20px] font-semibold">What drafts remember</h2>
+        {data && <span className="tabular text-[13px] text-muted">{data.length} saved</span>}
+      </div>
+      <p className="mt-1 max-w-[62ch] text-[14px] text-muted">
+        Facts from your resume, notes you give drafts, and how companies replied. Each email uses only the ones that fit that company. Delete anything that&rsquo;s wrong.
+      </p>
+      <form
+        className="mt-5 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim().length >= 4) add.mutate();
+        }}
+      >
+        <label htmlFor="mem" className="sr-only">Add something to remember</label>
+        <input id="mem" className={inputCls} placeholder="I can join in 2 weeks, and I am open to relocating to Pune" value={text} onChange={(e) => setText(e.target.value)} />
+        <Button type="submit" tone="outline" className="h-11 shrink-0" disabled={add.isPending || text.trim().length < 4}>Remember</Button>
+      </form>
+      <FieldError>{add.error?.message}</FieldError>
+      <ul className="mt-5 divide-y divide-line border-y border-line">
+        {data?.length === 0 && <li className="py-6 text-[14px] text-muted">Nothing yet. Upload your resume above to start.</li>}
+        {data?.map((m) => (
+          <li key={m.id} className="flex items-start gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-[14.5px]">{m.content}</p>
+              <p className="mt-0.5 text-[12px] text-muted">{SOURCE[m.source]}, {timeAgo(m.createdAt)}</p>
+            </div>
+            <button className="shrink-0 text-[13px] font-semibold text-muted hover:text-ink" disabled={del.isPending} onClick={() => del.mutate(m.id)} aria-label={`Forget: ${m.content}`}>
+              Forget
+            </button>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

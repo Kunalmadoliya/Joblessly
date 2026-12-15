@@ -57,6 +57,14 @@ Browser ──(TanStack Query)──► Route handlers (/api/*) ──► Postgr
 - `lib/billing/` holds the plans, atomic credit meters, Razorpay signature checks and idempotent fulfilment.
 - `lib/admin.ts` and `/admin` show users, revenue, sends and queue health, and let admins change a user's plan.
 
+## Memory
+
+Drafts remember the user in `user_memories` (Postgres + pgvector, no extra service). Facts come from the uploaded resume, notes typed into a draft, and how companies replied. Each draft recalls the 8 facts closest to that company. Users see and delete every memory under Profile.
+
+## Admin
+
+`/admin` (emails in `ADMIN_EMAILS`) shows 30-day charts of signups, searches, emails and AI uses, and per-user usage. Admins can add extra credits on top of a plan, give Pro or Lifetime, and block or unblock a user. Blocking signs them out and refuses sign-in.
+
 ## Plans
 
 Credits come in three kinds: company searches, emails, and AI uses (drafts and web searches). Seeing phone numbers is always free.

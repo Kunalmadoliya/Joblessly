@@ -22,6 +22,13 @@
       "when": 1797352730581,
       "tag": "0002_contact_source_web",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797354695603,
+      "tag": "0003_admin_memory_credits",
+      "breakpoints": true
     }
   ]
 }

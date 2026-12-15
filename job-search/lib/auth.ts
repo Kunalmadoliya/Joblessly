@@ -1,4 +1,5 @@
-import { betterAuth } from "better-auth";
+import { APIError, betterAuth } from "better-auth";
+import { eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "./db";
@@ -28,6 +29,22 @@ function createAuth() {
       },
     }),
     emailAndPassword: { enabled: true, minPasswordLength: 10 },
+    user: {
+      additionalFields: {
+        banned: { type: "boolean", defaultValue: false, input: false },
+        banReason: { type: "string", required: false, input: false },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            const u = await db.query.user.findFirst({ where: eq(schema.user.id, session.userId), columns: { banned: true } });
+            if (u?.banned) throw new APIError("FORBIDDEN", { message: "This account is blocked. Contact support if you think this is a mistake." });
+          },
+        },
+      },
+    },
     socialProviders: e.GOOGLE_CLIENT_ID
       ? {
           google: {
@@ -56,9 +73,9 @@ function createAuth() {
 }
 
 type Auth = ReturnType<typeof createAuth>;
-const g = globalThis as unknown as { __auth?: Auth };
+let instance: Auth | undefined;
 
 export function getAuth(): Auth {
-  g.__auth ??= createAuth();
-  return g.__auth;
+  instance ??= createAuth();
+  return instance;
 }

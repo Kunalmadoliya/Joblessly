@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "../db";
-import { entitlements, usageCounters } from "../db/schema";
+import { entitlements, usageCounters, usageEvents } from "../db/schema";
 import { FREE_WINDOW_DAYS, PLANS, type Meter, type PlanId } from "./plans";
 
 const IST = 5.5 * 3600_000;
@@ -14,16 +14,21 @@ function istMidnight(dayIndex: number) {
   return new Date(dayIndex * DAY - IST);
 }
 
-export async function currentPlan(userId: string): Promise<{ plan: PlanId; periodEnd: Date | null }> {
+type Extras = Record<Meter, number>;
+const NO_EXTRAS: Extras = { email: 0, ai: 0, site: 0 };
+
+export async function currentPlan(userId: string): Promise<{ plan: PlanId; periodEnd: Date | null; extras: Extras }> {
   const row = await db.query.entitlements.findFirst({ where: eq(entitlements.userId, userId) });
-  if (!row) return { plan: "free", periodEnd: null };
-  if (row.plan === "pro" && (!row.periodEnd || row.periodEnd < new Date())) return { plan: "free", periodEnd: null };
-  return { plan: row.plan, periodEnd: row.periodEnd };
+  if (!row) return { plan: "free", periodEnd: null, extras: NO_EXTRAS };
+  const extras = { email: row.extraEmail, ai: row.extraAi, site: row.extraSite };
+  if (row.plan === "pro" && (!row.periodEnd || row.periodEnd < new Date())) return { plan: "free", periodEnd: null, extras };
+  return { plan: row.plan, periodEnd: row.periodEnd, extras };
 }
 
 async function period(userId: string) {
-  const { plan, periodEnd } = await currentPlan(userId);
-  const spec = PLANS[plan];
+  const { plan, periodEnd, extras } = await currentPlan(userId);
+  const base = PLANS[plan];
+  const spec = { ...base, limits: { email: base.limits.email + extras.email, ai: base.limits.ai + extras.ai, site: base.limits.site + extras.site } };
   const today = istDayIndex();
   if (spec.window === "pass") return { plan, spec, base: `p:${periodEnd!.toISOString()}`, resetsAt: periodEnd! };
   if (spec.window === "day") return { plan, spec, base: `d:${new Date(today * DAY).toISOString().slice(0, 10)}`, resetsAt: istMidnight(today + 1) };
@@ -61,7 +66,9 @@ export async function reserve(userId: string, meter: Meter, amount = 1): Promise
       setWhere: sql`${usageCounters.count} + ${amount} <= ${limit}`,
     })
     .returning({ count: usageCounters.count });
-  return rows.length ? periodKey : null;
+  if (!rows.length) return null;
+  await db.insert(usageEvents).values({ userId, meter, amount }).catch(() => undefined);
+  return periodKey;
 }
 
 export async function refund(userId: string, periodKey: string, amount = 1) {
@@ -69,6 +76,8 @@ export async function refund(userId: string, periodKey: string, amount = 1) {
     .update(usageCounters)
     .set({ count: sql`greatest(${usageCounters.count} - ${amount}, 0)` })
     .where(sql`${usageCounters.userId} = ${userId} and ${usageCounters.periodKey} = ${periodKey}`);
+  const meter: Meter = periodKey.startsWith("ai:") ? "ai" : periodKey.startsWith("site:") ? "site" : "email";
+  await db.insert(usageEvents).values({ userId, meter, amount: -amount }).catch(() => undefined);
 }
 
 export const reserveSend = (userId: string) => reserve(userId, "email");

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Usage } from "@/lib/billing/quota";
 import type { CallbackRow } from "@/lib/callbacks";
+import type { MemoryRow } from "@/lib/memory";
 import type { CompanyDetail, InboxRow, JobRow, PipelineRow } from "@/lib/data";
 import type { TimedEvent } from "@/lib/queue/events";
 import { api } from "./api";
@@ -17,6 +18,7 @@ export const keys = {
   gmail: ["gmail"] as const,
   profile: ["profile"] as const,
   callbacks: ["callbacks"] as const,
+  memories: ["memories"] as const,
 };
 
 export type { Usage } from "@/lib/billing/quota";
@@ -81,3 +83,5 @@ export function useWebSearch(companyId: string) {
     },
   });
 }
+
+export const useMemories = () => useQuery({ queryKey: keys.memories, queryFn: () => api<MemoryRow[]>("/api/memories") });

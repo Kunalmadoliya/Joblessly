@@ -25,6 +25,7 @@
     "exceljs": "^4.4.0",
     "ioredis": "^6.2.0",
     "libphonenumber-js": "^1.13.18",
+    "mammoth": "^1.13.1",
     "next": "16.5.1",
     "openai": "^7.74.1",
     "pg": "^8.23.1",
@@ -33,6 +34,7 @@
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
     "tsx": "^4.23.16",
+    "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
