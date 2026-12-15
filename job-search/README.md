@@ -65,6 +65,55 @@ Browser ──(TanStack Query)──► Route handlers (/api/*) ──► Postgr
 
 Only sent emails count.
 
+## Deploy
+
+Joblessly runs as two pieces: the Next.js app on Vercel, and the worker on any host that keeps a Node process running. The worker does the crawling, sending, inbox sorting and call-back reminders, so searches stay queued until it is up.
+
+### 1. Database and Redis
+
+- **Postgres with pgvector**, for example Neon or Supabase. Use the pooled connection string for `DATABASE_URL`. The first migration enables the `vector` extension.
+- **Redis over TCP**, for example Upstash (`rediss://` URL) or Redis Cloud. BullMQ needs a real Redis connection, not the REST API.
+
+Run the migrations once from your machine against the production database:
+
+```bash
+DATABASE_URL="postgres://…" npm run db:migrate
+```
+
+### 2. Web app on Vercel
+
+1. Import `Kunalmadoliya/Joblessly` in Vercel.
+2. Set **Root Directory** to `job-search`. The framework is detected as Next.js.
+3. Add the environment variables below, then deploy.
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | Pooled Postgres URL |
+| `REDIS_URL` | `rediss://…` |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
+| `NEXT_PUBLIC_APP_URL` | `https://your-domain` |
+| `BETTER_AUTH_URL` | `https://your-domain` (optional; defaults to the Vercel production URL) |
+| `ADMIN_EMAILS` | Your email |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional, for Google sign-in and Gmail |
+| `OPENAI_API_KEY` | Optional, for briefs and drafts |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_WEBHOOK_SECRET` | Optional, for payments |
+
+After the first deploy:
+
+- Add `https://your-domain/api/auth/callback/google` as an authorized redirect URI in Google Cloud.
+- Point the Razorpay webhook at `https://your-domain/api/billing/webhook`.
+
+### 3. Worker
+
+Create a Node service on Railway, Render or Fly from the same repository:
+
+- Root directory: `job-search`
+- Build command: `npm ci`
+- Start command: `npm run worker:start`
+- Environment: the same variables as Vercel
+
+One worker instance is enough to start. Add more if crawls start to queue up.
+
 ## Before going public
 
 Gmail read access (`gmail.modify`) is a restricted Google scope. Up to 100 test users work without verification; a public launch needs Google OAuth verification and a CASA security assessment.

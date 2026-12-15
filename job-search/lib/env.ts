@@ -22,7 +22,11 @@ let cached: Env | undefined;
 
 export function env(): Env {
   if (cached) return cached;
-  const parsed = schema.safeParse(process.env);
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const parsed = schema.safeParse({
+    ...process.env,
+    BETTER_AUTH_URL: process.env.BETTER_AUTH_URL || (vercel ? `https://${vercel}` : undefined),
+  });
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n");
     throw new Error(`Invalid environment variables:\n${issues}`);

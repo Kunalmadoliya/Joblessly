@@ -8,7 +8,7 @@ export const metadata: Metadata = { robots: { index: true, follow: true } };
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative grid flex-1 md:grid-cols-[1.1fr_1fr]">
-      <aside className="hidden flex-col justify-between on-brand bg-brand p-10 md:flex">
+      <aside className="hidden flex-col justify-between auth-panel on-brand bg-brand p-10 md:flex">
         <Link href="/" aria-label="Joblessly home">
           <Wordmark className="text-[26px]" />
         </Link>

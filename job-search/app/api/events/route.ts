@@ -2,6 +2,8 @@ import { getSessionUser } from "@/lib/session";
 import { userChannel } from "@/lib/queue/events";
 import { newRedisConnection } from "@/lib/redis";
 
+export const maxDuration = 300;
+
 export async function GET(req: Request) {
   const user = await getSessionUser();
   if (!user) return new Response("Unauthorized", { status: 401 });

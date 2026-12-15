@@ -15,6 +15,9 @@ function createAuth() {
   return betterAuth({
     secret: e.BETTER_AUTH_SECRET,
     baseURL: e.BETTER_AUTH_URL,
+    trustedOrigins: [e.BETTER_AUTH_URL, process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+      .filter((o): o is string => Boolean(o))
+      .map((o) => (o.startsWith("http") ? o : `https://${o}`)),
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: {

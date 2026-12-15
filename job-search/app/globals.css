@@ -421,3 +421,18 @@ dialog::backdrop {
   .who-stage { position: static; min-height: 0; }
   .who-word { animation: none; }
 }
+
+html.dark .auth-panel {
+  --color-ink: #f6ecdd;
+  --color-text: #f6ecdd;
+  --color-muted: #bea78e;
+  --color-veil: #bea78e;
+  --logo-body: var(--color-brand);
+  --logo-person: #1c0f06;
+  background: var(--color-sheet);
+  border-right: 1px solid var(--color-line);
+  color: #f6ecdd;
+}
+html.dark .auth-panel .rotator {
+  color: var(--color-brand);
+}
