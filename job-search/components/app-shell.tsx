@@ -9,7 +9,7 @@ import { ShareButton } from "./share";
 import { Wordmark, cx } from "./ui";
 
 const NAV = [
-  { href: "/app", label: "Today" },
+  { href: "/app", label: "Home" },
   { href: "/app/board", label: "Board" },
   { href: "/app/inbox", label: "Inbox" },
   { href: "/app/settings", label: "Profile" },
@@ -26,11 +26,11 @@ export function AppShell({ user, isAdmin, children }: { user: { name: string; em
   return (
     <div className="flex flex-1 flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-sheet/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-5 px-5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 md:h-16 md:flex-nowrap md:py-0">
           <Link href="/app" aria-label="Joblessly, today">
             <Wordmark className="text-[22px]" />
           </Link>
-          <nav className="-mx-1 flex flex-1 gap-0.5 overflow-x-auto text-[14px]" aria-label="Main">
+          <nav className="order-last -mx-1 flex basis-full gap-0.5 overflow-x-auto text-[14px] md:order-none md:flex-1 md:basis-auto" aria-label="Main">
             {nav.map((n) => {
               const active = n.href === "/app" ? path === "/app" : path.startsWith(n.href);
               return (
@@ -52,7 +52,7 @@ export function AppShell({ user, isAdmin, children }: { user: { name: string; em
           )}
           <ShareButton label="Invite" tone="ghost" className="hidden h-8 px-3 text-[13px] md:inline-flex" />
           <button
-            className="shrink-0 text-[13px] font-semibold text-muted hover:text-ink"
+            className="ml-auto shrink-0 text-[13px] font-semibold text-muted hover:text-ink md:ml-0"
             title={user.email}
             onClick={async () => {
               await signOut();

@@ -21,11 +21,17 @@ function slugify(name: string) {
 
 export async function resolveDomain(query: string, aiGuess?: string | null): Promise<{ domain: string; homepage: string } | null> {
   const direct = normalizeDomain(query);
+  if (direct) {
+    for (const url of [`https://${direct}`, `https://www.${direct}`]) {
+      const page = await fetchHtml(url).catch(() => null);
+      if (page) return { domain: new URL(page.url).hostname.replace(/^www\./, ""), homepage: page.url };
+    }
+    return { domain: direct, homepage: `https://${direct}` };
+  }
   const slug = slugify(query);
   const first = slugify(query.trim().split(/\s+/)[0] ?? "");
   const tlds = ["com", "in", "co.in", "org", "io", "co"];
   const candidates = [
-    ...(direct ? [direct] : []),
     ...(aiGuess ? [normalizeDomain(aiGuess)].filter((d): d is string => !!d) : []),
     ...(slug ? tlds.map((t) => `${slug}.${t}`) : []),
     ...(first && first !== slug && first.length >= 3 ? tlds.map((t) => `${first}.${t}`) : []),
@@ -39,7 +45,6 @@ export async function resolveDomain(query: string, aiGuess?: string | null): Pro
       if (!page) continue;
       const finalHost = new URL(page.url).hostname.replace(/^www\./, "");
       const hit = { domain: finalHost, homepage: page.url };
-      if (direct) return hit;
 
       const host = finalHost.replace(/[^a-z0-9]/g, "");
       const hostMatches = !slug || host.includes(slug.slice(0, 8)) || (first.length >= 3 && host.includes(first));

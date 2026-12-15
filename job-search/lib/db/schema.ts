@@ -93,7 +93,7 @@ export const companies = pgTable("companies", {
 });
 
 export const contactKind = pgEnum("contact_kind", ["phone", "email"]);
-export const contactSource = pgEnum("contact_source", ["crawled", "pattern", "import", "manual"]);
+export const contactSource = pgEnum("contact_source", ["crawled", "pattern", "import", "manual", "web"]);
 
 export const contacts = pgTable(
   "contacts",

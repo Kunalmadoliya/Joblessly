@@ -1,11 +1,13 @@
 import type { Job } from "bullmq";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { aiEnabled, guessDomain, summarizeCompany } from "../lib/ai";
 import { crawlSite } from "../lib/crawler/crawl";
 import { normalizeDomain, resolveDomain } from "../lib/crawler/domain";
 import { db } from "../lib/db";
 import { companies, contacts, crawlJobs } from "../lib/db/schema";
 import { guessRoleAddresses } from "../lib/mail/patterns";
+import { webLookup, webSearchEnabled, type WebLookup } from "../lib/search/web";
+import { fromWeb, saveContacts, type ContactRow as Row } from "../lib/contacts";
 import { ensureEntry } from "../lib/pipeline";
 import { publish } from "../lib/queue/events";
 import type { CrawlJob } from "../lib/queue";
@@ -24,8 +26,14 @@ export async function processCrawl(job: Job<CrawlJob>) {
     await step("resolving", `Looking for ${query}'s website`);
     const known = job.data.domain ? normalizeDomain(job.data.domain) : normalizeDomain(query);
     const aiGuess = !known && aiEnabled() ? await guessDomain(query) : null;
-    const site = await resolveDomain(known ?? query, aiGuess);
-    if (!site) throw new Error(`Couldn't find a website for "${query}". Search with the domain instead, like acme.in.`);
+    let site = await resolveDomain(known ?? query, aiGuess);
+    let web: WebLookup | null = null;
+    if (!site && webSearchEnabled()) {
+      await step("resolving", `Searching the web for ${query}`);
+      web = await webLookup(query).catch(() => null);
+      if (web?.website) site = await resolveDomain(web.website, web.website);
+    }
+    if (!site) throw new Error(`Couldn't find a website for "${query}". Try the Google searches below, or search with the website, like acme.in.`);
 
     const displayName = known && known === normalizeDomain(query) ? site.domain.split(".")[0] : query.trim();
     const [company] = await db
@@ -47,25 +55,19 @@ export async function processCrawl(job: Job<CrawlJob>) {
       await db.update(crawlJobs).set({ pagesCrawled: result.pages }).where(eq(crawlJobs.id, jobId));
 
       const guesses = await guessRoleAddresses(site.domain);
-      const rows = [
+      const rows: Row[] = [
         ...result.contacts.map((c) => ({ ...c, source: "crawled" as const, verified: c.kind === "phone" })),
         ...guesses.map((g) => ({ kind: "email" as const, value: g.value, label: g.label, sourceUrl: null, confidence: g.confidence, verified: g.verified, source: "pattern" as const })),
       ];
-      if (rows.length) {
-        await db
-          .insert(contacts)
-          .values(rows.map((r) => ({ ...r, companyId: company.id })))
-          .onConflictDoUpdate({
-            target: [contacts.companyId, contacts.kind, contacts.value],
-            set: {
-              confidence: sql`greatest(${contacts.confidence}, excluded.confidence)`,
-              sourceUrl: sql`coalesce(${contacts.sourceUrl}, excluded.source_url)`,
-              verified: sql`${contacts.verified} or excluded.verified`,
-              updatedAt: new Date(),
-            },
-          });
+      const crawledPhones = result.contacts.some((c) => c.kind === "phone");
+      const crawledEmails = result.contacts.some((c) => c.kind === "email");
+      if ((!crawledPhones || !crawledEmails) && webSearchEnabled()) {
+        await step("crawling", `The site lists few contacts. Searching the web for ${company.name}`, company.id);
+        web ??= await webLookup(company.name, site.domain).catch(() => null);
+        rows.push(...fromWeb(web?.contacts ?? []));
       }
-      const phones = result.contacts.filter((c) => c.kind === "phone").length;
+      await saveContacts(company.id, rows);
+      const phones = rows.filter((c) => c.kind === "phone").length;
       const emailsFound = rows.filter((c) => c.kind === "email").length;
       await publish(userId, { type: "contacts.found", companyId: company.id, phones, emails: emailsFound });
 

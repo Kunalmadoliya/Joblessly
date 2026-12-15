@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 export function timeAgo(iso: string | Date) {
   const d = typeof iso === "string" ? new Date(iso) : iso;
   const s = Math.round((Date.now() - d.getTime()) / 1000);
@@ -30,7 +31,7 @@ export function shortDate(iso: string) {
 export function formatPhone(e164: string) {
   const m = e164.match(/^\+91(\d{5})(\d{5})$/);
   if (m) return `+91 ${m[1]} ${m[2]}`;
-  return e164.replace(/^(\+\d{1,3})(\d+)/, "$1 $2");
+  return parsePhoneNumberFromString(e164)?.formatInternational() ?? e164;
 }
 
 export function minutesUntilTomorrow10() {

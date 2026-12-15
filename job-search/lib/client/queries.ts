@@ -66,3 +66,11 @@ export function useMoveEntry() {
     onSettled: () => qc.invalidateQueries({ queryKey: keys.pipeline }),
   });
 }
+
+export function useWebSearch(companyId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ found: number }>(`/api/companies/${companyId}/web-search`, { method: "POST" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.company(companyId) }),
+  });
+}

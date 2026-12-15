@@ -27,8 +27,12 @@ export function extractContacts(html: string, pageUrl: string, companyDomain: st
   const isCareerPage = /career|job|hiring|join|work-with/i.test(pageUrl);
 
   const addEmail = (raw: string) => {
-    const value = raw.trim().toLowerCase().replace(/^mailto:/, "").split("?")[0];
-    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(value) || JUNK_EMAIL.test(value)) return;
+    let value = raw.trim().toLowerCase();
+    try {
+      value = decodeURIComponent(value);
+    } catch {}
+    value = value.replace(/^(mailto:)+/, "").split("?")[0].trim();
+    if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/.test(value) || JUNK_EMAIL.test(value)) return;
     const [local, domain] = value.split("@");
     const sameDomain = domain === companyDomain || domain.endsWith(`.${companyDomain}`);
     const { label, boost } = labelForEmail(local);
@@ -52,7 +56,14 @@ export function extractContacts(html: string, pageUrl: string, companyDomain: st
     if (p?.isValid()) addPhone(p.number, null, 70);
   });
 
-  const text = $("body").text().replace(/\s+/g, " ");
+  const text = $("body")
+    .find("*")
+    .contents()
+    .filter((_, n) => n.type === "text")
+    .map((_, n) => $(n).text())
+    .get()
+    .join(" ")
+    .replace(/\s+/g, " ");
   for (const m of text.match(EMAIL_RE) ?? []) addEmail(m);
   for (const m of findPhoneNumbersInText(text, "IN")) {
     if (!m.number.isValid()) continue;

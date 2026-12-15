@@ -18,9 +18,10 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import type { CompanyDetail } from "@/lib/data";
 import { api, ApiError, type Jsonify } from "@/lib/client/api";
-import { keys, useCallbackAction, useCallbacks, useCompany, useGmail, useMoveEntry } from "@/lib/client/queries";
+import { keys, useCallbackAction, useCallbacks, useCompany, useGmail, useMoveEntry, useWebSearch } from "@/lib/client/queries";
 import { sendInput } from "@/lib/validators";
 import { CALLBACK_CHOICES, clock, formatPhone, timeAgo, timeUntil } from "./format";
+import { GoogleLinks } from "./google-links";
 import { Badge, Button, Card, FieldError, Label, STATUS_UI, cx, inputCls, textareaCls } from "./ui";
 
 type Contact = Jsonify<CompanyDetail["contacts"][number]>;
@@ -35,7 +36,8 @@ export function CompanyView() {
   if (error || !data) return <p className="font-semibold">{error?.message ?? "Not found."}</p>;
   const { company, contacts, entry, emails, history } = data;
   const reading = company.crawlStatus === "crawling" || company.crawlStatus === "pending";
-  const phone = contacts.find((c) => c.kind === "phone");
+  const phones = contacts.filter((c) => c.kind === "phone");
+  const phone = phones.find((c) => c.value.startsWith("+91")) ?? phones[0];
 
   return (
     <div className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-6">
@@ -74,8 +76,9 @@ export function CompanyView() {
 
       <Card className="p-6 md:p-8 lg:col-span-4">
         <h2 className="display text-[32px]">Contacts</h2>
-        <p className="mt-2 text-[14px] text-muted">Score is how likely it reaches someone who hires. Click a column to sort.</p>
+        <p className="mt-2 text-[14px] text-muted">Higher score means more likely to reach someone who hires. Tap a phone number to call, or write an email.</p>
         <ContactsTable rows={contacts} onEmail={setComposeTo} />
+        {!reading && <MoreContacts companyId={company.id} name={company.name} domain={company.domain} />}
       </Card>
 
       {entry && <CallLog entryId={entry.id} companyId={company.id} history={history} />}
@@ -100,6 +103,27 @@ export function CompanyView() {
           </ul>
         </Card>
       )}
+    </div>
+  );
+}
+
+function MoreContacts({ companyId, name, domain }: { companyId: string; name: string; domain: string }) {
+  const web = useWebSearch(companyId);
+  return (
+    <div className="mt-6 rounded-[20px] bg-paper p-5">
+      <p className="font-semibold">Need more contacts?</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button className="h-10" disabled={web.isPending} onClick={() => web.mutate()}>
+          {web.isPending ? "Searching the web…" : "Search the web"}
+        </Button>
+        {web.data && (
+          <span className="text-[14px]" role="status">
+            {web.data.found === 0 ? "Nothing new found. Try Google below." : `Added ${web.data.found} contact${web.data.found === 1 ? "" : "s"} from the web.`}
+          </span>
+        )}
+      </div>
+      <FieldError>{web.error?.message}</FieldError>
+      <GoogleLinks company={name} domain={domain} className="mt-4" />
     </div>
   );
 }
@@ -155,9 +179,10 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
           const r = c.row.original;
           if (r.source === "pattern") return "Guessed, mail server found";
           if (r.source === "import") return "Your import";
+          if (r.source === "web" && r.sourceUrl) return <a className="block max-w-[220px] truncate underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer" title={r.sourceUrl}>Web: {new URL(r.sourceUrl).hostname.replace(/^www\./, "")}</a>;
           if (!r.sourceUrl) return "Website";
           const path = new URL(r.sourceUrl).pathname;
-          return <a className="underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer">{path === "/" ? "Home page" : path}</a>;
+          return <a className="block max-w-[220px] truncate underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer" title={r.sourceUrl}>{path === "/" ? "Home page" : path}</a>;
         },
       }),
       col.accessor("confidence", { header: "Score", cell: (c) => <span className="tabular font-semibold text-ink">{c.getValue()}</span> }),
@@ -166,7 +191,7 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
         header: () => <span className="sr-only">Action</span>,
         cell: (c) =>
           c.row.original.kind === "email" ? (
-            <button className="h-8 rounded-full border border-line px-3 text-[13px] font-semibold text-ink hover:border-ink" onClick={() => onEmail(c.row.original.value)}>
+            <button className="h-8 whitespace-nowrap rounded-full border border-line px-3 text-[13px] font-semibold text-ink hover:border-ink" onClick={() => onEmail(c.row.original.value)}>
               Write email
             </button>
           ) : null,
@@ -176,7 +201,7 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
     onSortingChange: setSorting,
   });
 
-  if (rows.length === 0) return <p className="mt-5 text-[15px] text-muted">No contacts yet. If the site lists none, search again with its domain.</p>;
+  if (rows.length === 0) return <p className="mt-5 text-[15px] text-muted">No contacts on the website. Search the web below, or try Google.</p>;
 
   return (
     <div className="mt-5 overflow-x-auto">
@@ -185,7 +210,7 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
           {table.getHeaderGroups().map((hg) => (
             <tr key={hg.id} className="border-b border-line text-[13px] text-muted">
               {hg.headers.map((h) => (
-                <th key={h.id} className="py-2.5 pr-4 font-semibold">
+                <th key={h.id} className="whitespace-nowrap py-2.5 pr-4 font-semibold">
                   {h.column.getCanSort() ? (
                     <button onClick={h.column.getToggleSortingHandler()} className="hover:text-ink">
                       {flexRender(h.column.columnDef.header, h.getContext())}
