@@ -353,6 +353,7 @@ const KEEP = [
   ["Sender, subject and a one-line preview", "Only for mail we sort, so your Inbox page works."],
   ["Emails you send through Joblessly", "So you can see what went to whom."],
   ["Your resume and profile", "So drafts sound like you. Edit or clear it any time."],
+  ["Short memories for drafts", "Facts from your resume, notes you gave drafts, and which emails got replies. Forget any of them in Profile."],
 ];
 const NEVER = [
   ["Your full emails", "They stay in Gmail. We read a message only to sort it."],
