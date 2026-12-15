@@ -20,12 +20,10 @@ export function Settings() {
       <div className="lg:col-span-4">{profile.data ? <ProfileForm initial={profile.data} /> : <Card variant="soft" className="h-96" />}</div>
       <div className="flex flex-col gap-4 lg:col-span-2">
         <GmailPanel />
-        <Card className="flex items-center justify-between gap-4 p-6">
-          <div>
-            <h2 className="text-[16px] font-semibold">Appearance</h2>
-            <p className="mt-1 text-[14px] text-muted">Switch between light and dark.</p>
-          </div>
-          <ThemeToggle />
+        <Card className="p-6">
+          <h2 className="text-[16px] font-semibold">Appearance</h2>
+          <p className="mt-1 text-[14px] text-muted">System matches your device and changes when it does.</p>
+          <ThemeToggle showLabels className="mt-4" />
         </Card>
       </div>
     </div>
