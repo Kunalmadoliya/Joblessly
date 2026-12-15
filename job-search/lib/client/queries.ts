@@ -1,0 +1,68 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CallbackRow } from "@/lib/callbacks";
+import type { CompanyDetail, InboxRow, JobRow, PipelineRow } from "@/lib/data";
+import type { TimedEvent } from "@/lib/queue/events";
+import { api } from "./api";
+
+export const keys = {
+  jobs: ["jobs"] as const,
+  pipeline: ["pipeline"] as const,
+  company: (id: string) => ["company", id] as const,
+  usage: ["usage"] as const,
+  feed: ["feed"] as const,
+  inbox: (filter: string) => ["inbox", filter] as const,
+  gmail: ["gmail"] as const,
+  profile: ["profile"] as const,
+  callbacks: ["callbacks"] as const,
+};
+
+export type Usage = { plan: "free" | "pro" | "lifetime"; used: number; limit: number; resetsAt: string };
+export type GmailStatus = { googleConfigured: boolean; canSend: boolean; canRead: boolean; inboxSyncEnabled: boolean; lastSyncedAt: string | null };
+export type Profile = { headline: string; resumeText: string; targetRoles: string; signature: string; followUpDays: number };
+
+export const useJobs = () => useQuery({ queryKey: keys.jobs, queryFn: () => api<JobRow[]>("/api/jobs") });
+export const usePipeline = () => useQuery({ queryKey: keys.pipeline, queryFn: () => api<PipelineRow[]>("/api/pipeline") });
+export const useCompany = (id: string) => useQuery({ queryKey: keys.company(id), queryFn: () => api<CompanyDetail>(`/api/companies/${id}`) });
+export const useUsage = () => useQuery({ queryKey: keys.usage, queryFn: () => api<Usage>("/api/usage") });
+export const useFeed = () => useQuery({ queryKey: keys.feed, queryFn: () => api<TimedEvent[]>("/api/feed") });
+export const useInbox = (filter: string) => useQuery({ queryKey: keys.inbox(filter), queryFn: () => api<InboxRow[]>(`/api/inbox?filter=${filter}`) });
+export const useGmail = () => useQuery({ queryKey: keys.gmail, queryFn: () => api<GmailStatus>("/api/gmail") });
+export const useCallbacks = () => useQuery({ queryKey: keys.callbacks, queryFn: () => api<CallbackRow[]>("/api/callbacks") });
+
+export function useCallbackAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; action: "done" | "dismiss" } | { id: string; action: "snooze"; inMinutes: number }) =>
+      api(`/api/callbacks/${id}`, { method: "PATCH", json: body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.callbacks }),
+  });
+}
+
+export const useProfile = () => useQuery({ queryKey: keys.profile, queryFn: () => api<Profile>("/api/profile") });
+
+export function useSearch() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (query: string) => api<{ jobId: string }>("/api/companies/search", { method: "POST", json: { query } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.jobs }),
+  });
+}
+
+export function useMoveEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: PipelineRow["status"] }) =>
+      api(`/api/pipeline/${id}`, { method: "PATCH", json: { status } }),
+
+    onMutate: async ({ id, status }) => {
+      await qc.cancelQueries({ queryKey: keys.pipeline });
+      const prev = qc.getQueryData<PipelineRow[]>(keys.pipeline);
+      qc.setQueryData<PipelineRow[]>(keys.pipeline, (rows) => rows?.map((r) => (r.id === id ? { ...r, status } : r)));
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(keys.pipeline, ctx.prev),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.pipeline }),
+  });
+}

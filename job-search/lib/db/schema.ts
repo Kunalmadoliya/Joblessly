@@ -1,0 +1,411 @@
+import { relations } from "drizzle-orm";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  vector,
+} from "drizzle-orm/pg-core";
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull()
+    .$onUpdate(() => new Date()),
+};
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  ...timestamps,
+});
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    token: text("token").notNull().unique(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [index("session_user_idx").on(t.userId)],
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    ...timestamps,
+  },
+  (t) => [index("account_user_idx").on(t.userId)],
+);
+
+export const verification = pgTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  ...timestamps,
+});
+
+export const crawlStatus = pgEnum("crawl_status", ["pending", "crawling", "done", "failed"]);
+
+export const companies = pgTable("companies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  domain: text("domain").notNull().unique(),
+  name: text("name").notNull(),
+  summary: text("summary"),
+  industry: text("industry"),
+  sizeHint: text("size_hint"),
+  hiringRoles: jsonb("hiring_roles").$type<string[]>().default([]).notNull(),
+  crawlStatus: crawlStatus("crawl_status").default("pending").notNull(),
+  lastCrawledAt: timestamp("last_crawled_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export const contactKind = pgEnum("contact_kind", ["phone", "email"]);
+export const contactSource = pgEnum("contact_source", ["crawled", "pattern", "import", "manual"]);
+
+export const contacts = pgTable(
+  "contacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    kind: contactKind("kind").notNull(),
+    value: text("value").notNull(),
+    label: text("label"),
+    source: contactSource("source").notNull(),
+    sourceUrl: text("source_url"),
+
+    confidence: integer("confidence").notNull().default(50),
+
+    verified: boolean("verified").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("contacts_company_kind_value_uq").on(t.companyId, t.kind, t.value)],
+);
+
+export const jobStatus = pgEnum("job_status", [
+  "queued",
+  "resolving",
+  "crawling",
+  "enriching",
+  "done",
+  "failed",
+]);
+
+export const crawlJobs = pgTable(
+  "crawl_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    query: text("query").notNull(),
+    companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
+    status: jobStatus("status").default("queued").notNull(),
+    pagesCrawled: integer("pages_crawled").default(0).notNull(),
+    error: text("error"),
+    ...timestamps,
+  },
+  (t) => [index("crawl_jobs_user_idx").on(t.userId, t.createdAt)],
+);
+
+export const pipelineStatus = pgEnum("pipeline_status", [
+  "to_call",
+  "called",
+  "awaiting",
+  "selected",
+  "rejected",
+]);
+
+export const pipelineEntries = pgTable(
+  "pipeline_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    status: pipelineStatus("status").default("to_call").notNull(),
+    nextFollowUpAt: timestamp("next_follow_up_at", { withTimezone: true }),
+    notes: text("notes"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("pipeline_user_company_uq").on(t.userId, t.companyId),
+    index("pipeline_user_status_idx").on(t.userId, t.status),
+  ],
+);
+
+export const activityKind = pgEnum("activity_kind", [
+  "call",
+  "email_sent",
+  "email_received",
+  "status_change",
+  "note",
+]);
+
+export const activities = pgTable(
+  "activities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => pipelineEntries.id, { onDelete: "cascade" }),
+    kind: activityKind("kind").notNull(),
+    body: text("body").notNull(),
+    meta: jsonb("meta").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("activities_entry_idx").on(t.entryId, t.createdAt)],
+);
+
+export const emailStatus = pgEnum("email_status", ["draft", "sending", "sent", "failed"]);
+
+export const emails = pgTable(
+  "emails",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    toAddress: text("to_address").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    status: emailStatus("status").default("draft").notNull(),
+    gmailMessageId: text("gmail_message_id"),
+    gmailThreadId: text("gmail_thread_id"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    error: text("error"),
+    ...timestamps,
+  },
+  (t) => [
+    index("emails_user_idx").on(t.userId, t.createdAt),
+    index("emails_thread_idx").on(t.userId, t.gmailThreadId),
+  ],
+);
+
+export const mailCategory = pgEnum("mail_category", [
+  "company_reply",
+  "job_alert",
+  "noise",
+  "unknown",
+]);
+export const mailOutcome = pgEnum("mail_outcome", [
+  "selected",
+  "interview",
+  "assessment",
+  "rejected",
+  "auto_ack",
+  "info_request",
+  "other",
+]);
+export const decidedBy = pgEnum("decided_by", [
+  "gmail",
+  "thread",
+  "domain",
+  "memory",
+  "rules",
+  "ai",
+  "user",
+]);
+
+export const inboxMessages = pgTable(
+  "inbox_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    gmailMessageId: text("gmail_message_id").notNull(),
+    gmailThreadId: text("gmail_thread_id").notNull(),
+    fromAddress: text("from_address").notNull(),
+    fromDomain: text("from_domain").notNull(),
+    subject: text("subject").notNull(),
+    snippet: text("snippet").notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+    category: mailCategory("category").notNull(),
+    outcome: mailOutcome("outcome"),
+    confidence: real("confidence").notNull().default(1),
+    decidedBy: decidedBy("decided_by").notNull(),
+    needsReview: boolean("needs_review").notNull().default(false),
+    archived: boolean("archived").notNull().default(false),
+    companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("inbox_user_msg_uq").on(t.userId, t.gmailMessageId),
+    index("inbox_user_category_idx").on(t.userId, t.category, t.receivedAt),
+  ],
+);
+
+export const senderMemory = pgTable(
+  "sender_memory",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    domain: text("domain").notNull(),
+    category: mailCategory("category").notNull(),
+    outcome: mailOutcome("outcome"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.domain] })],
+);
+
+export const classificationFeedback = pgTable(
+  "classification_feedback",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    category: mailCategory("category").notNull(),
+    outcome: mailOutcome("outcome"),
+    embedding: vector("embedding", { dimensions: 1536 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("feedback_user_idx").on(t.userId),
+    index("feedback_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
+  ],
+);
+
+export const userProfiles = pgTable("user_profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  headline: text("headline").default("").notNull(),
+  resumeText: text("resume_text").default("").notNull(),
+  targetRoles: text("target_roles").default("").notNull(),
+  signature: text("signature").default("").notNull(),
+  followUpDays: integer("follow_up_days").default(5).notNull(),
+  inboxSyncEnabled: boolean("inbox_sync_enabled").default(false).notNull(),
+  inboxLastSyncedAt: timestamp("inbox_last_synced_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+export const plan = pgEnum("plan", ["free", "pro", "lifetime"]);
+
+export const entitlements = pgTable("entitlements", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  plan: plan("plan").default("free").notNull(),
+
+  periodEnd: timestamp("period_end", { withTimezone: true }),
+  ...timestamps,
+});
+
+export const paymentStatus = pgEnum("payment_status", ["created", "paid", "failed"]);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    plan: plan("plan").notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    currency: text("currency").default("INR").notNull(),
+    razorpayOrderId: text("razorpay_order_id").notNull().unique(),
+    razorpayPaymentId: text("razorpay_payment_id").unique(),
+    status: paymentStatus("status").default("created").notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("payments_user_idx").on(t.userId)],
+);
+
+export const usageCounters = pgTable(
+  "usage_counters",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    periodKey: text("period_key").notNull(),
+    count: integer("count").default(0).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.periodKey] })],
+);
+
+export const companiesRelations = relations(companies, ({ many }) => ({
+  contacts: many(contacts),
+}));
+export const contactsRelations = relations(contacts, ({ one }) => ({
+  company: one(companies, { fields: [contacts.companyId], references: [companies.id] }),
+}));
+export const pipelineRelations = relations(pipelineEntries, ({ one, many }) => ({
+  company: one(companies, { fields: [pipelineEntries.companyId], references: [companies.id] }),
+  contact: one(contacts, { fields: [pipelineEntries.contactId], references: [contacts.id] }),
+  activities: many(activities),
+}));
+export const activitiesRelations = relations(activities, ({ one }) => ({
+  entry: one(pipelineEntries, { fields: [activities.entryId], references: [pipelineEntries.id] }),
+}));
+
+export const callbackStatus = pgEnum("callback_status", ["pending", "done", "dismissed"]);
+
+export const callbacks = pgTable(
+  "callbacks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => pipelineEntries.id, { onDelete: "cascade" }),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    note: text("note").default("").notNull(),
+    attempt: integer("attempt").default(1).notNull(),
+    status: callbackStatus("status").default("pending").notNull(),
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("callbacks_user_due_idx").on(t.userId, t.status, t.dueAt)],
+);

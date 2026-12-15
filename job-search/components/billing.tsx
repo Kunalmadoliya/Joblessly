@@ -1,0 +1,117 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
+import Script from "next/script";
+import { useState } from "react";
+import { PLANS, type PlanId } from "@/lib/billing/plans";
+import { api, ApiError } from "@/lib/client/api";
+import { keys, useUsage } from "@/lib/client/queries";
+import { shortDate } from "./format";
+import { Badge, Button, Card, cx } from "./ui";
+
+type Order = { orderId: string; amount: number; currency: string; keyId: string; name: string; email: string };
+type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+declare global {
+  interface Window {
+    Razorpay?: new (opts: Record<string, unknown>) => { open: () => void; on: (ev: string, cb: (r: { error: { description: string } }) => void) => void };
+  }
+}
+
+export function Billing() {
+  const { data: usage } = useUsage();
+  const qc = useQueryClient();
+  const highlight = useSearchParams().get("plan");
+  const [busy, setBusy] = useState<PlanId | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function buy(plan: "pro" | "lifetime") {
+    setMsg(null);
+    setBusy(plan);
+    try {
+      if (!window.Razorpay) throw new ApiError("Checkout didn't load. Check your connection and try again.", 0);
+      const order = await api<Order>("/api/billing/order", { method: "POST", json: { plan } });
+      const rzp = new window.Razorpay({
+        key: order.keyId,
+        order_id: order.orderId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "Joblessly",
+        description: `${PLANS[plan].name}: ${PLANS[plan].blurb}`,
+        prefill: { name: order.name, email: order.email },
+        theme: { color: "#000000" },
+        handler: async (res: RazorpayResponse) => {
+          try {
+            await api("/api/billing/verify", { method: "POST", json: res });
+            setMsg({ ok: true, text: `Payment received. You're on ${PLANS[plan].name}.` });
+            qc.invalidateQueries({ queryKey: keys.usage });
+          } catch (e) {
+            setMsg({ ok: false, text: e instanceof Error ? e.message : "We couldn't confirm the payment yet. It applies within a few minutes." });
+          } finally {
+            setBusy(null);
+          }
+        },
+        modal: { ondismiss: () => setBusy(null) },
+      });
+      rzp.on("payment.failed", (r) => {
+        setMsg({ ok: false, text: `Payment failed: ${r.error.description}. You weren't charged.` });
+        setBusy(null);
+      });
+      rzp.open();
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : "Checkout failed." });
+      setBusy(null);
+    }
+  }
+
+  const current = usage?.plan;
+  const cards: { id: PlanId; variant: "plain" | "soft" | "inverse"; note: string }[] = [
+    { id: "free", variant: "plain", note: "Resets at midnight IST" },
+    { id: "pro", variant: "soft", note: "Buying again starts a fresh 30-day pass" },
+    { id: "lifetime", variant: "inverse", note: "One payment, no renewals" },
+  ];
+
+  return (
+    <div>
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
+      <h1 className="display text-[clamp(2.6rem,6vw,4.5rem)]">Plan.</h1>
+      {usage && (
+        <p className="mt-3 text-[16px] text-muted">
+          You&rsquo;ve sent <span className="tabular font-semibold text-ink">{usage.used}</span> of {usage.limit} emails
+          {usage.plan === "pro" ? `. Pass ends ${shortDate(usage.resetsAt)}.` : " today."}
+        </p>
+      )}
+      {msg && (
+        <p className={cx("mt-5 inline-flex rounded-full px-4 py-2 text-[15px] font-semibold", msg.ok ? "bg-ink text-sheet" : "border border-ink")} role="status">
+          {msg.text}
+        </p>
+      )}
+
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3">
+        {cards.map(({ id, variant, note }) => {
+          const p = PLANS[id];
+          const dark = variant === "inverse";
+          const isCurrent = current === id;
+          return (
+            <Card key={id} variant={variant} className={cx("relative flex flex-col p-8", highlight === id && !isCurrent && "ring-2 ring-ink ring-offset-4")}>
+              {isCurrent && <Badge variant={dark ? "outline" : "solid"} className={cx("absolute right-6 top-6", dark && "border-sheet text-sheet")}>Current</Badge>}
+              <h2 className="text-[18px] font-semibold">{p.name}</h2>
+              <p className="display tabular mt-6 text-[56px]">{p.priceLabel.replace(" once", "")}</p>
+              <p className={cx("mt-2 text-[15px] font-semibold", dark ? "text-[#cfcfcf]" : "text-muted")}>{p.blurb}</p>
+              <p className={cx("mt-1 flex-1 text-[13px]", dark ? "text-[#8a8a8a]" : "text-muted")}>{note}</p>
+              {id !== "free" && current !== "lifetime" && (
+                <Button tone={dark ? "inverse" : "solid"} size="lg" className="mt-8 w-full" disabled={busy !== null} onClick={() => buy(id)}>
+                  {busy === id ? "Opening checkout…" : id === "pro" && isCurrent ? "Buy another pass" : `Pay ${p.priceLabel.replace(" once", "")}`}
+                </Button>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+      <p className="mt-8 max-w-[70ch] text-[13px] text-muted">
+        Payments are handled by Razorpay (UPI, cards, netbanking). Joblessly never sees your card details. Your plan changes only after
+        Razorpay&rsquo;s signature is checked on our server.
+      </p>
+    </div>
+  );
+}

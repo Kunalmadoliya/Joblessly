@@ -1,0 +1,78 @@
+import { z } from "zod";
+
+export const searchInput = z.object({
+  query: z.string().trim().min(2, "Type at least 2 characters.").max(120, "Keep it under 120 characters."),
+});
+
+export const pipelineStatus = z.enum(["to_call", "called", "awaiting", "selected", "rejected"]);
+
+export const pipelinePatch = z
+  .object({
+    status: pipelineStatus.optional(),
+    notes: z.string().max(4000).optional(),
+    nextFollowUpAt: z.iso.datetime().nullable().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, "Nothing to update.");
+
+export const activityInput = z.object({
+  kind: z.enum(["call", "note"]),
+  body: z.string().trim().min(1, "Write what happened.").max(2000),
+  noAnswer: z.boolean().optional(),
+  callBackInMinutes: z.number().int().min(5).max(60 * 24 * 14).optional(),
+});
+
+export const callbackInput = z.object({
+  inMinutes: z.number().int().min(5, "Pick at least 5 minutes.").max(60 * 24 * 14),
+  note: z.string().max(300).default(""),
+});
+
+export const callbackAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("done") }),
+  z.object({ action: z.literal("dismiss") }),
+  z.object({ action: z.literal("snooze"), inMinutes: z.number().int().min(5).max(60 * 24 * 14) }),
+]);
+
+export const adminPlanInput = z.object({
+  plan: z.enum(["free", "pro", "lifetime"]),
+  days: z.number().int().min(1).max(365).default(30),
+});
+
+export const draftInput = z.object({
+  companyId: z.uuid(),
+  toAddress: z.email("Enter a valid email address."),
+  instructions: z.string().max(500).optional(),
+});
+
+export const sendInput = z.object({
+  toAddress: z.email("Enter a valid email address."),
+  subject: z.string().trim().min(3, "Add a subject.").max(140),
+  body: z.string().trim().min(20, "The email is too short to send.").max(4000),
+});
+
+export const profileInput = z.object({
+  headline: z.string().max(160),
+  resumeText: z.string().max(12000),
+  targetRoles: z.string().max(300),
+  signature: z.string().max(500),
+  followUpDays: z.number().int().min(1).max(30),
+});
+
+export const mailCategory = z.enum(["company_reply", "job_alert", "noise", "unknown"]);
+export const mailOutcome = z.enum(["selected", "interview", "assessment", "rejected", "auto_ack", "info_request", "other"]);
+export const inboxCorrection = z.object({ category: mailCategory, outcome: mailOutcome.nullable() });
+
+export const orderInput = z.object({ plan: z.enum(["pro", "lifetime"]) });
+export const verifyInput = z.object({
+  razorpay_order_id: z.string().min(1),
+  razorpay_payment_id: z.string().min(1),
+  razorpay_signature: z.string().regex(/^[a-f0-9]{64}$/),
+});
+
+export const importRow = z.object({
+  company: z.string().trim().min(1).max(120),
+  domain: z.string().trim().max(200).optional(),
+  phone: z.string().trim().max(40).optional(),
+  email: z.email().optional().or(z.literal("").transform(() => undefined)),
+  notes: z.string().max(1000).optional(),
+});
+export type ImportRow = z.infer<typeof importRow>;
