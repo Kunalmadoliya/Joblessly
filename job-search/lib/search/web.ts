@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { z } from "zod";
-import { labelForEmail } from "../crawler/extract";
+import { isJunkEmail, labelForEmail } from "../crawler/extract";
 import { normalizeDomain } from "../crawler/domain";
 import { env, features } from "../env";
 
@@ -63,7 +63,7 @@ export async function webLookup(company: string, domain?: string | null): Promis
     if (!/^https?:\/\//.test(c.source_url)) continue;
     if (c.kind === "email") {
       const value = c.value.trim().toLowerCase();
-      if (!EMAIL.test(value) || seen.has(value)) continue;
+      if (!EMAIL.test(value) || isJunkEmail(value) || seen.has(value)) continue;
       seen.add(value);
       const [local, host] = value.split("@");
       const own = website ? host === website || host.endsWith(`.${website}`) : false;

@@ -3,6 +3,8 @@ import { aiEnabled, draftColdEmail } from "@/lib/ai";
 import { authed, HttpError, parseJson } from "@/lib/api";
 import { db } from "@/lib/db";
 import { companies, emails, userProfiles } from "@/lib/db/schema";
+import { refund } from "@/lib/billing/quota";
+import { spend } from "@/lib/billing/spend";
 import { rateLimit } from "@/lib/ratelimit";
 import { draftInput } from "@/lib/validators";
 
@@ -15,6 +17,7 @@ export const POST = authed(async ({ user, req }) => {
   if (!company) throw new HttpError(404, "That company isn't in your list.");
   const profile = await db.query.userProfiles.findFirst({ where: eq(userProfiles.userId, user.id) });
 
+  const credit = await spend(user.id, "ai");
   const draft = await draftColdEmail({
     senderName: user.name,
     headline: profile?.headline ?? "",
@@ -24,6 +27,9 @@ export const POST = authed(async ({ user, req }) => {
     company: { name: company.name, summary: company.summary, hiringRoles: company.hiringRoles },
     toAddress: input.toAddress,
     instructions: input.instructions,
+  }).catch(async (err) => {
+    await refund(user.id, credit);
+    throw err;
   });
 
   const existing = await db.query.emails.findFirst({

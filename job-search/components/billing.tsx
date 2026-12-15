@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { useState } from "react";
-import { PLANS, type PlanId } from "@/lib/billing/plans";
+import { METER_LABEL, PLANS, type Meter, type PlanId } from "@/lib/billing/plans";
 import { api, ApiError } from "@/lib/client/api";
 import { keys, useUsage } from "@/lib/client/queries";
 import { shortDate } from "./format";
@@ -39,7 +39,7 @@ export function Billing() {
         name: "Joblessly",
         description: `${PLANS[plan].name}: ${PLANS[plan].blurb}`,
         prefill: { name: order.name, email: order.email },
-        theme: { color: "#000000" },
+        theme: { color: "#ea580c" },
         handler: async (res: RazorpayResponse) => {
           try {
             await api("/api/billing/verify", { method: "POST", json: res });
@@ -66,7 +66,7 @@ export function Billing() {
 
   const current = usage?.plan;
   const cards: { id: PlanId; variant: "plain" | "soft" | "inverse"; note: string }[] = [
-    { id: "free", variant: "plain", note: "Resets at midnight IST" },
+    { id: "free", variant: "plain", note: "Refills every 3 days" },
     { id: "pro", variant: "soft", note: "Buying again starts a fresh 30-day pass" },
     { id: "lifetime", variant: "inverse", note: "One payment, no renewals" },
   ];
@@ -74,12 +74,26 @@ export function Billing() {
   return (
     <div>
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
-      <h1 className="display text-[clamp(2.6rem,6vw,4.5rem)]">Plan.</h1>
+      <h1 className="display text-[clamp(2.6rem,6vw,4.5rem)]">Credits</h1>
+      <p className="mt-3 max-w-[60ch] text-[16px] text-muted">
+        Phone numbers are always free to see. Searching a company, sending an email, and AI drafts or web searches use credits.
+      </p>
       {usage && (
-        <p className="mt-3 text-[16px] text-muted">
-          You&rsquo;ve sent <span className="tabular font-semibold text-ink">{usage.used}</span> of {usage.limit} emails
-          {usage.plan === "pro" ? `. Pass ends ${shortDate(usage.resetsAt)}.` : " today."}
-        </p>
+        <Card className="mt-6 grid gap-5 p-6 sm:grid-cols-3 md:p-8">
+          {(["site", "email", "ai"] as Meter[]).map((k) => {
+            const m = usage.meters[k];
+            const left = Math.max(0, m.limit - m.used);
+            return (
+              <div key={k}>
+                <p className="display tabular text-[44px] leading-none">{left}<span className="text-[20px] text-muted"> / {m.limit}</span></p>
+                <p className="mt-2 text-[14px] font-semibold">{METER_LABEL[k].many.charAt(0).toUpperCase() + METER_LABEL[k].many.slice(1)} left</p>
+              </div>
+            );
+          })}
+          <p className="text-[13px] text-muted sm:col-span-3">
+            {usage.plan === "lifetime" ? "Refills every day at midnight IST." : usage.plan === "pro" ? `Your pass ends ${shortDate(usage.resetsAt)}.` : `Free credits refill ${shortDate(usage.resetsAt)}. Recharge below to keep going now.`}
+          </p>
+        </Card>
       )}
       {msg && (
         <p className={cx("mt-5 inline-flex rounded-full px-4 py-2 text-[15px] font-semibold", msg.ok ? "bg-ink text-sheet" : "border border-ink")} role="status">
@@ -101,7 +115,7 @@ export function Billing() {
               <p className={cx("mt-1 flex-1 text-[13px]", dark ? "text-veil" : "text-muted")}>{note}</p>
               {id !== "free" && current !== "lifetime" && (
                 <Button tone={dark ? "inverse" : "solid"} size="lg" className="mt-8 w-full" disabled={busy !== null} onClick={() => buy(id)}>
-                  {busy === id ? "Opening checkout…" : id === "pro" && isCurrent ? "Buy another pass" : `Pay ${p.priceLabel.replace(" once", "")}`}
+                  {busy === id ? "Opening checkout…" : id === "pro" && isCurrent ? "Recharge again" : `Recharge ${p.priceLabel.replace(" once", "")}`}
                 </Button>
               )}
             </Card>

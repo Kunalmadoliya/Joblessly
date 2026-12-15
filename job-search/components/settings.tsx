@@ -16,17 +16,34 @@ const MODIFY = "https://www.googleapis.com/auth/gmail.modify";
 export function Settings() {
   const profile = useProfile();
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-6">
-      <div className="lg:col-span-4">{profile.data ? <ProfileForm initial={profile.data} /> : <Card variant="soft" className="h-96" />}</div>
-      <div className="flex flex-col gap-4 lg:col-span-2">
-        <GmailPanel />
-        <Card className="p-6">
-          <h2 className="text-[16px] font-semibold">Appearance</h2>
-          <p className="mt-1 text-[14px] text-muted">System matches your device and changes when it does.</p>
-          <ThemeToggle showLabels className="mt-4" />
-        </Card>
+    <div>
+      <h1 className="display text-[clamp(2.4rem,5vw,3.6rem)]">Profile</h1>
+      <p className="mt-2 max-w-[60ch] text-[16px] text-muted">What AI drafts know about you, and what Joblessly can do with your Gmail.</p>
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">{profile.data ? <ProfileForm initial={profile.data} /> : <Card variant="soft" className="h-96" />}</div>
+        <div className="flex flex-col gap-4">
+          <GmailPanel />
+          <Card className="p-6">
+            <h2 className="text-[17px] font-semibold">Appearance</h2>
+            <p className="mt-1 text-[14px] text-muted">System follows your device.</p>
+            <ThemeToggle showLabels className="mt-4" />
+          </Card>
+        </div>
       </div>
     </div>
+  );
+}
+
+function Section({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="grid gap-4 border-t border-line pt-6 first:border-t-0 first:pt-0 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8">
+      <legend className="sr-only">{title}</legend>
+      <div>
+        <p className="text-[16px] font-semibold">{title}</p>
+        <p className="mt-1 text-[13px] text-muted">{hint}</p>
+      </div>
+      <div className="min-w-0 space-y-4">{children}</div>
+    </fieldset>
   );
 }
 
@@ -57,20 +74,19 @@ function ProfileForm({ initial }: { initial: Profile }) {
 
   return (
     <Card className="p-6 md:p-8">
-      <h1 className="display text-[clamp(2.4rem,5vw,3.6rem)]">Your profile.</h1>
-      <p className="mt-3 max-w-[60ch] text-[15px] text-muted">
-        AI drafts use only what you write here. The more specific your resume, the better the first email.
-      </p>
       <form
-        className="mt-6 space-y-5"
+        className="space-y-6"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void form.handleSubmit();
         }}
       >
+        <Section title="About you" hint="One line each. Drafts open with this.">
         {text("headline", "Headline", "Backend developer, 2 years, Node.js and Postgres")}
         {text("targetRoles", "Roles you want", "Backend engineer, SDE 1, platform engineer")}
+        </Section>
+        <Section title="Resume" hint="Plain text is fine. AI drafts use only what you write here.">
         <form.Field name="resumeText">
           {(f) => (
             <div>
@@ -81,11 +97,13 @@ function ProfileForm({ initial }: { initial: Profile }) {
             </div>
           )}
         </form.Field>
+        </Section>
+        <Section title="Emails" hint="Added to the end of every email, and when to nudge.">
         <form.Field name="signature">
           {(f) => (
             <div>
               <Label htmlFor="sig">Email signature</Label>
-              <textarea id="sig" rows={3} className={textareaCls} placeholder={"Aarav Shah\n+91 98xxx xxxxx\nlinkedin.com/in/aarav"} value={f.state.value} onChange={(e) => { setSaved(false); f.handleChange(e.target.value); }} />
+              <textarea id="sig" rows={3} className={textareaCls} placeholder={"Your name\nYour phone number\nlinkedin.com/in/you"} value={f.state.value} onChange={(e) => { setSaved(false); f.handleChange(e.target.value); }} />
             </div>
           )}
         </form.Field>
@@ -94,14 +112,15 @@ function ProfileForm({ initial }: { initial: Profile }) {
             <div>
               <Label htmlFor="fud">Remind me to follow up after</Label>
               <div className="flex items-center gap-2">
-                <input id="fud" type="number" min={1} max={30} className={cx(inputCls, "w-20")} value={f.state.value} onChange={(e) => { setSaved(false); f.handleChange(Number(e.target.value)); }} />
+                <input id="fud" type="number" min={1} max={30} className={cx(inputCls, "!w-20 shrink-0")} value={f.state.value} onChange={(e) => { setSaved(false); f.handleChange(Number(e.target.value)); }} />
                 <span className="text-[14px] text-muted">days without a reply</span>
               </div>
               <FieldError>{f.state.meta.errors[0]?.message}</FieldError>
             </div>
           )}
         </form.Field>
-        <div className="flex items-center gap-3">
+        </Section>
+        <div className="flex items-center gap-3 border-t border-line pt-6">
           <form.Subscribe selector={(s) => s.isSubmitting}>
             {(busy) => <Button type="submit" size="lg" disabled={busy}>{busy ? "Saving…" : "Save profile"}</Button>}
           </form.Subscribe>
@@ -112,10 +131,24 @@ function ProfileForm({ initial }: { initial: Profile }) {
   );
 }
 
+function Row({ on, title, hint, action }: { on: boolean; title: string; hint: string; action: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span aria-hidden className={cx("mt-1 grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold", on ? "bg-brand text-on-brand" : "border border-line-strong")}>{on ? "✓" : ""}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-semibold">{title}</p>
+        <p className="mt-0.5 text-[13px] text-muted">{hint}</p>
+        <div className="mt-2.5">{action}</div>
+      </div>
+    </li>
+  );
+}
+
 function GmailPanel() {
   const { data: g } = useGmail();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
 
   const link = async (scopes: string[]) => {
     setError(null);
@@ -127,47 +160,65 @@ function GmailPanel() {
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.gmail }),
     onError: (e) => setError(e.message),
   });
+  const disconnect = useMutation({
+    mutationFn: () => api("/api/gmail/disconnect", { method: "POST" }),
+    onSuccess: () => {
+      setConfirm(false);
+      qc.invalidateQueries({ queryKey: keys.gmail });
+      qc.invalidateQueries({ queryKey: ["inbox"] });
+    },
+    onError: (e) => setError(e.message),
+  });
 
   return (
-    <Card id="gmail" variant="soft" className="scroll-mt-24 p-6 md:p-8">
-      <h2 className="display text-[36px]">Gmail.</h2>
+    <Card id="gmail" className="scroll-mt-24 p-6">
+      <h2 className="text-[17px] font-semibold">Gmail</h2>
       {!g ? null : !g.googleConfigured ? (
-        <p className="mt-3 text-[14px] text-muted">
-          Google sign-in isn&rsquo;t set up on this server. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to the environment.
-        </p>
+        <p className="mt-2 text-[14px] text-muted">Google sign-in isn&rsquo;t set up on this server yet.</p>
       ) : (
-        <ol className="mt-4 space-y-5">
-          <li>
-            <h3 className="text-[16px] font-semibold">1. Send from your address</h3>
-            <p className="mt-1 text-[13.5px] text-muted">Lets Joblessly send the emails you approve. It can&rsquo;t read your mail with this.</p>
-            {g.canSend ? (
-              <p className="mt-3 inline-flex h-8 items-center rounded-full bg-ink px-3.5 text-[13px] font-semibold text-sheet">Connected</p>
+        <>
+          <ul className="mt-4 space-y-5">
+            <Row
+              on={g.canSend}
+              title="Send emails you approve"
+              hint="Sends only when you press Send. Can't read your mail."
+              action={g.canSend ? <span className="text-[13px] font-semibold text-brand">Connected</span> : <Button tone="outline" className="h-9 text-[13px]" onClick={() => link([SEND])}>Connect Gmail</Button>}
+            />
+            <Row
+              on={g.inboxSyncEnabled}
+              title="Sort company replies"
+              hint="Checks the last 2 days every 10 minutes. Labels replies, archives newsletters. Never deletes."
+              action={
+                !g.canRead ? (
+                  <Button tone="outline" className="h-9 text-[13px]" onClick={() => link([SEND, MODIFY])}>Allow inbox access</Button>
+                ) : (
+                  <label className="flex items-center gap-2.5 text-[13px] font-semibold">
+                    <input type="checkbox" className="size-4 accent-[var(--color-brand)]" checked={g.inboxSyncEnabled} disabled={toggle.isPending} onChange={(e) => toggle.mutate(e.target.checked)} />
+                    {g.inboxSyncEnabled ? "On" : "Turn on"}
+                  </label>
+                )
+              }
+            />
+          </ul>
+          <div className="mt-6 rounded-[16px] bg-paper p-4 text-[13px] text-muted">
+            <p className="font-semibold text-ink">What we keep</p>
+            <p className="mt-1">Full emails stay in Gmail. For mail we sort, we keep only the sender, subject and Gmail&rsquo;s one-line preview. We never store attachments or your password.</p>
+          </div>
+          {(g.canSend || g.canRead) &&
+            (confirm ? (
+              <div className="mt-4 rounded-[16px] border border-brand p-4 text-[13px]">
+                <p className="font-semibold">Disconnect Gmail and delete the sorted mail data we keep?</p>
+                <div className="mt-3 flex gap-2">
+                  <Button className="h-9 text-[13px]" disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>{disconnect.isPending ? "Removing…" : "Disconnect and delete"}</Button>
+                  <Button tone="ghost" className="h-9 text-[13px]" onClick={() => setConfirm(false)}>Keep connected</Button>
+                </div>
+              </div>
             ) : (
-              <Button tone="outline" className="mt-3" onClick={() => link([SEND])}>Connect Gmail</Button>
-            )}
-          </li>
-          <li>
-            <h3 className="text-[16px] font-semibold">2. Sort replies</h3>
-            <p className="mt-1 text-[13.5px] text-muted">
-              Reads the last 2 days of mail every 10 minutes, labels company replies, and archives newsletters under
-              “Joblessly/Sorted out”. Never deletes anything.
-            </p>
-            {!g.canRead ? (
-              <Button tone="outline" className="mt-3" onClick={() => link([SEND, MODIFY])}>Allow inbox access</Button>
-            ) : (
-              <label className="mt-3 flex items-center gap-3 text-[14px] font-semibold text-ink">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-black"
-                  checked={g.inboxSyncEnabled}
-                  disabled={toggle.isPending}
-                  onChange={(e) => toggle.mutate(e.target.checked)}
-                />
-                {g.inboxSyncEnabled ? "Inbox sorting is on" : "Turn on inbox sorting"}
-              </label>
-            )}
-          </li>
-        </ol>
+              <button className="mt-4 text-[13px] font-semibold text-muted underline underline-offset-4 hover:text-ink" onClick={() => setConfirm(true)}>
+                Disconnect Gmail and delete mail data
+              </button>
+            ))}
+        </>
       )}
       {error && <p className="mt-4 text-[13px] font-semibold" role="alert">{error}</p>}
     </Card>

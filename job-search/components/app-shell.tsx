@@ -13,14 +13,15 @@ const NAV = [
   { href: "/app/board", label: "Board" },
   { href: "/app/inbox", label: "Inbox" },
   { href: "/app/settings", label: "Profile" },
-  { href: "/app/billing", label: "Plan" },
+  { href: "/app/billing", label: "Credits" },
 ];
 
 export function AppShell({ user, isAdmin, children }: { user: { name: string; email: string }; isAdmin: boolean; children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const usage = useUsage();
-  const left = usage.data ? Math.max(0, usage.data.limit - usage.data.used) : null;
+  const site = usage.data?.meters.site;
+  const left = site ? Math.max(0, site.limit - site.used) : null;
   const nav = isAdmin ? [...NAV, { href: "/admin", label: "Admin" }] : NAV;
 
   return (
@@ -47,7 +48,7 @@ export function AppShell({ user, isAdmin, children }: { user: { name: string; em
           </nav>
           {left !== null && (
             <Link href="/app/billing" className="tabular hidden h-8 items-center rounded-full border border-line px-3 text-[13px] font-semibold hover:border-ink lg:flex">
-              {left} email{left === 1 ? "" : "s"} left
+              {left} search{left === 1 ? "" : "es"} left
             </Link>
           )}
           <ShareButton label="Invite" tone="ghost" className="hidden h-8 px-3 text-[13px] md:inline-flex" />

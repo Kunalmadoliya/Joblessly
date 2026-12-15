@@ -31,6 +31,14 @@ const FAQ = [
     a: "No. If you turn on inbox sorting, newsletters and promotions are archived under a label you can open any time. Replies from companies are labelled and move your board.",
   },
   {
+    q: "Do you save my Gmail?",
+    a: "No. Your emails stay in Gmail. For the mail we sort, we keep only the sender, the subject and Gmail's one-line preview. Disconnect Gmail in Profile and that is deleted too.",
+  },
+  {
+    q: "How do credits work?",
+    a: "Free gives you 10 company searches, 3 emails and 5 AI drafts or web searches, refilled every 3 days. Phone numbers are always free to see. Need more sooner? Recharge with Pro (₹200 for 30 days) or Lifetime.",
+  },
+  {
     q: "Was this really built by AI?",
     a: "Yes, the code and the words. Which is the point: AI is great at the boring parts of a job search. It still can't pick up a phone and sound like you.",
   },
@@ -62,6 +70,7 @@ export default function Home() {
         <Workflow />
         <Ticker />
         <Who />
+        <Privacy />
         <Pricing />
         <Faq />
         <Closing />
@@ -81,6 +90,7 @@ function Nav() {
         <nav className="hidden items-center gap-1 text-[14px] md:flex" aria-label="Main">
           <a href="#how" className="rounded-full px-3.5 py-2 font-semibold text-muted transition-colors hover:text-ink">How it works</a>
           <a href="#who" className="rounded-full px-3.5 py-2 font-semibold text-muted transition-colors hover:text-ink">Who it&rsquo;s for</a>
+          <a href="#privacy" className="rounded-full px-3.5 py-2 font-semibold text-muted transition-colors hover:text-ink">Privacy</a>
           <a href="#pricing" className="rounded-full px-3.5 py-2 font-semibold text-muted transition-colors hover:text-ink">Pricing</a>
         </nav>
         <div className="flex items-center gap-1">
@@ -106,7 +116,7 @@ function Hero() {
     <section className="relative mx-auto max-w-7xl px-5 pb-20 pt-20 text-center md:pb-28 md:pt-28">
       <Sticker className="left-6 top-24 bg-sun" style={tilt(-7)}>
         <p className="text-[12px] font-semibold text-muted">Found on /contact</p>
-        <p className="tabular text-[16px] font-bold">+91 80 4718 2290</p>
+        <p className="text-[16px] font-bold">Office phone</p>
       </Sticker>
       <Sticker className="right-4 top-32 bg-rose" style={tilt(6, 600)}>
         <p className="text-[12px] font-semibold text-muted">Mail server found</p>
@@ -149,7 +159,7 @@ function Hero() {
             Find contacts
           </button>
         </form>
-        <p className="text-[13px] text-muted">Free, 10 emails a day. No card.</p>
+        <p className="text-[13px] text-muted">Free credits every 3 days. No card.</p>
       </div>
     </section>
   );
@@ -214,7 +224,7 @@ function Workflow() {
               <p className="text-[14px] text-muted">9 pages read in 14 seconds</p>
               <ul className="mt-5 divide-y divide-line border-y border-line">
                 {[
-                  ["Phone", "+91 80 4718 2290", "/contact"],
+                  ["Phone", "Office line, tap to call", "/contact"],
                   ["Email", "careers@kestrel-logistics.in", "/careers"],
                   ["Email", "priya.n@kestrel-logistics.in", "/team"],
                   ["Guess", "hr@kestrel-logistics.in", "mail server found"],
@@ -288,7 +298,7 @@ function Workflow() {
                   2:20 pm. Call-back due.
                 </p>
                 <p className="mt-1 text-[18px] font-semibold">Call Kestrel Logistics again</p>
-                <p className="tabular text-[14px] text-muted">+91 80 4718 2290</p>
+                <p className="text-[14px] text-muted">Number from their contact page</p>
               </div>
             </div>
           </div>
@@ -339,17 +349,69 @@ function Who() {
   );
 }
 
+const KEEP = [
+  ["Sender, subject and a one-line preview", "Only for mail we sort, so your Inbox page works."],
+  ["Emails you send through Joblessly", "So you can see what went to whom."],
+  ["Your resume and profile", "So drafts sound like you. Edit or clear it any time."],
+];
+const NEVER = [
+  ["Your full emails", "They stay in Gmail. We read a message only to sort it."],
+  ["Attachments", "Never downloaded, never stored."],
+  ["Your Google password", "Google signs you in. We get a key you can revoke."],
+  ["Anything deleted", "Spam is archived under a label. You can open it any time."],
+];
+
+function Privacy() {
+  return (
+    <section id="privacy" className="scroll-mt-24 py-24">
+      <div className="mx-auto max-w-6xl px-5">
+        <h2 className="display reveal text-center text-[clamp(2.4rem,5.5vw,4.6rem)]">Your Gmail stays yours.</h2>
+        <p className="reveal mx-auto mt-5 max-w-2xl text-center text-[17px] text-muted">
+          Here is everything Joblessly keeps, and everything it doesn&rsquo;t. Disconnect Gmail in Profile and the mail data goes with it.
+        </p>
+        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+          <div className="reveal rounded-card border-2 border-brand p-7 md:p-9">
+            <h3 className="text-[20px] font-semibold">We never keep</h3>
+            <ul className="mt-6 space-y-5">
+              {NEVER.map(([t, d]) => (
+                <li key={t} className="flex gap-4">
+                  <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-[14px] font-bold text-on-brand">✕</span>
+                  <div><p className="font-semibold">{t}</p><p className="text-[14px] text-muted">{d}</p></div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="reveal rounded-card border border-line bg-paper p-7 md:p-9">
+            <h3 className="text-[20px] font-semibold">We keep, and why</h3>
+            <ul className="mt-6 space-y-5">
+              {KEEP.map(([t, d]) => (
+                <li key={t} className="flex gap-4">
+                  <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full border border-line-strong bg-sheet text-[14px] font-bold">✓</span>
+                  <div><p className="font-semibold">{t}</p><p className="text-[14px] text-muted">{d}</p></div>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-7 border-t border-line pt-5 text-[13px] text-muted">
+              When the sorter can&rsquo;t tell what an email is, its text goes to OpenAI once to decide. Payments go through Razorpay; we never see your card.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Pricing() {
   const items = [
-    { plan: PLANS.free, detail: ["Unlimited searches", "AI briefs and drafts", "Call-back reminders", "Inbox sorting"], cta: "Start free", c: "bg-sheet border border-line" },
-    { plan: PLANS.pro, detail: ["Everything in Free", "A 30-day pass", "Pay by UPI or card"], cta: "Get Pro", c: "on-color bg-sun" },
-    { plan: PLANS.lifetime, detail: ["Everything, for good", "Pay once, never renew", "Up to 300 a day keeps your Gmail safe"], cta: "Get Lifetime", c: "on-brand bg-brand" },
+    { plan: PLANS.free, detail: ["Phone numbers free to see", "Upload 10 companies at a time", "Call-back reminders", "Inbox sorting"], cta: "Start free", c: "bg-sheet border border-line" },
+    { plan: PLANS.pro, detail: ["Everything in Free", "Upload 300 companies at a time", "Recharge again any time", "Pay by UPI or card"], cta: "Recharge ₹200", c: "on-color bg-sun" },
+    { plan: PLANS.lifetime, detail: ["Everything, for good", "Pay once, never renew", "Daily limits keep your Gmail safe"], cta: "Get Lifetime", c: "on-brand bg-brand" },
   ];
   return (
     <section id="pricing" className="scroll-mt-24 py-24">
       <div className="mx-auto max-w-7xl px-5">
         <h2 className="display reveal text-center text-[clamp(2.6rem,6vw,5.2rem)]">Start free. Pay when it works.</h2>
-        <p className="reveal mx-auto mt-5 max-w-xl text-center text-[17px] text-muted">Plans count emails you send. Searching, calling, reminders and inbox sorting are always free.</p>
+        <p className="reveal mx-auto mt-5 max-w-xl text-center text-[17px] text-muted">Free credits refill every 3 days. Seeing phone numbers, call reminders and inbox sorting never cost a credit.</p>
         <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
           {items.map(({ plan, detail, cta, c }) => {
             const brand = plan.id === "lifetime";
@@ -419,7 +481,7 @@ function Closing() {
           </Link>
           <ShareButton label="Send to a friend" tone="ghost" className="h-14 border-2 border-rim px-8 text-[16px] !text-on-brand hover:!bg-brand-soft" />
         </div>
-        <p className="relative mt-5 text-[14px] text-muted">10 emails a day free. No card needed.</p>
+        <p className="relative mt-5 text-[14px] text-muted">Free credits every 3 days. No card needed.</p>
       </div>
     </section>
   );

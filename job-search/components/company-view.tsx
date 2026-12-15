@@ -36,12 +36,14 @@ export function CompanyView() {
   if (error || !data) return <p className="font-semibold">{error?.message ?? "Not found."}</p>;
   const { company, contacts, entry, emails, history } = data;
   const reading = company.crawlStatus === "crawling" || company.crawlStatus === "pending";
-  const phones = contacts.filter((c) => c.kind === "phone");
-  const phone = phones.find((c) => c.value.startsWith("+91")) ?? phones[0];
+  const phones = contacts.filter((c) => c.kind === "phone").sort((a, b) => phoneRank(a.value) - phoneRank(b.value) || b.confidence - a.confidence);
+  const mails = contacts.filter((c) => c.kind === "email");
+  const phone = phones[0];
 
   return (
-    <div className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-6">
-      <Card className="p-6 md:p-8 lg:col-span-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="stagger flex min-w-0 flex-col gap-3">
+      <Card className="p-6 md:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <h1 className="display text-[clamp(2.4rem,5vw,4.2rem)]">{company.name}</h1>
@@ -72,22 +74,24 @@ export function CompanyView() {
         )}
       </Card>
 
-      {entry ? <StatusTile entryId={entry.id} status={entry.status} companyId={company.id} /> : <Card variant="soft" className="lg:col-span-2" />}
-
-      <Card className="p-6 md:p-8 lg:col-span-4">
-        <h2 className="display text-[32px]">Contacts</h2>
-        <p className="mt-2 text-[14px] text-muted">Higher score means more likely to reach someone who hires. Tap a phone number to call, or write an email.</p>
-        <ContactsTable rows={contacts} onEmail={setComposeTo} />
-        {!reading && <MoreContacts companyId={company.id} name={company.name} domain={company.domain} />}
+      <Card className="p-6 md:p-8">
+        <h2 className="display text-[32px]">Phone numbers</h2>
+        <p className="mt-2 text-[14px] text-muted">Mobiles first. After the call, log how it went on the right.</p>
+        <PhoneList rows={phones} reading={reading} />
       </Card>
 
-      {entry && <CallLog entryId={entry.id} companyId={company.id} history={history} />}
+      <Card className="p-6 md:p-8">
+        <h2 className="display text-[32px]">Emails</h2>
+        <p className="mt-2 text-[14px] text-muted">Higher score means more likely to reach someone who hires.</p>
+        <ContactsTable rows={mails} onEmail={setComposeTo} />
+        {!reading && <MoreContacts companyId={company.id} name={company.name} domain={company.domain} />}
+      </Card>
 
       {composeTo !== null && <Composer key={composeTo} companyId={company.id} to={composeTo} onClose={() => setComposeTo(null)} />}
 
       {emails.length > 0 && (
-        <Card className="p-6 md:p-8 lg:col-span-4">
-          <h2 className="display text-[32px]">Emails</h2>
+        <Card className="p-6 md:p-8">
+          <h2 className="display text-[32px]">Sent emails</h2>
           <ul className="mt-4 divide-y divide-line text-[14px]">
             {emails.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-3 py-3">
@@ -103,7 +107,47 @@ export function CompanyView() {
           </ul>
         </Card>
       )}
+      </div>
+      <div className="flex flex-col gap-3 lg:sticky lg:top-20">
+        {entry && <StatusTile entryId={entry.id} status={entry.status} companyId={company.id} />}
+        {entry && <CallLog entryId={entry.id} companyId={company.id} history={history} />}
+      </div>
     </div>
+  );
+}
+
+function phoneKind(v: string) {
+  if (/^\+91[6-9]\d{9}$/.test(v)) return "Mobile";
+  if (/^\+91(1800|1860)/.test(v)) return "Toll-free";
+  if (v.startsWith("+91")) return "Office line";
+  return "International";
+}
+const phoneRank = (v: string) => ({ Mobile: 0, "Office line": 1, "Toll-free": 2, International: 3 })[phoneKind(v)];
+
+function PhoneList({ rows, reading }: { rows: Contact[]; reading: boolean }) {
+  if (rows.length === 0)
+    return <p className="mt-5 text-[15px] text-muted">{reading ? "Looking for numbers on the website…" : "The website lists no phone number. Use “Search the web” or the Google links below the emails."}</p>;
+  return (
+    <ul className="mt-5 divide-y divide-line border-y border-line">
+      {rows.map((r) => {
+        const kind = phoneKind(r.value);
+        return (
+          <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
+            <div className="min-w-0 flex-1">
+              <p className="tabular text-[17px] font-semibold">{formatPhone(r.value)}</p>
+              <p className="text-[13px] text-muted">
+                <span className={cx("font-semibold", kind === "Mobile" && "text-brand")}>{kind}</span>
+                {r.label ? `, ${r.label}` : ""}
+                {r.source === "web" ? ", found on the web" : r.source === "import" ? ", from your import" : ""}
+              </p>
+            </div>
+            <a href={`tel:${r.value}`} className="flex h-10 items-center rounded-full bg-brand px-5 text-[14px] font-semibold text-on-brand hover:bg-brand-soft">
+              Call
+            </a>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -132,7 +176,7 @@ function StatusTile({ entryId, status, companyId }: { entryId: string; status: S
   const move = useMoveEntry();
   const qc = useQueryClient();
   return (
-    <Card variant="soft" className="p-6 md:p-8 lg:col-span-2">
+    <Card variant="soft" className="p-6 md:p-8">
       <h2 className="text-[15px] font-semibold text-muted">Where this stands</h2>
       <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Status">
         {(Object.keys(STATUS_UI) as Status[]).map((s) => (
@@ -201,7 +245,7 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
     onSortingChange: setSorting,
   });
 
-  if (rows.length === 0) return <p className="mt-5 text-[15px] text-muted">No contacts on the website. Search the web below, or try Google.</p>;
+  if (rows.length === 0) return <p className="mt-5 text-[15px] text-muted">No emails yet. Search the web below, or try Google.</p>;
 
   return (
     <div className="mt-5 overflow-x-auto">
@@ -271,11 +315,12 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
       form.setFieldValue("body", d.body);
       setNote(d.needsProfile ? "Add your resume in Profile so drafts can mention your real experience." : null);
     },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.usage }),
   });
 
   if (sent)
     return (
-      <Card variant="inverse" className="rise p-6 md:p-8 lg:col-span-4" role="status">
+      <Card variant="inverse" className="rise p-6 md:p-8" role="status">
         <h2 className="display text-[36px]">Sending from your Gmail.</h2>
         <p className="mt-3 text-[15px] text-veil">It shows under Emails in a few seconds, and the company moves to Awaiting response.</p>
         <Button tone="inverse" className="mt-6" onClick={onClose}>Done</Button>
@@ -283,7 +328,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
     );
 
   return (
-    <Card className="rise p-6 md:p-8 lg:col-span-4">
+    <Card className="rise p-6 md:p-8">
       <div className="flex items-baseline justify-between">
         <h2 className="display text-[32px]">Write an email</h2>
         <button className="text-[14px] font-semibold text-muted hover:text-ink" onClick={onClose}>Close</button>
@@ -392,7 +437,7 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
   const canSave = kind === "call" ? body.trim().length > 0 || noAnswer : body.trim().length > 0;
 
   return (
-    <Card variant="soft" className="p-6 md:p-8 lg:col-span-2 lg:row-span-3">
+    <Card variant="soft" className="p-6 md:p-8">
       <h2 className="display text-[32px]">Call log</h2>
 
       {pending.length > 0 && (

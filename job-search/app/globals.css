@@ -3,29 +3,29 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-canvas: #f3ebdd;
-  --color-paper: #eadfcb;
-  --color-sheet: #fcf8f1;
-  --color-line: #e3d6c0;
-  --color-line-strong: #c8b496;
-  --color-ink: #2a1a10;
-  --color-ink-soft: #46301f;
-  --color-ink-raise: #eadfcb;
-  --color-text: #2a1a10;
-  --color-muted: #76604c;
-  --color-veil: #76604c;
-  --color-veil-soft: #46301f;
-  --color-rim: #c8b496;
+  --color-canvas: #ffffff;
+  --color-paper: #f5f5f4;
+  --color-sheet: #ffffff;
+  --color-line: #e7e5e4;
+  --color-line-strong: #d6d3d1;
+  --color-ink: #1c1917;
+  --color-ink-soft: #44403c;
+  --color-ink-raise: #f5f5f4;
+  --color-text: #1c1917;
+  --color-muted: #6f6a66;
+  --color-veil: #6f6a66;
+  --color-veil-soft: #44403c;
+  --color-rim: #d6d3d1;
 
-  --color-brand: #c24e14;
-  --color-brand-soft: #a8420f;
-  --color-on-brand: #fffaf3;
-  --color-night: #2a1a10;
-  --color-sun: #e8b08a;
-  --color-rose: #f4b3a2;
-  --color-mint: #cfd9a4;
-  --color-peach: #f6d4b8;
-  --color-sage: #e6d3b0;
+  --color-brand: #ea580c;
+  --color-brand-soft: #c2410c;
+  --color-on-brand: #ffffff;
+  --color-night: #1c1917;
+  --color-sun: #fed7aa;
+  --color-rose: #fecdd3;
+  --color-mint: #bbf7d0;
+  --color-peach: #ffedd5;
+  --color-sage: #ecfccb;
 
   --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
@@ -284,22 +284,22 @@ dialog::backdrop {
 }
 
 .on-color {
-  --color-ink: #2a1a10;
-  --color-ink-soft: #46301f;
-  --color-text: #2a1a10;
-  --color-muted: #5a4535;
-  --color-veil: #5a4535;
-  --color-veil-soft: #46301f;
-  --color-line: rgb(42 26 16 / 0.14);
-  --color-line-strong: rgb(42 26 16 / 0.32);
-  --color-rim: rgb(42 26 16 / 0.32);
-  --color-sheet: #fffaf3;
-  --color-paper: rgb(255 250 243 / 0.6);
-  --color-ink-raise: rgb(42 26 16 / 0.1);
-  --color-brand: #c24e14;
-  --color-brand-soft: #a8420f;
-  --color-on-brand: #fffaf3;
-  color: #2a1a10;
+  --color-ink: #1c1917;
+  --color-ink-soft: #44403c;
+  --color-text: #1c1917;
+  --color-muted: #57534e;
+  --color-veil: #57534e;
+  --color-veil-soft: #44403c;
+  --color-line: rgb(28 25 23 / 0.12);
+  --color-line-strong: rgb(28 25 23 / 0.28);
+  --color-rim: rgb(28 25 23 / 0.28);
+  --color-sheet: #ffffff;
+  --color-paper: rgb(255 255 255 / 0.6);
+  --color-ink-raise: rgb(28 25 23 / 0.1);
+  --color-brand: #c2410c;
+  --color-brand-soft: #9a3412;
+  --color-on-brand: #ffffff;
+  color: #1c1917;
 }
 .on-brand {
   --color-ink: var(--color-on-brand);
@@ -374,8 +374,8 @@ dialog::backdrop {
 }
 
 .on-brand {
-  --logo-body: #fbe3cf;
-  --logo-person: #2a1a10;
+  --logo-body: #ffffff;
+  --logo-person: #ea580c;
 }
 
 .who-word {

@@ -63,8 +63,10 @@ function SearchCard() {
     defaultValues: { query: params.get("q") ?? "" },
     validators: { onSubmit: searchInput },
     onSubmit: async ({ value, formApi }) => {
-      await search.mutateAsync(value.query.trim());
-      formApi.reset({ query: "" });
+      try {
+        await search.mutateAsync(value.query.trim());
+        formApi.reset({ query: "" });
+      } catch {}
     },
   });
 
@@ -130,13 +132,20 @@ function SearchCard() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[16px] font-semibold">{j.query}</p>
                         <p className={cx("text-[13px] text-muted", j.status !== "failed" && "truncate")}>
-                          {j.status === "failed" ? "No website found for this name. Try the website address, or search Google below." : busy ? (lastMessage.get(j.id) ?? "Starting…") : `Searched ${timeAgo(j.createdAt)}`}
+                          {j.status === "failed" ? "No website found for this name. Try the website address, or search Google below." : busy ? (lastMessage.get(j.id) ?? "Starting…") : `${j.phones} phone${j.phones === 1 ? "" : "s"}, ${j.emails} email${j.emails === 1 ? "" : "s"}. Searched ${timeAgo(j.createdAt)}`}
                         </p>
                       </div>
                       {j.companyId && j.status === "done" ? (
-                        <Link href={`/app/companies/${j.companyId}`} className="flex h-10 shrink-0 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-sheet hover:bg-ink-soft">
-                          See contacts
-                        </Link>
+                        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                          {j.phone && (
+                            <a href={`tel:${j.phone}`} className="tabular flex h-10 items-center rounded-full bg-brand px-4 text-[14px] font-semibold text-on-brand hover:bg-brand-soft">
+                              Call {formatPhone(j.phone)}
+                            </a>
+                          )}
+                          <Link href={`/app/companies/${j.companyId}`} className="flex h-10 items-center rounded-full border border-line-strong px-4 text-[14px] font-semibold hover:border-ink">
+                            All contacts
+                          </Link>
+                        </div>
                       ) : (
                         <Badge variant={j.status === "failed" ? "strike" : "soft"} className={cx(busy && "animate-pulse motion-reduce:animate-none")}>
                           {JOB_LABEL[j.status]}
@@ -159,6 +168,7 @@ type ImportReport = { added: number; queued: number; skipped: { row: number; rea
 
 function Import() {
   const qc = useQueryClient();
+  const rows = useUsage().data?.importRows ?? 10;
   const [state, setState] = useState<{ busy: boolean; report?: ImportReport; error?: string }>({ busy: false });
   const input = useRef<HTMLInputElement>(null);
 
@@ -171,6 +181,7 @@ function Import() {
       setState({ busy: false, report });
       qc.invalidateQueries({ queryKey: keys.pipeline });
       qc.invalidateQueries({ queryKey: keys.jobs });
+      qc.invalidateQueries({ queryKey: keys.usage });
     } catch (e) {
       setState({ busy: false, error: e instanceof ApiError ? e.message : "Upload failed. Try again." });
     }
@@ -183,7 +194,7 @@ function Import() {
       <button className="font-semibold text-ink underline underline-offset-4 disabled:opacity-60" disabled={state.busy} onClick={() => input.current?.click()}>
         {state.busy ? "Importing…" : "Import a spreadsheet"}
       </button>
-      <span className="mt-0.5 block text-[12px]">.xlsx or .csv with a Company column, up to 500 rows</span>
+      <span className="mt-0.5 block text-[12px]">.xlsx or .csv with a Company column, up to {rows} rows at a time</span>
       <FieldError>{state.error}</FieldError>
       {state.report && (
         <p className="mt-2 text-ink" role="status">
@@ -250,29 +261,55 @@ function CallsCard() {
   );
 }
 
+const CREDIT_ROWS = [
+  ["site", "Company searches"],
+  ["email", "Emails"],
+  ["ai", "AI drafts and web searches"],
+] as const;
+
 function GlanceCard() {
   const usage = useUsage();
   const pipeline = usePipeline();
   const gmail = useGmail();
   const replies = useInbox("replies");
   const u = usage.data;
-  const left = u ? Math.max(0, u.limit - u.used) : null;
   const followUps = (pipeline.data ?? [])
     .filter((r) => r.status === "awaiting" && r.nextFollowUpAt)
     .sort((a, b) => a.nextFollowUpAt!.localeCompare(b.nextFollowUpAt!))
     .slice(0, 3);
   const n = replies.data?.length ?? 0;
+  const empty = u ? Object.values(u.meters).some((m) => m.used >= m.limit) : false;
 
   return (
     <Card variant="soft" className="flex flex-col gap-5 p-6 md:p-8">
       <div>
-        <Heading aside={u && <Badge className="capitalize">{u.plan}</Badge>}>Emails left</Heading>
-        <p className="mt-2 flex items-baseline gap-2">
-          <span className="display tabular text-[56px] leading-none text-brand">{left ?? "–"}</span>
-          {u && <span className="text-[14px] text-muted">of {u.limit} {u.plan === "pro" ? `until ${shortDate(u.resetsAt)}` : "today"}</span>}
-        </p>
-        {u && left === 0 && u.plan !== "lifetime" && (
-          <Link href="/app/billing" className="mt-2 inline-block text-[14px] font-semibold underline underline-offset-4">Get more emails</Link>
+        <Heading aside={u && <Badge className="capitalize">{u.plan}</Badge>}>Credits left</Heading>
+        <ul className="mt-4 space-y-3.5">
+          {CREDIT_ROWS.map(([k, label]) => {
+            const m = u?.meters[k];
+            const left = m ? Math.max(0, m.limit - m.used) : 0;
+            return (
+              <li key={k}>
+                <div className="flex items-baseline justify-between gap-3 text-[14px]">
+                  <span className="font-semibold">{label}</span>
+                  <span className={cx("tabular", m && left === 0 ? "font-semibold text-brand" : "text-muted")}>{m ? `${left} of ${m.limit}` : "–"}</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label={`${label} left`} aria-valuenow={left} aria-valuemax={m?.limit ?? 0}>
+                  <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: m ? `${(left / m.limit) * 100}%` : "0%" }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {u && (
+          <p className="mt-4 text-[13px] text-muted">
+            {u.plan === "lifetime" ? "Refills every day." : u.plan === "pro" ? `Pass ends ${shortDate(u.resetsAt)}.` : `Refills ${shortDate(u.resetsAt)}.`}{" "}
+            {u.plan !== "lifetime" && (
+              <Link href="/app/billing" className={cx("font-semibold underline underline-offset-4", empty ? "text-brand" : "text-ink")}>
+                Recharge
+              </Link>
+            )}
+          </p>
         )}
       </div>
 

@@ -1,5 +1,6 @@
 import { authed, HttpError } from "@/lib/api";
 import { importSheet, MAX_BYTES } from "@/lib/importer";
+import { usage } from "@/lib/billing/quota";
 import { rateLimit } from "@/lib/ratelimit";
 
 export const POST = authed(async ({ user, req }) => {
@@ -10,7 +11,8 @@ export const POST = authed(async ({ user, req }) => {
   if (!/\.(xlsx|csv)$/i.test(file.name)) throw new HttpError(400, "Only .xlsx and .csv files can be imported.");
   if (file.size > MAX_BYTES) throw new HttpError(413, "The file is over 2 MB. Split it into smaller files.");
   try {
-    return await importSheet(user.id, file);
+    const u = await usage(user.id);
+    return await importSheet(user.id, file, u.importRows);
   } catch (err) {
     if (err instanceof HttpError) throw err;
     throw new HttpError(400, err instanceof Error ? err.message : "Couldn't read that file.");

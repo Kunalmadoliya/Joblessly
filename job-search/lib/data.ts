@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "./db";
 import { activities, companies, contacts, crawlJobs, emails, inboxMessages, pipelineEntries } from "./db/schema";
 
@@ -40,7 +40,10 @@ export type CompanyDetail = NonNullable<Awaited<ReturnType<typeof getCompanyForU
 
 export async function listJobs(userId: string) {
   return db
-    .select({ id: crawlJobs.id, query: crawlJobs.query, status: crawlJobs.status, error: crawlJobs.error, pagesCrawled: crawlJobs.pagesCrawled, companyId: crawlJobs.companyId, createdAt: crawlJobs.createdAt })
+    .select({ id: crawlJobs.id, query: crawlJobs.query, status: crawlJobs.status, error: crawlJobs.error, pagesCrawled: crawlJobs.pagesCrawled, companyId: crawlJobs.companyId, createdAt: crawlJobs.createdAt,
+      phone: sql<string | null>`(select c.value from contacts c where c.company_id = "crawl_jobs"."company_id" and c.kind = 'phone' order by (c.value like '+91%') desc, c.confidence desc limit 1)`,
+      phones: sql<number>`(select count(*)::int from contacts c where c.company_id = "crawl_jobs"."company_id" and c.kind = 'phone')`,
+      emails: sql<number>`(select count(*)::int from contacts c where c.company_id = "crawl_jobs"."company_id" and c.kind = 'email')` })
     .from(crawlJobs)
     .where(eq(crawlJobs.userId, userId))
     .orderBy(desc(crawlJobs.createdAt))
@@ -60,6 +63,7 @@ export async function listInbox(userId: string, filter: "replies" | "review" | "
     .select({
       id: inboxMessages.id,
       fromAddress: inboxMessages.fromAddress,
+      threadId: inboxMessages.gmailThreadId,
       subject: inboxMessages.subject,
       snippet: inboxMessages.snippet,
       receivedAt: inboxMessages.receivedAt,

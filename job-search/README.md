@@ -54,14 +54,16 @@ Browser ──(TanStack Query)──► Route handlers (/api/*) ──► Postgr
 - `lib/crawler/` handles domain resolution, SSRF-safe fetching, robots.txt and contact extraction.
 - `lib/mail/classify.ts` sorts the inbox in layers: Gmail labels, your own records, header rules, then AI with your corrections as examples through pgvector.
 - `lib/callbacks.ts` and `worker/callbacks.ts` schedule call-back reminders as delayed jobs and push them to the browser.
-- `lib/billing/` holds the plans, the atomic daily quota, Razorpay signature checks and idempotent fulfilment.
+- `lib/billing/` holds the plans, atomic credit meters, Razorpay signature checks and idempotent fulfilment.
 - `lib/admin.ts` and `/admin` show users, revenue, sends and queue health, and let admins change a user's plan.
 
 ## Plans
 
-- Free: 10 emails a day.
-- Pro: ₹200 for 100 emails over a 30-day pass.
-- Lifetime: ₹1,500 once, with fair use of 300 emails a day to keep Gmail accounts safe.
+Credits come in three kinds: company searches, emails, and AI uses (drafts and web searches). Seeing phone numbers is always free.
+
+- Free: 10 company searches, 3 emails and 5 AI uses, refilled every 3 days. Uploads of up to 10 rows.
+- Pro (recharge): ₹200 for 300 searches, 100 emails and 150 AI uses over 30 days. Uploads of up to 300 rows.
+- Lifetime: ₹1,500 once. 100 searches, 300 emails and 100 AI uses a day.
 
 Only sent emails count.
 

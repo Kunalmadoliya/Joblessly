@@ -9,7 +9,7 @@ export const QUEUES = {
   callbacks: "callbacks",
 } as const;
 
-export type CrawlJob = { jobId: string; userId: string; query: string; domain?: string };
+export type CrawlJob = { jobId: string; userId: string; query: string; domain?: string; credit?: string };
 export type SendJob = { emailId: string; userId: string; periodKey: string };
 export type InboxJob = { userId: string };
 export type CallbackJob = { callbackId: string; userId: string };

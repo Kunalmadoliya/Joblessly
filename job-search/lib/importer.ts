@@ -6,6 +6,7 @@ import { normalizeDomain } from "./crawler/domain";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 import { companies, contacts, crawlJobs, pipelineEntries } from "./db/schema";
+import { reserve } from "./billing/quota";
 import { ensureEntry } from "./pipeline";
 import { crawlQueue } from "./queue";
 import { importRow, type ImportRow } from "./validators";
@@ -35,7 +36,7 @@ function cellText(v: ExcelJS.CellValue): string {
 
 export type ImportReport = { added: number; queued: number; skipped: { row: number; reason: string }[] };
 
-export async function importSheet(userId: string, file: File): Promise<ImportReport> {
+export async function importSheet(userId: string, file: File, maxRows = MAX_ROWS): Promise<ImportReport> {
   const buf = Buffer.from(await file.arrayBuffer());
   const wb = new ExcelJS.Workbook();
   if (/\.csv$/i.test(file.name)) await wb.csv.read(Readable.from(buf));
@@ -51,7 +52,8 @@ export async function importSheet(userId: string, file: File): Promise<ImportRep
   if (![...map.values()].includes("company")) throw new Error('Add a "Company" column header in the first row.');
 
   const report: ImportReport = { added: 0, queued: 0, skipped: [] };
-  const last = Math.min(sheet.rowCount, MAX_ROWS + 1);
+  const last = Math.min(sheet.rowCount, maxRows + 1);
+  const noCredit = "No company searches left. Recharge to import more.";
   for (let r = 2; r <= last; r++) {
     const raw: Record<string, string> = {};
     sheet.getRow(r).eachCell((cell, col) => {
@@ -69,9 +71,13 @@ export async function importSheet(userId: string, file: File): Promise<ImportRep
     const domain = normalizeDomain(row.domain ?? "") ?? (emailDomain && !FREE_MAIL.test(emailDomain) ? emailDomain : null);
 
     if (!domain) {
-
+      const credit = await reserve(userId, "site");
+      if (!credit) {
+        report.skipped.push({ row: r, reason: noCredit });
+        continue;
+      }
       const [job] = await db.insert(crawlJobs).values({ userId, query: row.company }).returning({ id: crawlJobs.id });
-      await crawlQueue().add("import", { jobId: job.id, userId, query: row.company }, { jobId: `crawl-${job.id}` });
+      await crawlQueue().add("import", { jobId: job.id, userId, query: row.company, credit }, { jobId: `crawl-${job.id}` });
       report.queued++;
       continue;
     }
@@ -93,11 +99,16 @@ export async function importSheet(userId: string, file: File): Promise<ImportRep
     report.added++;
 
     if (company.crawlStatus !== "done") {
+      const credit = await reserve(userId, "site");
+      if (!credit) {
+        report.skipped.push({ row: r, reason: "Added without reading its website: no company searches left." });
+        continue;
+      }
       const [job] = await db.insert(crawlJobs).values({ userId, query: row.company }).returning({ id: crawlJobs.id });
-      await crawlQueue().add("import", { jobId: job.id, userId, query: row.company, domain }, { jobId: `crawl-${job.id}` });
+      await crawlQueue().add("import", { jobId: job.id, userId, query: row.company, domain, credit }, { jobId: `crawl-${job.id}` });
       report.queued++;
     }
   }
-  if (sheet.rowCount > MAX_ROWS + 1) report.skipped.push({ row: MAX_ROWS + 2, reason: `Only the first ${MAX_ROWS} rows are imported.` });
+  if (sheet.rowCount > maxRows + 1) report.skipped.push({ row: maxRows + 2, reason: `Your plan imports ${maxRows} rows at a time. Upload the rest next, or recharge for bigger uploads.` });
   return report;
 }

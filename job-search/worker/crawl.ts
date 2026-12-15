@@ -11,6 +11,7 @@ import { fromWeb, saveContacts, type ContactRow as Row } from "../lib/contacts";
 import { ensureEntry } from "../lib/pipeline";
 import { publish } from "../lib/queue/events";
 import type { CrawlJob } from "../lib/queue";
+import { refund } from "../lib/billing/quota";
 
 const FRESH_FOR_MS = 7 * 86_400_000;
 
@@ -93,6 +94,7 @@ export async function processCrawl(job: Job<CrawlJob>) {
     const final = job.attemptsMade + 1 >= (job.opts.attempts ?? 1) || message.startsWith("Couldn't find");
     if (final) {
       await step("failed", message, null, { error: message });
+      if (job.data.credit) await refund(userId, job.data.credit).catch(() => undefined);
       return;
     }
     throw err;

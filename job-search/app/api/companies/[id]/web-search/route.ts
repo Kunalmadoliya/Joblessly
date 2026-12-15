@@ -3,6 +3,8 @@ import { authed, HttpError } from "@/lib/api";
 import { fromWeb, saveContacts } from "@/lib/contacts";
 import { getCompanyForUser } from "@/lib/data";
 import { publish } from "@/lib/queue/events";
+import { refund } from "@/lib/billing/quota";
+import { spend } from "@/lib/billing/spend";
 import { rateLimit } from "@/lib/ratelimit";
 import { webLookup, webSearchEnabled } from "@/lib/search/web";
 
@@ -15,7 +17,11 @@ export const POST = authed<{ id: string }>(async ({ user, params }) => {
   if (!detail) throw new HttpError(404, "That company isn't in your list.");
   await rateLimit(`web:${user.id}`, 15, 3600, "web searches an hour");
 
-  const found = await webLookup(detail.company.name, detail.company.domain);
+  const credit = await spend(user.id, "ai");
+  const found = await webLookup(detail.company.name, detail.company.domain).catch(async (err) => {
+    await refund(user.id, credit);
+    throw err;
+  });
   const rows = fromWeb(found.contacts);
   await saveContacts(id, rows);
   await publish(user.id, { type: "contacts.found", companyId: id, phones: rows.filter((r) => r.kind === "phone").length, emails: rows.filter((r) => r.kind === "email").length });

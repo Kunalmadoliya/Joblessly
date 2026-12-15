@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Usage } from "@/lib/billing/quota";
 import type { CallbackRow } from "@/lib/callbacks";
 import type { CompanyDetail, InboxRow, JobRow, PipelineRow } from "@/lib/data";
 import type { TimedEvent } from "@/lib/queue/events";
@@ -18,7 +19,7 @@ export const keys = {
   callbacks: ["callbacks"] as const,
 };
 
-export type Usage = { plan: "free" | "pro" | "lifetime"; used: number; limit: number; resetsAt: string };
+export type { Usage } from "@/lib/billing/quota";
 export type GmailStatus = { googleConfigured: boolean; canSend: boolean; canRead: boolean; inboxSyncEnabled: boolean; lastSyncedAt: string | null };
 export type Profile = { headline: string; resumeText: string; targetRoles: string; signature: string; followUpDays: number };
 
@@ -46,7 +47,10 @@ export function useSearch() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (query: string) => api<{ jobId: string }>("/api/companies/search", { method: "POST", json: { query } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.jobs }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: keys.jobs });
+      qc.invalidateQueries({ queryKey: keys.usage });
+    },
   });
 }
 
@@ -71,6 +75,9 @@ export function useWebSearch(companyId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api<{ found: number }>(`/api/companies/${companyId}/web-search`, { method: "POST" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.company(companyId) }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: keys.company(companyId) });
+      qc.invalidateQueries({ queryKey: keys.usage });
+    },
   });
 }
