@@ -87,7 +87,7 @@ export function Billing() {
         </p>
       )}
 
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3">
+      <div className="stagger mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3">
         {cards.map(({ id, variant, note }) => {
           const p = PLANS[id];
           const dark = variant === "inverse";
@@ -97,8 +97,8 @@ export function Billing() {
               {isCurrent && <Badge variant={dark ? "outline" : "solid"} className={cx("absolute right-6 top-6", dark && "border-sheet text-sheet")}>Current</Badge>}
               <h2 className="text-[18px] font-semibold">{p.name}</h2>
               <p className="display tabular mt-6 text-[56px]">{p.priceLabel.replace(" once", "")}</p>
-              <p className={cx("mt-2 text-[15px] font-semibold", dark ? "text-[#cfcfcf]" : "text-muted")}>{p.blurb}</p>
-              <p className={cx("mt-1 flex-1 text-[13px]", dark ? "text-[#8a8a8a]" : "text-muted")}>{note}</p>
+              <p className={cx("mt-2 text-[15px] font-semibold", dark ? "text-veil-soft" : "text-muted")}>{p.blurb}</p>
+              <p className={cx("mt-1 flex-1 text-[13px]", dark ? "text-veil" : "text-muted")}>{note}</p>
               {id !== "free" && current !== "lifetime" && (
                 <Button tone={dark ? "inverse" : "solid"} size="lg" className="mt-8 w-full" disabled={busy !== null} onClick={() => buy(id)}>
                   {busy === id ? "Opening checkout…" : id === "pro" && isCurrent ? "Buy another pass" : `Pay ${p.priceLabel.replace(" once", "")}`}

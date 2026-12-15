@@ -58,7 +58,7 @@ export function Inbox() {
     return (
       <Card variant="inverse" className="max-w-3xl p-8 md:p-12">
         <h1 className="display text-[clamp(2.4rem,5vw,4rem)]">Replies sorted. Noise archived.</h1>
-        <p className="mt-5 max-w-xl text-[16px] text-[#a3a3a3]">
+        <p className="mt-5 max-w-xl text-[16px] text-veil">
           Joblessly reads the last 2 days of mail every 10 minutes. Company replies get labelled and move your board. Newsletters go to
           &ldquo;Joblessly/Sorted out&rdquo; and leave your inbox. Nothing is deleted.
         </p>

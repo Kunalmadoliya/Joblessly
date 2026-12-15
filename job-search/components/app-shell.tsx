@@ -6,6 +6,7 @@ import { signOut } from "@/lib/auth-client";
 import { useUsage } from "@/lib/client/queries";
 import { CallbackToasts } from "./callback-toasts";
 import { ShareButton } from "./share";
+import { ThemeToggle } from "./theme-toggle";
 import { Wordmark, cx } from "./ui";
 
 const NAV = [
@@ -51,8 +52,9 @@ export function AppShell({ user, isAdmin, children }: { user: { name: string; em
             </Link>
           )}
           <ShareButton label="Invite" tone="ghost" className="hidden h-8 px-3 text-[13px] md:inline-flex" />
+          <ThemeToggle />
           <button
-            className="text-[13px] font-semibold text-muted hover:text-ink"
+            className="shrink-0 text-[13px] font-semibold text-muted hover:text-ink"
             title={user.email}
             onClick={async () => {
               await signOut();

@@ -9,7 +9,7 @@ const tones: Record<Tone, string> = {
   solid: "bg-ink text-sheet hover:bg-ink-soft disabled:bg-line-strong",
   outline: "border border-ink text-ink hover:bg-ink hover:text-sheet disabled:border-line disabled:text-muted disabled:hover:bg-transparent",
   ghost: "text-ink hover:bg-paper disabled:text-muted",
-  inverse: "bg-sheet text-ink hover:bg-paper disabled:text-muted",
+  inverse: "bg-ink text-sheet hover:bg-ink-soft disabled:bg-line-strong",
 };
 const sizes: Record<Size, string> = { md: "h-10 px-5 text-[14px]", lg: "h-14 px-8 text-[16px]" };
 const base =
@@ -26,7 +26,7 @@ export type CardVariant = "plain" | "soft" | "inverse" | "dashed";
 const cards: Record<CardVariant, string> = {
   plain: "bg-sheet border border-line",
   soft: "bg-paper",
-  inverse: "bg-ink text-sheet",
+  inverse: "bg-sheet border-2 border-ink",
   dashed: "border border-dashed border-line-strong",
 };
 

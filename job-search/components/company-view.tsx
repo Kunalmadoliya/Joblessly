@@ -38,7 +38,7 @@ export function CompanyView() {
   const phone = contacts.find((c) => c.kind === "phone");
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-6">
+    <div className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-6">
       <Card className="p-6 md:p-8 lg:col-span-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -252,7 +252,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
     return (
       <Card variant="inverse" className="rise p-6 md:p-8 lg:col-span-4" role="status">
         <h2 className="display text-[36px]">Sending from your Gmail.</h2>
-        <p className="mt-3 text-[15px] text-[#a3a3a3]">It shows under Emails in a few seconds, and the company moves to Awaiting response.</p>
+        <p className="mt-3 text-[15px] text-veil">It shows under Emails in a few seconds, and the company moves to Awaiting response.</p>
         <Button tone="inverse" className="mt-6" onClick={onClose}>Done</Button>
       </Card>
     );
@@ -373,11 +373,11 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
       {pending.length > 0 && (
         <ul className="mt-4 space-y-2">
           {pending.map((c) => (
-            <li key={c.id} className="flex items-center justify-between gap-2 rounded-[14px] bg-ink px-4 py-3 text-sheet">
+            <li key={c.id} className="flex items-center justify-between gap-2 rounded-[14px] border border-ink bg-sheet px-4 py-3">
               <span className="tabular text-[13.5px]">
                 Call back {new Date(c.dueAt) <= new Date() ? "now" : `${timeUntil(c.dueAt)}, ${clock(c.dueAt)}`}
               </span>
-              <button className="text-[13px] font-semibold text-[#a3a3a3] hover:text-sheet" onClick={() => cbAction.mutate({ id: c.id, action: "dismiss" })}>
+              <button className="text-[13px] font-semibold text-muted hover:text-ink" onClick={() => cbAction.mutate({ id: c.id, action: "dismiss" })}>
                 Cancel
               </button>
             </li>

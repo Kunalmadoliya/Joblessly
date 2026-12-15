@@ -32,7 +32,7 @@ export function Board() {
       </div>
       {move.error && <p className="mt-2 text-[14px] font-semibold" role="alert">{move.error.message}</p>}
 
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-5">
+      <div className="stagger mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-5">
         {COLUMNS.map((col) => {
           const items = (data ?? []).filter((r) => r.status === col.status);
           return (
@@ -58,7 +58,7 @@ export function Board() {
               </h2>
               <ul className="space-y-2">
                 {isLoading && <li className="h-24 rounded-[16px] bg-sheet/60" />}
-                {!isLoading && items.length === 0 && <li className={cx("px-2 pb-2 text-[13px]", col.status === "selected" ? "text-[#8a8a8a]" : "text-muted")}>{col.empty}</li>}
+                {!isLoading && items.length === 0 && <li className={cx("px-2 pb-2 text-[13px]", col.status === "selected" ? "text-veil" : "text-muted")}>{col.empty}</li>}
                 {items.map((r) => (
                   <Card key={r.id} row={r} onMove={(status) => move.mutate({ id: r.id, status })} />
                 ))}

@@ -14,7 +14,7 @@ import { Badge, Button, ButtonLink, Card, FieldError, STATUS_UI, cx } from "./ui
 
 export function Today() {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-6">
+    <div className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-6">
       <SearchTile />
       <QuotaTile />
       <CallsTile />
@@ -30,7 +30,7 @@ export function Today() {
 function Title({ children, aside, dark }: { children: React.ReactNode; aside?: React.ReactNode; dark?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <h2 className={cx("text-[15px] font-semibold", dark ? "text-[#a3a3a3]" : "text-muted")}>{children}</h2>
+      <h2 className={cx("text-[15px] font-semibold", dark ? "text-veil" : "text-muted")}>{children}</h2>
       {aside}
     </div>
   );
@@ -131,12 +131,12 @@ function QuotaTile() {
   const pct = Math.min(100, (data.used / data.limit) * 100);
   return (
     <Card variant="inverse" className="flex flex-col justify-between p-6 md:col-span-2 md:p-8">
-      <Title dark aside={<Badge className="border-[#444] capitalize text-sheet">{data.plan}</Badge>}>Emails left</Title>
+      <Title dark aside={<Badge className="capitalize">{data.plan}</Badge>}>Emails left</Title>
       <div className="mt-6">
         <p className="display tabular text-[88px]">{left}</p>
-        <p className="mt-1 text-[14px] text-[#a3a3a3]">of {data.limit} {data.plan === "pro" ? `until ${shortDate(data.resetsAt)}` : "today"}</p>
-        <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-[#2b2b2b]" role="progressbar" aria-valuenow={data.used} aria-valuemax={data.limit} aria-label="Emails used">
-          <div className="h-full rounded-full bg-sheet" style={{ width: `${pct}%` }} />
+        <p className="mt-1 text-[14px] text-veil">of {data.limit} {data.plan === "pro" ? `until ${shortDate(data.resetsAt)}` : "today"}</p>
+        <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-ink-raise" role="progressbar" aria-valuenow={data.used} aria-valuemax={data.limit} aria-label="Emails used">
+          <div className="h-full rounded-full bg-ink" style={{ width: `${pct}%` }} />
         </div>
       </div>
       {data.plan !== "lifetime" && (

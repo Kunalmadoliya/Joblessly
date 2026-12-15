@@ -27,14 +27,14 @@ export function AdminPanel() {
       <h1 className="display text-[clamp(2.6rem,6vw,4.5rem)]">Overview.</h1>
       {overview.error && <p className="font-semibold">{overview.error.message}</p>}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {(o ? stats : Array.from({ length: 4 }, () => null)).map((s, i) => (
           <Card key={i} variant={i === 0 ? "inverse" : "soft"} className="min-h-40 p-6">
             {s && (
               <>
-                <p className={cx("text-[14px] font-semibold", i === 0 ? "text-[#a3a3a3]" : "text-muted")}>{s.l}</p>
+                <p className={cx("text-[14px] font-semibold", i === 0 ? "text-veil" : "text-muted")}>{s.l}</p>
                 <p className="display tabular mt-3 text-[52px]">{s.v}</p>
-                <p className={cx("mt-1 text-[13px]", i === 0 ? "text-[#a3a3a3]" : "text-muted")}>{s.s}</p>
+                <p className={cx("mt-1 text-[13px]", i === 0 ? "text-veil" : "text-muted")}>{s.s}</p>
               </>
             )}
           </Card>

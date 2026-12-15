@@ -50,12 +50,12 @@ export function ShareButton({ label = "Share Joblessly", tone = "outline", class
           <p className="mt-3 text-[15px] text-muted">Send them Joblessly. It&rsquo;s free to start.</p>
 
           <div className="mt-6 overflow-hidden rounded-[16px] border border-line">
-            <div className="flex aspect-[1200/630] flex-col justify-between bg-ink p-5 text-sheet">
+            <div className="flex aspect-[1200/630] flex-col justify-between bg-sheet p-5 text-ink">
               <span className="font-display text-[15px] font-extrabold tracking-[-0.04em]">Joblessly</span>
               <span className="display text-[34px]">
                 Stop applying.
                 <br />
-                <span className="bg-sheet px-1.5 text-ink">Start calling.</span>
+                Start calling.
               </span>
             </div>
             <p className="truncate px-4 py-2.5 text-[13px] text-muted">{url.replace(/^https?:\/\//, "")}</p>
