@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { companies, emails, inboxMessages, pipelineEntries, userProfiles } from "@/lib/db/schema";
 import { remember } from "@/lib/memory";
 import { decide } from "@/lib/mail/classify";
-import { archiveWithLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox } from "@/lib/mail/gmail";
+import { addLabel, archiveWithLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox } from "@/server/modules/gmail/gmail.service";
 import { ensureEntry, logActivity, moveEntry, type PipelineStatus } from "@/lib/pipeline";
 import { publish } from "@/lib/queue/events";
 
@@ -36,7 +36,9 @@ export async function syncInbox(userId: string) {
     listing = await listRecentInbox(userId, 2, 50);
   } catch (err) {
     if (err instanceof GmailNotConnected) {
-      await db.update(userProfiles).set({ inboxSyncEnabled: false }).where(eq(userProfiles.userId, userId));
+      // Access was removed: stop syncing. If Google just stopped accepting the token,
+      // keep sync on so it resumes by itself once the user reconnects.
+      if (err.missing !== "reconnect") await db.update(userProfiles).set({ inboxSyncEnabled: false }).where(eq(userProfiles.userId, userId));
       return;
     }
     throw err;
@@ -71,11 +73,7 @@ export async function syncInbox(userId: string) {
     if (d.category === "company_reply") {
       replies++;
       replyLabel ??= await ensureLabel(accessToken, "Joblessly/Company replies");
-      await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}/modify`, {
-        method: "POST",
-        headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
-        body: JSON.stringify({ addLabelIds: [replyLabel] }),
-      }).catch(() => undefined);
+      await addLabel(accessToken, m.id, replyLabel).catch(() => undefined);
     }
 
     await db

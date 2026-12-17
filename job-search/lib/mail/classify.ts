@@ -2,7 +2,7 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { classifyMail, embed, aiEnabled, type MailVerdict } from "../ai";
 import { db } from "../db";
 import { classificationFeedback, companies, emails, pipelineEntries, senderMemory } from "../db/schema";
-import type { InboxItem } from "./gmail";
+import type { InboxItem } from "@/server/integrations/gmail-api";
 
 export type Decision = {
   category: MailVerdict["category"];

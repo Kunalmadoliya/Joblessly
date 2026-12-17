@@ -2,7 +2,7 @@ import { z } from "zod";
 import { authed, HttpError, parseJson } from "@/lib/api";
 import { db } from "@/lib/db";
 import { userProfiles } from "@/lib/db/schema";
-import { gmailAccess } from "@/lib/mail/gmail";
+import { gmailAccess } from "@/server/modules/gmail/gmail.service";
 import { inngest } from "@/server/inngest/client";
 import { inboxSyncRequested } from "@/server/inngest/events";
 

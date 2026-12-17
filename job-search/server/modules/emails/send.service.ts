@@ -1,6 +1,6 @@
 import { NonRetriableError } from "inngest";
 import { commit, refund } from "@/server/modules/billing/billing.service";
-import { GmailNotConnected, sendGmail } from "@/lib/mail/gmail";
+import { GmailNotConnected, sendGmail } from "@/server/modules/gmail/gmail.service";
 import { ensureEntry, logActivity, moveEntry } from "@/lib/pipeline";
 import { publish } from "@/lib/queue/events";
 import type { EmailSendApproved } from "@/server/inngest/events";

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { aiEnabled, draftColdEmail } from "@/lib/ai";
 import { HttpError } from "@/lib/api";
 import { commit, spend } from "@/server/modules/billing/billing.service";
-import { gmailAccess } from "@/lib/mail/gmail";
+import { gmailAccess } from "@/server/modules/gmail/gmail.service";
 import { recall, remember } from "@/lib/memory";
 import { rateLimit } from "@/lib/ratelimit";
 import type { draftInput, sendInput } from "@/lib/validators";

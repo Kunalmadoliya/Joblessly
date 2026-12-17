@@ -11,6 +11,12 @@ export const GMAIL_SCOPES = {
   modify: "https://www.googleapis.com/auth/gmail.modify",
 } as const;
 
+async function googleTokensSaved(userId: string) {
+  // Imported here: the Gmail module imports this file.
+  const { onGoogleTokensSaved } = await import("@/server/modules/gmail/gmail.service");
+  await onGoogleTokensSaved(userId).catch(() => undefined);
+}
+
 function createAuth() {
   const e = env();
   return betterAuth({
@@ -36,6 +42,20 @@ function createAuth() {
       },
     },
     databaseHooks: {
+      // New Google tokens saved (sign-in, reconnect or refresh): Gmail works again,
+      // so clear the "needs reconnect" mark and the cached access token.
+      account: {
+        create: {
+          after: async (acc) => {
+            if (acc.providerId === "google") await googleTokensSaved(acc.userId);
+          },
+        },
+        update: {
+          after: async (acc) => {
+            if (acc.providerId === "google" && acc.accessToken) await googleTokensSaved(acc.userId);
+          },
+        },
+      },
       session: {
         create: {
           before: async (session) => {

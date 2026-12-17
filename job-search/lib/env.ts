@@ -17,6 +17,8 @@ const schema = z.object({
   IMAGEKIT_PUBLIC_KEY: z.string().default(""),
   IMAGEKIT_PRIVATE_KEY: z.string().default(""),
   IMAGEKIT_URL_ENDPOINT: z.string().default(""),
+  // Optional: 32 bytes, base64. Without it, a key is derived from BETTER_AUTH_SECRET.
+  TOKEN_ENCRYPTION_KEY: z.string().default(""),
 });
 
 export type Env = z.infer<typeof schema>;

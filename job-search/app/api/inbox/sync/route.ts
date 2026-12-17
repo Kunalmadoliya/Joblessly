@@ -1,5 +1,5 @@
 import { authed, HttpError } from "@/lib/api";
-import { gmailAccess } from "@/lib/mail/gmail";
+import { gmailAccess } from "@/server/modules/gmail/gmail.service";
 import { inngest } from "@/server/inngest/client";
 import { inboxSyncRequested } from "@/server/inngest/events";
 import { rateLimit } from "@/lib/ratelimit";

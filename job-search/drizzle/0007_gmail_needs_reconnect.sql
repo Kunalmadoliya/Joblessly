@@ -1,0 +1,1 @@
+ALTER TABLE "user_profiles" ADD COLUMN "gmail_needs_reconnect" boolean DEFAULT false NOT NULL;

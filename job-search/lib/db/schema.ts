@@ -326,6 +326,8 @@ export const userProfiles = pgTable("user_profiles", {
   followUpDays: integer("follow_up_days").default(5).notNull(),
   inboxSyncEnabled: boolean("inbox_sync_enabled").default(false).notNull(),
   inboxLastSyncedAt: timestamp("inbox_last_synced_at", { withTimezone: true }),
+  // Set when Google stopped accepting the saved Gmail token; cleared when new tokens are saved.
+  gmailNeedsReconnect: boolean("gmail_needs_reconnect").default(false).notNull(),
   ...timestamps,
 });
 

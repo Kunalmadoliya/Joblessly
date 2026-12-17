@@ -1,35 +1,16 @@
-import { and, eq } from "drizzle-orm";
-import { getAuth, GMAIL_SCOPES } from "../auth";
-import { db } from "../db";
-import { account } from "../db/schema";
+import "server-only";
+
+// Thin Gmail REST wrapper: every call takes an access token. No token handling here.
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 
-export class GmailNotConnected extends Error {
-  constructor(public missing: "send" | "modify") {
-    super(missing === "send" ? "Connect Gmail to send emails." : "Allow inbox access to sort replies.");
+export class GmailApiError extends Error {
+  constructor(
+    public status: number,
+    detail: string,
+  ) {
+    super(`Gmail ${status}: ${detail.slice(0, 300)}`);
   }
-}
-
-export async function gmailAccess(userId: string) {
-  const acc = await db.query.account.findFirst({
-    where: and(eq(account.userId, userId), eq(account.providerId, "google")),
-  });
-  const scopes = acc?.scope?.split(/[ ,]+/) ?? [];
-  return {
-    accountId: acc?.id ?? null,
-    canSend: scopes.includes(GMAIL_SCOPES.send) || scopes.includes(GMAIL_SCOPES.modify),
-    canRead: scopes.includes(GMAIL_SCOPES.modify),
-  };
-}
-
-async function token(userId: string, need: "send" | "modify"): Promise<string> {
-  const access = await gmailAccess(userId);
-  if (!access.accountId || (need === "send" ? !access.canSend : !access.canRead)) throw new GmailNotConnected(need);
-
-  const res = await getAuth().api.getAccessToken({ body: { accountId: access.accountId, userId } });
-  if (!res?.accessToken) throw new GmailNotConnected(need);
-  return res.accessToken;
 }
 
 async function gmail<T>(accessToken: string, path: string, init?: RequestInit): Promise<T> {
@@ -38,16 +19,15 @@ async function gmail<T>(accessToken: string, path: string, init?: RequestInit): 
     headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json", ...init?.headers },
     signal: AbortSignal.timeout(20_000),
   });
-  if (!res.ok) throw new Error(`Gmail ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) throw new GmailApiError(res.status, await res.text());
   return (await res.json()) as T;
 }
 
 const noNewlines = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
-const encodeHeader = (s: string) =>
-  /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`;
+const encodeHeader = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`);
 
-export async function sendGmail(userId: string, msg: { to: string; subject: string; body: string; fromName: string }) {
-  const accessToken = await token(userId, "send");
+/** Build the raw RFC 822 message. Header values have newlines stripped, so no header injection. */
+export function buildRawMessage(msg: { to: string; subject: string; body: string; fromName: string }): string {
   const to = noNewlines(msg.to);
   if (!/^[^@\s<>]+@[^@\s<>]+$/.test(to)) throw new Error("Invalid recipient address.");
   const mime = [
@@ -60,11 +40,11 @@ export async function sendGmail(userId: string, msg: { to: string; subject: stri
     "",
     Buffer.from(msg.body, "utf8").toString("base64"),
   ].join("\r\n");
-  const raw = Buffer.from(mime).toString("base64url");
-  return gmail<{ id: string; threadId: string }>(accessToken, "/messages/send", {
-    method: "POST",
-    body: JSON.stringify({ raw }),
-  });
+  return Buffer.from(mime).toString("base64url");
+}
+
+export function sendMessage(accessToken: string, raw: string) {
+  return gmail<{ id: string; threadId: string }>(accessToken, "/messages/send", { method: "POST", body: JSON.stringify({ raw }) });
 }
 
 type Header = { name: string; value: string };
@@ -90,17 +70,13 @@ export type InboxItem = {
   headers: Record<string, string>;
 };
 
-export async function listRecentInbox(userId: string, newerThanDays = 2, max = 50): Promise<{ accessToken: string; items: InboxItem[] }> {
-  const accessToken = await token(userId, "modify");
+export async function listRecentMessages(accessToken: string, newerThanDays: number, max: number): Promise<InboxItem[]> {
   const q = encodeURIComponent(`newer_than:${newerThanDays}d -in:sent -in:chats -in:drafts`);
   const list = await gmail<{ messages?: { id: string }[] }>(accessToken, `/messages?q=${q}&maxResults=${max}&includeSpamTrash=true`);
   const wanted = ["From", "Subject", "List-Unsubscribe", "Precedence", "Auto-Submitted", "List-Id"];
   const items: InboxItem[] = [];
   for (const { id } of list.messages ?? []) {
-    const m = await gmail<GmailMessage>(
-      accessToken,
-      `/messages/${id}?format=metadata&${wanted.map((h) => `metadataHeaders=${h}`).join("&")}`,
-    );
+    const m = await gmail<GmailMessage>(accessToken, `/messages/${id}?format=metadata&${wanted.map((h) => `metadataHeaders=${h}`).join("&")}`);
     const headers = Object.fromEntries((m.payload?.headers ?? []).map((h) => [h.name.toLowerCase(), h.value]));
     const from = headers["from"] ?? "";
     const fromAddress = (from.match(/<([^>]+)>/)?.[1] ?? from).trim().toLowerCase();
@@ -117,7 +93,7 @@ export async function listRecentInbox(userId: string, newerThanDays = 2, max = 5
       headers,
     });
   }
-  return { accessToken, items };
+  return items;
 }
 
 function decodePart(p: GmailMessage["payload"]): string {
@@ -127,8 +103,7 @@ function decodePart(p: GmailMessage["payload"]): string {
     const t = decodePart(part);
     if (t) return t;
   }
-  if (p.mimeType === "text/html" && p.body?.data)
-    return Buffer.from(p.body.data, "base64url").toString("utf8").replace(/<[^>]+>/g, " ");
+  if (p.mimeType === "text/html" && p.body?.data) return Buffer.from(p.body.data, "base64url").toString("utf8").replace(/<[^>]+>/g, " ");
   return "";
 }
 
@@ -148,9 +123,20 @@ export async function ensureLabel(accessToken: string, name: string): Promise<st
   return created.id;
 }
 
-export async function archiveWithLabel(accessToken: string, id: string, labelId: string) {
+export async function modifyLabels(accessToken: string, id: string, change: { add?: string[]; remove?: string[] }) {
   await gmail(accessToken, `/messages/${id}/modify`, {
     method: "POST",
-    body: JSON.stringify({ addLabelIds: [labelId], removeLabelIds: ["INBOX"] }),
+    body: JSON.stringify({ addLabelIds: change.add ?? [], removeLabelIds: change.remove ?? [] }),
   });
+}
+
+/** Revoke a token at Google. Revoking an access token also revokes its refresh token. */
+export async function revokeToken(token: string) {
+  const res = await fetch("https://oauth2.googleapis.com/revoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  return res.ok;
 }

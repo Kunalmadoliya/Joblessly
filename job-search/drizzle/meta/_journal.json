@@ -50,6 +50,13 @@
       "when": 1797523514015,
       "tag": "0006_credit_reservations",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797523983402,
+      "tag": "0007_gmail_needs_reconnect",
+      "breakpoints": true
     }
   ]
 }
