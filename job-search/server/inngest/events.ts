@@ -18,6 +18,7 @@ export const crawlRequested = eventType("crawl/company.requested", { schema: cra
 export const emailSendApprovedData = z.object({
   emailId: z.string(),
   userId: z.string(),
+  // The credit key for the send (a reservation id; named periodKey for events already in flight).
   periodKey: z.string(),
 });
 export type EmailSendApproved = z.infer<typeof emailSendApprovedData>;

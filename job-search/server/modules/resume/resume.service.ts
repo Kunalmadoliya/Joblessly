@@ -1,8 +1,7 @@
 import "server-only";
 import { aiEnabled, profileFromResume } from "@/lib/ai";
 import { HttpError } from "@/lib/api";
-import { refund } from "@/lib/billing/quota";
-import { spend } from "@/lib/billing/spend";
+import { commit, refund, spend } from "@/server/modules/billing/billing.service";
 import { forgetSource, remember } from "@/lib/memory";
 import { rateLimit } from "@/lib/ratelimit";
 import { inngest } from "@/server/inngest/client";
@@ -157,6 +156,7 @@ export async function buildProfileFromResume(userId: string, resumeId: string) {
     status: "parsed",
     parsed: { headline: profile.headline, targetRoles: profile.targetRoles, signature: profile.signature, facts },
   });
+  await commit(userId, row.creditKey);
 }
 
 /** Keep only the newest resume file: delete older ones from storage. */

@@ -2,7 +2,7 @@ import "server-only";
 import { count, desc, eq, gte, ilike, or, sql, sum } from "drizzle-orm";
 import { HttpError } from "./api";
 import { db } from "./db";
-import { usage } from "./billing/quota";
+import { usage } from "@/server/modules/billing/billing.service";
 import { callbacks, crawlJobs, emails, entitlements, payments, session, user } from "./db/schema";
 import { env } from "./env";
 import { getSessionUser } from "./session";

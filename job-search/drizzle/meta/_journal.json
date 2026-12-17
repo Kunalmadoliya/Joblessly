@@ -43,6 +43,13 @@
       "when": 1797522997890,
       "tag": "0005_background_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797523514015,
+      "tag": "0006_credit_reservations",
+      "breakpoints": true
     }
   ]
 }

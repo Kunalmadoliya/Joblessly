@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { HttpError } from "@/lib/api";
-import { spend } from "@/lib/billing/spend";
+import { commit, spend } from "@/server/modules/billing/billing.service";
 import { publish } from "@/lib/queue/events";
 import { rateLimit } from "@/lib/ratelimit";
 import { inngest } from "@/server/inngest/client";
@@ -73,4 +73,5 @@ export async function saveWebSearch(userId: string, runId: string, found: WebCon
   });
   // Same shape the web-search endpoint returned before it moved to the background.
   await markRunDone(userId, runId, { found: rows.length });
+  await commit(userId, run.creditKey);
 }

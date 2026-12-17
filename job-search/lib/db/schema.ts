@@ -480,6 +480,26 @@ export const usageEvents = pgTable(
   (t) => [index("usage_events_at_idx").on(t.createdAt), index("usage_events_user_at_idx").on(t.userId, t.createdAt)],
 );
 
+export const reservationStatus = pgEnum("reservation_status", ["reserved", "committed", "released"]);
+
+// One row per credit taken. The counter in usage_counters moves with it; the row
+// makes each refund happen at most once and lets a cron release abandoned ones.
+export const creditReservations = pgTable(
+  "credit_reservations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    meter: text("meter").$type<"email" | "ai" | "site">().notNull(),
+    periodKey: text("period_key").notNull(),
+    amount: integer("amount").notNull(),
+    status: reservationStatus("status").default("reserved").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("credit_reservations_user_idx").on(t.userId), index("credit_reservations_status_idx").on(t.status, t.createdAt)],
+);
+
 export const memorySource = pgEnum("memory_source", ["resume", "note", "outcome", "manual"]);
 
 export const userMemories = pgTable(

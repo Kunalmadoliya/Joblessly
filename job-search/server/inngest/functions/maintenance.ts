@@ -1,5 +1,6 @@
 import { cron } from "inngest";
 import { fanOutInboxSync, recrawlStaleCompanies, remindFollowUps } from "@/server/modules/maintenance/maintenance.service";
+import { releaseAbandonedReservations } from "@/server/modules/billing/billing.service";
 import { inngest } from "../client";
 
 export const inboxFanout = inngest.createFunction(
@@ -15,4 +16,9 @@ export const followUpReminders = inngest.createFunction(
 export const recrawlStale = inngest.createFunction(
   { id: "recrawl-stale", triggers: [cron("TZ=Asia/Kolkata 0 3 * * *")] },
   async ({ step }) => step.run("recrawl", () => recrawlStaleCompanies()),
+);
+
+export const releaseAbandonedCredits = inngest.createFunction(
+  { id: "release-abandoned-credits", triggers: [cron("15 * * * *")] },
+  async ({ step }) => step.run("release", () => releaseAbandonedReservations()),
 );

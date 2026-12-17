@@ -1,6 +1,6 @@
 import { authed, HttpError } from "@/lib/api";
 import { importSheet, MAX_BYTES } from "@/lib/importer";
-import { usage } from "@/lib/billing/quota";
+import { usage } from "@/server/modules/billing/billing.service";
 import { rateLimit } from "@/lib/ratelimit";
 
 export const POST = authed(async ({ user, req }) => {

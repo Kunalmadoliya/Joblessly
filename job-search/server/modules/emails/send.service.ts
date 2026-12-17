@@ -1,5 +1,5 @@
 import { NonRetriableError } from "inngest";
-import { refundSend } from "@/lib/billing/quota";
+import { commit, refund } from "@/server/modules/billing/billing.service";
 import { GmailNotConnected, sendGmail } from "@/lib/mail/gmail";
 import { ensureEntry, logActivity, moveEntry } from "@/lib/pipeline";
 import { publish } from "@/lib/queue/events";
@@ -7,7 +7,7 @@ import type { EmailSendApproved } from "@/server/inngest/events";
 import { findEmail, findUserName, markEmailFailed, markEmailSent } from "./emails.repository";
 
 /** Send an approved email from the user's Gmail. Does nothing if it was already sent. */
-export async function sendApprovedEmail({ emailId, userId }: EmailSendApproved) {
+export async function sendApprovedEmail({ emailId, userId, periodKey }: EmailSendApproved) {
   const email = await findEmail(userId, emailId);
   if (!email || email.status === "sent") return { skipped: true };
   const fromName = await findUserName(userId);
@@ -22,6 +22,7 @@ export async function sendApprovedEmail({ emailId, userId }: EmailSendApproved) 
   }
 
   await markEmailSent(userId, emailId, { messageId: res.id, threadId: res.threadId });
+  await commit(userId, periodKey);
   const entryId = await ensureEntry(userId, email.companyId);
   await logActivity(userId, entryId, "email_sent", `Emailed ${email.toAddress}: "${email.subject}"`, { emailId });
   await moveEntry(userId, entryId, "awaiting", "email sent");
@@ -32,6 +33,6 @@ export async function sendApprovedEmail({ emailId, userId }: EmailSendApproved) 
 /** Called once, after the last retry fails: mark the email failed and give the send back. */
 export async function failEmailSend({ emailId, userId, periodKey }: EmailSendApproved, message: string) {
   await markEmailFailed(userId, emailId, message);
-  await refundSend(userId, periodKey);
+  await refund(userId, periodKey);
   await publish(userId, { type: "email.failed", emailId, message });
 }

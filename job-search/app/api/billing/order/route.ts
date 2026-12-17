@@ -1,5 +1,5 @@
 import { authed, HttpError, parseJson } from "@/lib/api";
-import { currentPlan } from "@/lib/billing/quota";
+import { currentPlan } from "@/server/modules/billing/billing.service";
 import { createOrder } from "@/lib/billing/razorpay";
 import { features } from "@/lib/env";
 import { rateLimit } from "@/lib/ratelimit";

@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { aiEnabled, draftColdEmail } from "@/lib/ai";
 import { HttpError } from "@/lib/api";
-import { spend } from "@/lib/billing/spend";
+import { commit, spend } from "@/server/modules/billing/billing.service";
 import { gmailAccess } from "@/lib/mail/gmail";
 import { recall, remember } from "@/lib/memory";
 import { rateLimit } from "@/lib/ratelimit";
@@ -75,6 +75,7 @@ export async function saveDraft(userId: string, runId: string, draft: ComposedDr
   }
   // Same shape the draft endpoint returned before it moved to the background.
   await markRunDone(userId, runId, { id: email.id, ...draft });
+  await commit(userId, run.creditKey);
 }
 
 // ---- Send: API side ----

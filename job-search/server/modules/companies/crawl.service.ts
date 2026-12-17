@@ -1,5 +1,5 @@
 import { aiEnabled, guessDomain, summarizeCompany } from "@/lib/ai";
-import { refund } from "@/lib/billing/quota";
+import { commit, refund } from "@/server/modules/billing/billing.service";
 import { ensureEntry } from "@/lib/pipeline";
 import { publish } from "@/lib/queue/events";
 import type { CrawlRequested } from "@/server/inngest/events";
@@ -144,6 +144,7 @@ export async function summarize(data: CrawlRequested, site: ResolvedSite, compan
 
 export async function finishCrawl(data: CrawlRequested, company: { companyId: string; name: string; fresh: boolean }) {
   if (!company.fresh) await setCompanyCrawlStatus(company.companyId, "done", new Date());
+  await commit(data.userId, data.credit);
   const best = await findBestContact(company.companyId);
   await ensureEntry(data.userId, company.companyId, best?.id);
   await report(

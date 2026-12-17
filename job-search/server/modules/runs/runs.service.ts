@@ -1,6 +1,6 @@
 import "server-only";
 import { HttpError } from "@/lib/api";
-import { refund } from "@/lib/billing/quota";
+import { refund } from "@/server/modules/billing/billing.service";
 import { findRun, markRunFailed } from "./runs.repository";
 
 /** What the browser sees while it waits on a run. */

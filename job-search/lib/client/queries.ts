@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Usage } from "@/lib/billing/quota";
+import type { Usage } from "@/server/modules/billing/billing.service";
 import type { CallbackRow } from "@/lib/callbacks";
 import type { MemoryRow } from "@/lib/memory";
 import type { CompanyDetail, InboxRow, JobRow, PipelineRow } from "@/lib/data";
@@ -22,7 +22,7 @@ export const keys = {
   memories: ["memories"] as const,
 };
 
-export type { Usage } from "@/lib/billing/quota";
+export type { Usage } from "@/server/modules/billing/billing.service";
 export type GmailStatus = { googleConfigured: boolean; canSend: boolean; canRead: boolean; inboxSyncEnabled: boolean; lastSyncedAt: string | null };
 export type Profile = { headline: string; resumeText: string; targetRoles: string; signature: string; followUpDays: number };
 

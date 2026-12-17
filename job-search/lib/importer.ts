@@ -6,7 +6,7 @@ import { normalizeDomain } from "@/server/modules/companies/crawler/domain";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 import { companies, contacts, crawlJobs, pipelineEntries } from "./db/schema";
-import { reserve } from "./billing/quota";
+import { reserve } from "@/server/modules/billing/billing.service";
 import { ensureEntry } from "./pipeline";
 import { inngest } from "@/server/inngest/client";
 import { crawlRequested } from "@/server/inngest/events";
