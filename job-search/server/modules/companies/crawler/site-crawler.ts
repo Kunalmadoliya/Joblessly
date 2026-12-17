@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { extractContacts, type FoundContact } from "./extract";
-import { fetchHtml } from "./fetch";
+import { extractContacts, type FoundContact } from "./contact-extractor";
+import { fetchHtml } from "./safe-fetch";
 import { loadRobots } from "./robots";
 
 const PRIORITY = /contact|career|jobs?|hiring|join|about|team|people|hr|reach|office|locations?/i;

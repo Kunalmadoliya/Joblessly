@@ -1,4 +1,4 @@
-import { fetchHtml } from "./fetch";
+import { fetchHtml } from "./safe-fetch";
 
 export function normalizeDomain(input: string): string | null {
   const trimmed = input.trim().toLowerCase();

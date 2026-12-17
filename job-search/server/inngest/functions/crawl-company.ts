@@ -1,4 +1,14 @@
-import { failCrawl, runCrawl } from "@/server/modules/companies/crawl.service";
+import { NonRetriableError } from "inngest";
+import {
+  failCrawl,
+  findContacts,
+  finishCrawl,
+  readSite,
+  resolveSite,
+  saveCompany,
+  SiteNotFound,
+  summarize,
+} from "@/server/modules/companies/crawl.service";
 import { inngest } from "../client";
 import { crawlRequested, crawlRequestedData } from "../events";
 
@@ -14,6 +24,26 @@ export const crawlCompany = inngest.createFunction(
     },
   },
   async ({ event, step }) => {
-    await step.run("crawl", () => runCrawl(event.data));
+    const data = event.data;
+
+    const site = await step.run("resolve-site", async () => {
+      try {
+        return await resolveSite(data);
+      } catch (err) {
+        // Retrying won't find a site that doesn't exist.
+        if (err instanceof SiteNotFound) throw new NonRetriableError(err.message, { cause: err });
+        throw err;
+      }
+    });
+
+    const company = await step.run("save-company", () => saveCompany(data, site));
+
+    if (!company.fresh) {
+      const result = await step.run("read-site", () => readSite(data, site, company.companyId));
+      await step.run("find-contacts", () => findContacts(data, site, company, result.contacts));
+      await step.run("summarize", () => summarize(data, site, company, result));
+    }
+
+    await step.run("finish", () => finishCrawl(data, company));
   },
 );

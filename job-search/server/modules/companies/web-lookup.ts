@@ -1,9 +1,9 @@
 import OpenAI from "openai";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { z } from "zod";
-import { isJunkEmail, labelForEmail } from "../crawler/extract";
-import { normalizeDomain } from "../crawler/domain";
-import { env, features } from "../env";
+import { isJunkEmail, labelForEmail } from "./crawler/contact-extractor";
+import { normalizeDomain } from "./crawler/domain";
+import { env, features } from "@/lib/env";
 
 export type WebContact = { kind: "phone" | "email"; value: string; label: string | null; sourceUrl: string; confidence: number };
 export type WebLookup = { website: string | null; contacts: WebContact[] };
@@ -80,3 +80,15 @@ export async function webLookup(company: string, domain?: string | null): Promis
   }
   return { website, contacts: contacts.slice(0, 12) };
 }
+
+/** Web results as contact rows, marked as coming from the web and not verified. */
+export const webContactsToRows = (found: WebContact[]) =>
+  found.map((c) => ({
+    kind: c.kind,
+    value: c.value,
+    label: c.label,
+    sourceUrl: c.sourceUrl,
+    confidence: c.confidence,
+    verified: false,
+    source: "web" as const,
+  }));

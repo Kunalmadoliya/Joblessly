@@ -1,5 +1,8 @@
-import { USER_AGENT } from "./fetch";
+import { USER_AGENT } from "./safe-fetch";
 
+const OUR_AGENT = "joblesslybot";
+
+/** Fetch robots.txt and return a check for whether a path may be crawled. A missing file allows everything. */
 export async function loadRobots(origin: string): Promise<(path: string) => boolean> {
   let text = "";
   try {
@@ -12,6 +15,14 @@ export async function loadRobots(origin: string): Promise<(path: string) => bool
   } catch {
     return () => true;
   }
+  return parseRobots(text);
+}
+
+/**
+ * Pure robots.txt parser. Applies the rules for "*" and for our own agent;
+ * the longest matching prefix wins, as in the robots.txt standard.
+ */
+export function parseRobots(text: string): (path: string) => boolean {
   const rules: { allow: boolean; path: string }[] = [];
   let applies = false;
   let lastWasAgent = false;
@@ -23,7 +34,7 @@ export async function loadRobots(origin: string): Promise<(path: string) => bool
     const value = m[2].trim();
     if (key === "user-agent") {
       const ua = value.toLowerCase();
-      const match = ua === "*" || ua.includes("joblesslybot");
+      const match = ua === "*" || ua.includes(OUR_AGENT);
       applies = lastWasAgent ? applies || match : match;
       lastWasAgent = true;
       continue;

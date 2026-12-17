@@ -70,7 +70,9 @@ export function extractContacts(html: string, pageUrl: string, companyDomain: st
     if (!m.number.isValid()) continue;
     const raw = text.slice(m.startsAt, m.endsAt);
 
-    if (raw.replace(/\D/g, "").length < 10 || /^(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}$/.test(raw.trim())) continue;
+    // Skip short matches, year ranges ("© 1990-2014") and matches that run across a comma
+    // or semicolon into the next number, such as a street address.
+    if (raw.replace(/\D/g, "").length < 10 || /(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}/.test(raw) || /[,;]/.test(raw)) continue;
     const before = text.slice(Math.max(0, m.startsAt - 40), m.startsAt).toLowerCase();
     const label = /hr|career|recruit|hiring/.test(before) ? "Hiring" : /fax/.test(before) ? "Fax" : null;
     if (label === "Fax") continue;

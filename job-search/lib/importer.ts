@@ -2,7 +2,7 @@ import "server-only";
 import { Readable } from "node:stream";
 import ExcelJS from "exceljs";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
-import { normalizeDomain } from "./crawler/domain";
+import { normalizeDomain } from "@/server/modules/companies/crawler/domain";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 import { companies, contacts, crawlJobs, pipelineEntries } from "./db/schema";
