@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ShareButton } from "@/components/share";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ButtonLink, Wordmark, cx } from "@/components/ui";
-import { CREDIT_NOTE, PLAN_INCLUDES, PLANS, planPoints } from "@/lib/billing/plans";
+import { PLAN_INCLUDES, PLANS, planPoints } from "@/lib/billing/plans";
 import { SITE } from "@/lib/site";
 
 const at = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -454,7 +454,6 @@ function Pricing() {
             ))}
           </ul>
         </div>
-        <p className="reveal mx-auto mt-6 max-w-2xl text-center text-[14px] text-muted">{CREDIT_NOTE}</p>
       </div>
     </section>
   );

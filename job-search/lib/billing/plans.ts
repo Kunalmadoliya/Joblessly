@@ -20,7 +20,7 @@ export type PlanSpec = {
 /** `hint` says what uses one, in the user's words. */
 export const METER_LABEL: Record<Meter, { one: string; many: string; title: string; hint: string }> = {
   email: { one: "email", many: "emails", title: "Emails today", hint: "Sent from your Gmail. Free, with a daily limit that keeps your account safe." },
-  ai: { one: "AI action", many: "AI actions", title: "AI actions", hint: "One for each email AI drafts, resume it reads, or web search for contacts." },
+  ai: { one: "AI action", many: "AI actions", title: "AI actions", hint: "AI writes your emails, reads your resume and finds HR contacts. One action each time." },
   site: { one: "company search", many: "company searches", title: "Company searches", hint: "One for each company we look up for phone numbers and HR emails." },
 };
 
@@ -75,8 +75,8 @@ export const PLANS: Record<PlanId, PlanSpec> = {
  */
 export function planPoints(p: PlanSpec): string[] {
   return [
-    `${p.limits.site} company searches`,
-    `${p.limits.ai} AI actions`,
+    `${p.limits.site} company searches: phone numbers and HR emails`,
+    `${p.limits.ai} AI actions: AI writes your emails, reads your resume, finds HR contacts`,
     `${p.limits.email} emails a day`,
     `Import ${p.importRows} companies at once`,
   ];
@@ -99,7 +99,3 @@ export const isPaidPlan = (p: string): p is PaidPlanId => (PAID_PLANS as readonl
  * They keep Power for good, with credits refilling each month.
  */
 export const planFromDb = (p: PlanId | "lifetime"): PlanId => (p === "lifetime" ? "power" : p);
-
-/** One line that explains what the two credits buy. */
-export const CREDIT_NOTE =
-  "A search finds a company's phone numbers and HR emails. An AI action drafts an email, reads your resume or searches the web for contacts.";

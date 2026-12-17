@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { useState } from "react";
-import { CREDIT_NOTE, PLAN_INCLUDES, PLANS, planPoints, type Meter, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
+import { PLAN_INCLUDES, PLANS, planPoints, type Meter, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
 import { api, ApiError } from "@/lib/client/api";
 import { keys, useUsage, type Usage } from "@/lib/client/queries";
 import { shortDate } from "./format";
@@ -166,9 +166,6 @@ export function Billing() {
           ))}
         </ul>
       </Panel>
-      <p className="mt-8 max-w-[70ch] text-[13px] text-muted">
-        {CREDIT_NOTE}
-      </p>
     </div>
   );
 }
