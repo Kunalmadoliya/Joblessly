@@ -50,3 +50,12 @@ export const accountDeleted = eventType("account/deleted", {
 
 /** Add to every function that works for one user: deleting the account stops its runs. */
 export const cancelOnAccountDeleted = [{ event: accountDeleted, match: "data.userId" }];
+
+/** A verified Razorpay webhook we act on. The webhook route only checks and forwards it. */
+export const paymentEventData = z.object({
+  event: z.enum(["payment.captured", "order.paid", "payment.failed"]),
+  orderId: z.string(),
+  paymentId: z.string(),
+});
+export type PaymentEvent = z.infer<typeof paymentEventData>;
+export const paymentEventReceived = eventType("billing/razorpay.event", { schema: paymentEventData });
