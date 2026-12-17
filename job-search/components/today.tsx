@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api, ApiError } from "@/lib/client/api";
+import { runAndWait } from "@/lib/client/runs";
 import { keys, useCallbackAction, useCallbacks, useFeed, useGmail, useInbox, useJobs, usePipeline, useSearch, useUsage } from "@/lib/client/queries";
 import { searchInput } from "@/lib/validators";
 import { clock, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
@@ -177,7 +178,7 @@ function Import() {
     const body = new FormData();
     body.set("file", file);
     try {
-      const report = await api<ImportReport>("/api/import", { method: "POST", body });
+      const report = await runAndWait<ImportReport>(() => api<{ runId: string }>("/api/v1/imports", { method: "POST", body }));
       setState({ busy: false, report });
       qc.invalidateQueries({ queryKey: keys.pipeline });
       qc.invalidateQueries({ queryKey: keys.jobs });

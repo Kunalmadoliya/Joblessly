@@ -139,6 +139,10 @@ export const crawlJobs = pgTable(
     status: jobStatus("status").default("queued").notNull(),
     pagesCrawled: integer("pages_crawled").default(0).notNull(),
     error: text("error"),
+    // Set when a background task queues the crawl, so a retried step never queues it twice.
+    idempotencyKey: text("idempotency_key").unique(),
+    // The credit reserved for this crawl, when queued that way (see idempotencyKey).
+    creditKey: text("credit_key"),
     ...timestamps,
   },
   (t) => [index("crawl_jobs_user_idx").on(t.userId, t.createdAt)],
@@ -359,7 +363,7 @@ export const resumes = pgTable(
   (t) => [index("resumes_user_idx").on(t.userId, t.createdAt)],
 );
 
-export const runKind = pgEnum("run_kind", ["email_draft", "web_search"]);
+export const runKind = pgEnum("run_kind", ["email_draft", "web_search", "import"]);
 export const runStatus = pgEnum("run_status", ["queued", "running", "done", "failed"]);
 
 // A slow action the user started and is waiting on (an AI draft, a web search).

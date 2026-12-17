@@ -59,3 +59,5 @@ export const paymentEventData = z.object({
 });
 export type PaymentEvent = z.infer<typeof paymentEventData>;
 export const paymentEventReceived = eventType("billing/razorpay.event", { schema: paymentEventData });
+
+export const importRequested = eventType("import/sheet.requested", { schema: runEventData });
