@@ -24,7 +24,9 @@ export const keys = {
 
 export type { Usage } from "@/server/modules/billing/billing.service";
 export type GmailStatus = { googleConfigured: boolean; canSend: boolean; canRead: boolean; inboxSyncEnabled: boolean; lastSyncedAt: string | null };
-export type Profile = { headline: string; resumeText: string; targetRoles: string; signature: string; followUpDays: number };
+export type ProfileFields = { headline: string; resumeText: string; targetRoles: string; signature: string; followUpDays: number };
+export type ResumeFile = { name: string; size: number; uploadedAt: string };
+export type Profile = ProfileFields & { updatedAt: string | null; resumeFile: ResumeFile | null };
 
 export const useJobs = () => useQuery({ queryKey: keys.jobs, queryFn: () => api<JobRow[]>("/api/jobs") });
 export const usePipeline = () => useQuery({ queryKey: keys.pipeline, queryFn: () => api<PipelineRow[]>("/api/pipeline") });

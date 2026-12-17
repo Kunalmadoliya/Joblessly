@@ -12,6 +12,15 @@ export async function createResume(userId: string, values: { fileName: string; m
   return row;
 }
 
+/** The newest resume that was read successfully, if any. */
+export async function findLatestParsedResume(userId: string): Promise<ResumeRow | null> {
+  const row = await db.query.resumes.findFirst({
+    where: and(eq(resumes.userId, userId), eq(resumes.status, "parsed")),
+    orderBy: (r, { desc }) => [desc(r.createdAt)],
+  });
+  return row ?? null;
+}
+
 export async function findResume(userId: string, id: string): Promise<ResumeRow | null> {
   const row = await db.query.resumes.findFirst({ where: and(eq(resumes.id, id), eq(resumes.userId, userId)) });
   return row ?? null;

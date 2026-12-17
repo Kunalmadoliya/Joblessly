@@ -1,13 +1,16 @@
+import { findLatestParsedResume } from "@/server/modules/resume/resume.repository";
 import { findProfile, upsertProfile, type ProfileFields } from "./profile.repository";
 
 export async function getProfile(userId: string) {
-  const p = await findProfile(userId);
+  const [p, file] = await Promise.all([findProfile(userId), findLatestParsedResume(userId)]);
   return {
     headline: p?.headline ?? "",
     resumeText: p?.resumeText ?? "",
     targetRoles: p?.targetRoles ?? "",
     signature: p?.signature ?? "",
     followUpDays: p?.followUpDays ?? 5,
+    updatedAt: p?.updatedAt?.toISOString() ?? null,
+    resumeFile: file ? { name: file.fileName, size: file.sizeBytes, uploadedAt: file.createdAt.toISOString() } : null,
   };
 }
 
