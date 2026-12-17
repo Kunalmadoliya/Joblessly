@@ -14,6 +14,9 @@ const schema = z.object({
   RAZORPAY_KEY_SECRET: z.string().default(""),
   RAZORPAY_WEBHOOK_SECRET: z.string().default(""),
   ADMIN_EMAILS: z.string().default(""),
+  IMAGEKIT_PUBLIC_KEY: z.string().default(""),
+  IMAGEKIT_PRIVATE_KEY: z.string().default(""),
+  IMAGEKIT_URL_ENDPOINT: z.string().default(""),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -39,4 +42,5 @@ export const features = {
   google: () => Boolean(env().GOOGLE_CLIENT_ID && env().GOOGLE_CLIENT_SECRET),
   openai: () => Boolean(env().OPENAI_API_KEY),
   razorpay: () => Boolean(env().RAZORPAY_KEY_ID && env().RAZORPAY_KEY_SECRET),
+  imagekit: () => Boolean(env().IMAGEKIT_PUBLIC_KEY && env().IMAGEKIT_PRIVATE_KEY && env().IMAGEKIT_URL_ENDPOINT),
 };

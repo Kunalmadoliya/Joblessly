@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
 import { keys, useGmail, useMemories, useProfile, type Profile } from "@/lib/client/queries";
+import { uploadResume } from "@/lib/client/resume-upload";
 import { timeAgo } from "./format";
 import { profileInput } from "@/lib/validators";
 import { ThemeToggle } from "./theme-toggle";
@@ -82,10 +83,8 @@ function ProfileForm({ initial }: { initial: Profile }) {
 
   async function readResume(file: File) {
     setUpload({ busy: true });
-    const body = new FormData();
-    body.set("file", file);
     try {
-      const r = await api<{ resumeText: string; headline: string; targetRoles: string; signature: string; facts: number }>("/api/profile/resume", { method: "POST", body });
+      const r = await uploadResume(file);
       form.setFieldValue("resumeText", r.resumeText);
       if (r.headline) form.setFieldValue("headline", r.headline);
       if (r.targetRoles) form.setFieldValue("targetRoles", r.targetRoles);

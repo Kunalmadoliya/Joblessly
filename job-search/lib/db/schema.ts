@@ -329,6 +329,34 @@ export const userProfiles = pgTable("user_profiles", {
   ...timestamps,
 });
 
+export const resumeStatus = pgEnum("resume_status", ["awaiting_upload", "parsing", "parsed", "failed"]);
+
+export type ResumeParsed = { headline: string; targetRoles: string; signature: string; facts: number };
+
+// One row per uploaded resume. The file lives in ImageKit as a private file;
+// we keep only its id and path, never a public link.
+export const resumes = pgTable(
+  "resumes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    fileName: text("file_name").notNull(),
+    mime: text("mime").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    imagekitFileId: text("imagekit_file_id"),
+    filePath: text("file_path"),
+    status: resumeStatus("status").default("awaiting_upload").notNull(),
+    rawText: text("raw_text"),
+    parsed: jsonb("parsed").$type<ResumeParsed>(),
+    creditKey: text("credit_key"),
+    error: text("error"),
+    ...timestamps,
+  },
+  (t) => [index("resumes_user_idx").on(t.userId, t.createdAt)],
+);
+
 export const plan = pgEnum("plan", ["free", "pro", "lifetime"]);
 
 export const entitlements = pgTable("entitlements", {

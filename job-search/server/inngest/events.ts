@@ -34,3 +34,6 @@ export const callbackScheduled = eventType("callback/scheduled", {
     dueAt: z.string(),
   }),
 });
+
+export const resumeUploadedData = z.object({ resumeId: z.string(), userId: z.string() });
+export const resumeUploaded = eventType("resume/uploaded", { schema: resumeUploadedData });
