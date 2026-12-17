@@ -4,14 +4,14 @@ import type { ComponentProps, ReactNode } from "react";
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 type Tone = "solid" | "outline" | "ghost" | "inverse";
-type Size = "md" | "lg";
+type Size = "sm" | "md" | "lg";
 const tones: Record<Tone, string> = {
   solid: "bg-brand text-on-brand hover:bg-brand-soft disabled:bg-line-strong",
   outline: "border border-ink text-ink hover:bg-ink hover:text-sheet disabled:border-line disabled:text-muted disabled:hover:bg-transparent",
   ghost: "text-ink hover:bg-paper disabled:text-muted",
   inverse: "bg-ink text-sheet hover:bg-ink-soft disabled:bg-line-strong",
 };
-const sizes: Record<Size, string> = { md: "h-10 px-5 text-[14px]", lg: "h-14 px-8 text-[16px]" };
+const sizes: Record<Size, string> = { sm: "h-9 px-3.5 text-[13px]", md: "h-10 px-5 text-[14px]", lg: "h-14 px-8 text-[16px]" };
 const base =
   "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 select-none";
 
@@ -20,6 +20,11 @@ export function Button({ tone = "solid", size = "md", className, ...p }: Compone
 }
 export function ButtonLink({ tone = "solid", size = "md", className, ...p }: ComponentProps<typeof Link> & { tone?: Tone; size?: Size }) {
   return <Link className={cx(base, tones[tone], sizes[size], className)} {...p} />;
+}
+
+/** A plain link that looks like a button: for tel:, mailto: and other sites. */
+export function AnchorButton({ tone = "solid", size = "md", className, ...p }: ComponentProps<"a"> & { tone?: Tone; size?: Size }) {
+  return <a className={cx(base, "tabular", tones[tone], sizes[size], className)} {...p} />;
 }
 
 export type CardVariant = "plain" | "soft" | "inverse" | "dashed";
@@ -103,4 +108,53 @@ export function Wordmark({ className }: { className?: string }) {
 
 export function Kicker({ children, className }: { children: ReactNode; className?: string }) {
   return <p className={cx("text-[14px] font-semibold text-muted", className)}>{children}</p>;
+}
+
+/** The top of every signed-in page: one title, one line on what it's for, and the page's actions. */
+export function PageHeader({ title, description, actions, className }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; className?: string }) {
+  return (
+    <header className={cx("mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4", className)}>
+      <div className="min-w-0">
+        <h1 className="display text-[clamp(2rem,4vw,2.75rem)]">{title}</h1>
+        {description && <p className="mt-2.5 max-w-[62ch] text-[15px] text-muted">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+/** A section of a page. Every panel has the same padding and heading, so screens read alike. */
+export function Panel({
+  title,
+  description,
+  aside,
+  tone = "plain",
+  className,
+  children,
+  ...p
+}: Omit<ComponentProps<"section">, "title"> & { title?: ReactNode; description?: ReactNode; aside?: ReactNode; tone?: "plain" | "soft" }) {
+  return (
+    <section className={cx("rounded-card p-6 md:p-7", tone === "plain" ? "border border-line bg-sheet" : "bg-paper", className)} {...p}>
+      {(title || aside) && (
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <div className="min-w-0">
+            {title && <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>}
+            {description && <p className="mt-1 text-[14px] text-muted">{description}</p>}
+          </div>
+          {aside && <div className="shrink-0 text-[13px]">{aside}</div>}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** Quiet text for an empty list: what goes here, and how to fill it. */
+export function Empty({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cx("text-[14px] text-muted", className)}>{children}</p>;
+}
+
+/** A link styled as inline text action, used for small "see all" style links. */
+export function TextLink({ className, ...p }: ComponentProps<typeof Link>) {
+  return <Link className={cx("font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink", className)} {...p} />;
 }

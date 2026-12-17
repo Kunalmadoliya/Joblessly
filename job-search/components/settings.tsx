@@ -10,7 +10,7 @@ import { uploadResume } from "@/lib/client/resume-upload";
 import { timeAgo } from "./format";
 import { profileInput } from "@/lib/validators";
 import { ThemeToggle } from "./theme-toggle";
-import { Button, Card, FieldError, Label, cx, inputCls, textareaCls } from "./ui";
+import { Button, Card, Empty, FieldError, Label, PageHeader, Panel, cx, inputCls, textareaCls } from "./ui";
 
 const SEND = "https://www.googleapis.com/auth/gmail.send";
 const MODIFY = "https://www.googleapis.com/auth/gmail.modify";
@@ -19,20 +19,17 @@ export function Settings() {
   const profile = useProfile();
   return (
     <div>
-      <h1 className="display text-[clamp(2.4rem,5vw,3.6rem)]">Profile</h1>
-      <p className="mt-2 max-w-[60ch] text-[16px] text-muted">What AI drafts know about you, and what Joblessly can do with your Gmail.</p>
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-3">
+      <PageHeader title="Profile" description="What AI drafts know about you, and what Joblessly can do with your Gmail." />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
-          {profile.data ? <ProfileForm initial={profile.data} /> : <Card variant="soft" className="h-96" />}
+          {profile.data ? <ProfileForm initial={profile.data} /> : <Card variant="soft" className="h-96 animate-pulse motion-reduce:animate-none" />}
           <Memories />
         </div>
         <div className="flex flex-col gap-4">
           <GmailPanel />
-          <Card className="p-6">
-            <h2 className="text-[17px] font-semibold">Appearance</h2>
-            <p className="mt-1 text-[14px] text-muted">System follows your device.</p>
-            <ThemeToggle showLabels className="mt-4" />
-          </Card>
+          <Panel title="Appearance" description="System follows your device.">
+            <ThemeToggle showLabels />
+          </Panel>
         </div>
       </div>
     </div>
@@ -99,7 +96,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
   }
 
   return (
-    <Card className="p-6 md:p-8">
+    <Panel>
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -116,7 +113,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
       >
         <div className="min-w-0 flex-1">
           <p className="text-[16px] font-semibold">Fill this in from your resume</p>
-          <p className="mt-0.5 text-[13px] text-muted">Drop a PDF, Word or text file. AI writes your headline, roles and signature, and remembers your projects for emails. Uses 1 AI credit.</p>
+          <p className="mt-0.5 text-[13px] text-muted">Drop a PDF, Word or text file. AI fills in your headline, roles and signature, and remembers your projects for emails. Uses 1 AI action.</p>
         </div>
         <input ref={fileRef} type="file" accept=".pdf,.docx,.txt,.md" className="sr-only" id="resume-file" onChange={(e) => e.target.files?.[0] && readResume(e.target.files[0])} />
         <Button className="h-11 shrink-0" disabled={upload.busy} onClick={() => fileRef.current?.click()}>
@@ -178,7 +175,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
           {saved && <span className="text-[14px] font-semibold" role="status">Profile saved</span>}
         </div>
       </form>
-    </Card>
+    </Panel>
   );
 }
 
@@ -201,16 +198,13 @@ function Memories() {
   });
 
   return (
-    <Card className="p-6 md:p-8">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[20px] font-semibold">What drafts remember</h2>
-        {data && <span className="tabular text-[13px] text-muted">{data.length} saved</span>}
-      </div>
-      <p className="mt-1 max-w-[62ch] text-[14px] text-muted">
-        Facts from your resume, notes you give drafts, and how companies replied. Each email uses only the ones that fit that company. Delete anything that&rsquo;s wrong.
-      </p>
+    <Panel
+      title="What drafts remember"
+      description="Facts from your resume, notes you give drafts, and how companies replied. Each email uses only the ones that fit that company. Forget anything that's wrong."
+      aside={data && <span className="tabular text-muted">{data.length} saved</span>}
+    >
       <form
-        className="mt-5 flex gap-2"
+        className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (text.trim().length >= 4) add.mutate();
@@ -222,7 +216,7 @@ function Memories() {
       </form>
       <FieldError>{add.error?.message}</FieldError>
       <ul className="mt-5 divide-y divide-line border-y border-line">
-        {data?.length === 0 && <li className="py-6 text-[14px] text-muted">Nothing yet. Upload your resume above to start.</li>}
+        {data?.length === 0 && <li className="py-6"><Empty>Nothing yet. Upload your resume above to start.</Empty></li>}
         {data?.map((m) => (
           <li key={m.id} className="flex items-start gap-3 py-3">
             <div className="min-w-0 flex-1">
@@ -235,7 +229,7 @@ function Memories() {
           </li>
         ))}
       </ul>
-    </Card>
+    </Panel>
   );
 }
 
@@ -279,18 +273,17 @@ function GmailPanel() {
   });
 
   return (
-    <Card id="gmail" className="scroll-mt-24 p-6">
-      <h2 className="text-[17px] font-semibold">Gmail</h2>
+    <Panel id="gmail" className="scroll-mt-24" title="Gmail" description="Joblessly only does what you turn on here.">
       {!g ? null : !g.googleConfigured ? (
-        <p className="mt-2 text-[14px] text-muted">Google sign-in isn&rsquo;t set up on this server yet.</p>
+        <Empty>Google sign-in isn&rsquo;t set up on this server yet.</Empty>
       ) : (
         <>
-          <ul className="mt-4 space-y-5">
+          <ul className="space-y-5">
             <Row
               on={g.canSend}
               title="Send emails you approve"
               hint="Sends only when you press Send. Can't read your mail."
-              action={g.canSend ? <span className="text-[13px] font-semibold text-brand">Connected</span> : <Button tone="outline" className="h-9 text-[13px]" onClick={() => link([SEND])}>Connect Gmail</Button>}
+              action={g.canSend ? <span className="text-[13px] font-semibold text-brand">Connected</span> : <Button tone="outline" size="sm" onClick={() => link([SEND])}>Connect Gmail</Button>}
             />
             <Row
               on={g.inboxSyncEnabled}
@@ -298,7 +291,7 @@ function GmailPanel() {
               hint="Checks the last 2 days every 10 minutes. Labels replies, archives newsletters. Never deletes."
               action={
                 !g.canRead ? (
-                  <Button tone="outline" className="h-9 text-[13px]" onClick={() => link([SEND, MODIFY])}>Allow inbox access</Button>
+                  <Button tone="outline" size="sm" onClick={() => link([SEND, MODIFY])}>Allow inbox access</Button>
                 ) : (
                   <label className="flex items-center gap-2.5 text-[13px] font-semibold">
                     <input type="checkbox" className="size-4 accent-[var(--color-brand)]" checked={g.inboxSyncEnabled} disabled={toggle.isPending} onChange={(e) => toggle.mutate(e.target.checked)} />
@@ -317,8 +310,8 @@ function GmailPanel() {
               <div className="mt-4 rounded-[16px] border border-brand p-4 text-[13px]">
                 <p className="font-semibold">Disconnect Gmail and delete the sorted mail data we keep?</p>
                 <div className="mt-3 flex gap-2">
-                  <Button className="h-9 text-[13px]" disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>{disconnect.isPending ? "Removing…" : "Disconnect and delete"}</Button>
-                  <Button tone="ghost" className="h-9 text-[13px]" onClick={() => setConfirm(false)}>Keep connected</Button>
+                  <Button size="sm" disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>{disconnect.isPending ? "Removing…" : "Disconnect and delete"}</Button>
+                  <Button tone="ghost" size="sm" onClick={() => setConfirm(false)}>Keep connected</Button>
                 </div>
               </div>
             ) : (
@@ -329,6 +322,6 @@ function GmailPanel() {
         </>
       )}
       {error && <p className="mt-4 text-[13px] font-semibold" role="alert">{error}</p>}
-    </Card>
+    </Panel>
   );
 }

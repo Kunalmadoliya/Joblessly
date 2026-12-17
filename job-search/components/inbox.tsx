@@ -7,7 +7,8 @@ import { api, type Jsonify } from "@/lib/client/api";
 import { keys, useGmail, useInbox } from "@/lib/client/queries";
 import type { InboxRow } from "@/lib/data";
 import { timeAgo } from "./format";
-import { Badge, Button, ButtonLink, Card, cx, type BadgeVariant } from "./ui";
+import { Segmented } from "./motion";
+import { Badge, Button, ButtonLink, Card, PageHeader, cx, type BadgeVariant } from "./ui";
 
 const TABS = [
   { id: "replies", label: "Company replies" },
@@ -48,13 +49,16 @@ const LABELS = [
   { v: "noise:", t: "Not relevant" },
 ];
 
-function Tab({ id, label, active, onSelect }: { id: Filter; label: string; active: boolean; onSelect: (id: Filter) => void }) {
+/** A tab's name and how many messages it holds. Needs-a-label counts stand out: they wait on you. */
+function TabLabel({ id, label }: { id: Filter; label: string }) {
   const n = useInbox(id).data?.length;
   return (
-    <button role="tab" aria-selected={active} onClick={() => onSelect(id)} className={cx("flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-colors", active ? "bg-ink text-sheet" : "text-muted hover:bg-paper hover:text-ink")}>
+    <>
       {label}
-      {n !== undefined && n > 0 && <span className={cx("tabular rounded-full px-1.5 text-[12px]", active ? "bg-sheet/20" : id === "review" ? "bg-brand text-on-brand" : "bg-paper")}>{n}</span>}
-    </button>
+      {n !== undefined && n > 0 && (
+        <span className={cx("tabular min-w-5 rounded-full px-1.5 text-center text-[12px] leading-5", id === "review" ? "bg-brand text-on-brand" : "bg-line text-ink")}>{n}</span>
+      )}
+    </>
   );
 }
 
@@ -76,7 +80,7 @@ export function Inbox() {
   if (gmail.data && !gmail.data.inboxSyncEnabled) {
     return (
       <Card className="mx-auto max-w-3xl p-8 md:p-12">
-        <h1 className="display text-[clamp(2.2rem,5vw,3.4rem)]">See every company reply in one place.</h1>
+        <h1 className="display text-[clamp(2rem,4vw,2.75rem)]">See every company reply in one place.</h1>
         <ul className="mt-6 space-y-3 text-[16px]">
           {[
             "Replies from companies get labelled: interview, assessment, rejected.",
@@ -96,23 +100,32 @@ export function Inbox() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="display text-[clamp(2.4rem,5vw,3.6rem)]">Inbox</h1>
-          <p className="mt-1 text-[15px] text-muted">Replies to your job emails, sorted from the noise.</p>
-        </div>
-        <div className="flex items-center gap-3 text-[13px] text-muted">
-          {gmail.data?.lastSyncedAt && <span>Checked {timeAgo(gmail.data.lastSyncedAt)}</span>}
-          <Button tone="outline" className="h-10" disabled={sync.isPending || sync.isSuccess} onClick={() => sync.mutate()}>
-            {sync.isSuccess ? "Checking now…" : "Check now"}
-          </Button>
-        </div>
-      </div>
-      {sync.error && <p className="mt-2 text-[14px] font-semibold">{sync.error.message}</p>}
+      <PageHeader
+        title="Inbox"
+        description="Replies to your job emails, sorted from the noise. Gmail is checked every 10 minutes."
+        actions={
+          <>
+            {gmail.data?.lastSyncedAt && <span className="text-[13px] text-muted">Checked {timeAgo(gmail.data.lastSyncedAt)}</span>}
+            <Button tone="outline" disabled={sync.isPending || sync.isSuccess} onClick={() => sync.mutate()}>
+              {sync.isSuccess ? "Checking now…" : "Check now"}
+            </Button>
+          </>
+        }
+      />
+      {sync.error && <p className="-mt-4 mb-4 text-[14px] font-semibold" role="alert">{sync.error.message}</p>}
 
-      <Card className="mt-6 overflow-hidden">
-        <div className="flex gap-1 overflow-x-auto border-b border-line p-2" role="tablist">
-          {TABS.map((t) => <Tab key={t.id} id={t.id} label={t.label} active={tab === t.id} onSelect={setTab} />)}
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto border-b border-line p-2">
+          <Segmented
+            role="tablist"
+            label="Mail"
+            value={tab}
+            onChange={setTab}
+            options={TABS.map((t) => ({ value: t.id, label: <TabLabel id={t.id} label={t.label} /> }))}
+            itemClassName="h-10"
+            activeClassName="text-ink"
+            pillClassName="bg-paper ring-1 ring-line"
+          />
         </div>
         <ul className="divide-y divide-line">
           {list.data?.length === 0 && <li className="px-6 py-14 text-center text-[15px] text-muted">{EMPTY[tab]}</li>}

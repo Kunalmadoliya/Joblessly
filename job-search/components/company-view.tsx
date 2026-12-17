@@ -23,7 +23,9 @@ import { keys, useCallbackAction, useCallbacks, useCompany, useGmail, useMoveEnt
 import { sendInput } from "@/lib/validators";
 import { CALLBACK_CHOICES, clock, formatPhone, timeAgo, timeUntil } from "./format";
 import { GoogleLinks } from "./google-links";
-import { Badge, Button, Card, FieldError, Label, STATUS_UI, cx, inputCls, textareaCls } from "./ui";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { EASE_OUT, Segmented, SPRING } from "./motion";
+import { AnchorButton, Badge, Button, Card, Empty, FieldError, Label, PageHeader, Panel, STATUS_UI, TextLink, cx, inputCls, textareaCls } from "./ui";
 
 type Contact = Jsonify<CompanyDetail["contacts"][number]>;
 type Status = keyof typeof STATUS_UI;
@@ -33,8 +35,19 @@ export function CompanyView() {
   const { data, error, isLoading } = useCompany(id);
   const [composeTo, setComposeTo] = useState<string | null>(null);
 
-  if (isLoading) return <p className="display text-[40px] text-line-strong">Loading…</p>;
-  if (error || !data) return <p className="font-semibold">{error?.message ?? "Not found."}</p>;
+  if (isLoading)
+    return (
+      <div aria-busy className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="h-72 animate-pulse rounded-card bg-paper motion-reduce:animate-none" />
+        <div className="h-72 animate-pulse rounded-card bg-paper motion-reduce:animate-none" />
+      </div>
+    );
+  if (error || !data)
+    return (
+      <Panel title="We couldn't open this company">
+        <Empty>{error?.message ?? "It may have been removed from your board."} <TextLink href="/app/board">Back to your board</TextLink></Empty>
+      </Panel>
+    );
   const { company, contacts, entry, emails, history } = data;
   const reading = company.crawlStatus === "crawling" || company.crawlStatus === "pending";
   const phones = contacts.filter((c) => c.kind === "phone").sort((a, b) => phoneRank(a.value) - phoneRank(b.value) || b.confidence - a.confidence);
@@ -42,58 +55,66 @@ export function CompanyView() {
   const phone = phones[0];
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <div className="stagger flex min-w-0 flex-col gap-3">
-      <Card className="p-6 md:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="display text-[clamp(2.4rem,5vw,4.2rem)]">{company.name}</h1>
-            <a href={`https://${company.domain}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[15px] text-muted underline-offset-4 hover:underline">
-              {company.domain}
-            </a>
-          </div>
-          {entry && <Badge variant={STATUS_UI[entry.status].badge} className="h-8 px-3.5 text-[13px]">{STATUS_UI[entry.status].label}</Badge>}
-        </div>
+    <div>
+      <PageHeader
+        title={company.name}
+        description={
+          <a href={`https://${company.domain}`} target="_blank" rel="noreferrer" className="underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink">
+            {company.domain}
+          </a>
+        }
+        actions={
+          <>
+            {entry && <Badge variant={STATUS_UI[entry.status].badge} className="h-8 px-3.5 text-[13px]">{STATUS_UI[entry.status].label}</Badge>}
+            {phone && <AnchorButton href={`tel:${phone.value}`} tone="inverse">Call {formatPhone(phone.value)}</AnchorButton>}
+          </>
+        }
+      />
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-4">
+      <Panel title="About">
         {reading ? (
-          <p className="mt-6 text-[16px] text-muted">Reading the website now. Contacts and the brief appear here as soon as they&rsquo;re ready.</p>
+          <Empty className="animate-pulse motion-reduce:animate-none">Reading the website now. Contacts and a short brief appear here as soon as they&rsquo;re ready.</Empty>
         ) : company.summary ? (
           <>
-            <p className="mt-6 max-w-[68ch] text-[17px] leading-relaxed">{company.summary}</p>
-            <dl className="mt-6 grid gap-4 border-t border-line pt-5 text-[14px] sm:grid-cols-3">
+            <p className="max-w-[68ch] text-[16px] leading-relaxed">{company.summary}</p>
+            <dl className="mt-5 grid gap-4 border-t border-line pt-5 text-[14px] sm:grid-cols-3">
               <div><dt className="text-muted">Industry</dt><dd className="mt-0.5 font-semibold">{company.industry}</dd></div>
               <div><dt className="text-muted">Size</dt><dd className="mt-0.5 font-semibold">{company.sizeHint}</dd></div>
               {company.hiringRoles.length > 0 && <div><dt className="text-muted">Likely hiring</dt><dd className="mt-0.5 font-semibold">{company.hiringRoles.join(", ")}</dd></div>}
             </dl>
           </>
         ) : (
-          <p className="mt-6 text-[16px] text-muted">No brief yet. Add an OpenAI key on the server to get one for every company.</p>
+          <Empty>No brief for this company yet. It&rsquo;s written when the website is read with AI turned on.</Empty>
         )}
-        {phone && (
-          <a href={`tel:${phone.value}`} className="tabular mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-sheet hover:bg-ink-soft">
-            Call {formatPhone(phone.value)}
-          </a>
-        )}
-      </Card>
+      </Panel>
 
-      <Card className="p-6 md:p-8">
-        <h2 className="display text-[32px]">Phone numbers</h2>
-        <p className="mt-2 text-[14px] text-muted">Mobiles first. After the call, log how it went on the right.</p>
+      <Panel title="Phone numbers" description="Mobiles first. After the call, log how it went on the right.">
         <PhoneList rows={phones} reading={reading} />
-      </Card>
+      </Panel>
 
-      <Card className="p-6 md:p-8">
-        <h2 className="display text-[32px]">Emails</h2>
-        <p className="mt-2 text-[14px] text-muted">Higher score means more likely to reach someone who hires.</p>
+      <Panel title="Emails" description="Sorted by how likely each address reaches someone who hires.">
         <ContactsTable rows={mails} onEmail={setComposeTo} />
         {!reading && <MoreContacts companyId={company.id} name={company.name} domain={company.domain} />}
-      </Card>
+      </Panel>
 
-      {composeTo !== null && <Composer key={composeTo} companyId={company.id} to={composeTo} onClose={() => setComposeTo(null)} />}
+      <AnimatePresence mode="wait" initial={false}>
+        {composeTo !== null && (
+          <motion.div
+            key={composeTo}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.26, ease: EASE_OUT }}
+          >
+            <Composer companyId={company.id} to={composeTo} onClose={() => setComposeTo(null)} />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {emails.length > 0 && (
-        <Card className="p-6 md:p-8">
-          <h2 className="display text-[32px]">Sent emails</h2>
-          <ul className="mt-4 divide-y divide-line text-[14px]">
+        <Panel title="Sent emails">
+          <ul className="divide-y divide-line border-t border-line text-[14px]">
             {emails.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-3 py-3">
                 <span className="min-w-0 truncate">
@@ -106,13 +127,14 @@ export function CompanyView() {
               </li>
             ))}
           </ul>
-        </Card>
+        </Panel>
       )}
       </div>
-      <div className="flex flex-col gap-3 lg:sticky lg:top-20">
+      <div className="flex flex-col gap-4 lg:sticky lg:top-24">
         {entry && <StatusTile entryId={entry.id} status={entry.status} companyId={company.id} />}
         {entry && <CallLog entryId={entry.id} companyId={company.id} history={history} />}
       </div>
+    </div>
     </div>
   );
 }
@@ -127,9 +149,9 @@ const phoneRank = (v: string) => ({ Mobile: 0, "Office line": 1, "Toll-free": 2,
 
 function PhoneList({ rows, reading }: { rows: Contact[]; reading: boolean }) {
   if (rows.length === 0)
-    return <p className="mt-5 text-[15px] text-muted">{reading ? "Looking for numbers on the website…" : "The website lists no phone number. Use “Search the web” or the Google links below the emails."}</p>;
+    return <Empty>{reading ? "Looking for numbers on the website…" : "The website lists no phone number. Try “Search the web” or the Google links under Emails."}</Empty>;
   return (
-    <ul className="mt-5 divide-y divide-line border-y border-line">
+    <ul className="divide-y divide-line border-y border-line">
       {rows.map((r) => {
         const kind = phoneKind(r.value);
         return (
@@ -142,9 +164,7 @@ function PhoneList({ rows, reading }: { rows: Contact[]; reading: boolean }) {
                 {r.source === "web" ? ", found on the web" : r.source === "import" ? ", from your import" : ""}
               </p>
             </div>
-            <a href={`tel:${r.value}`} className="flex h-10 items-center rounded-full bg-brand px-5 text-[14px] font-semibold text-on-brand hover:bg-brand-soft">
-              Call
-            </a>
+            <AnchorButton href={`tel:${r.value}`}>Call</AnchorButton>
           </li>
         );
       })}
@@ -157,8 +177,9 @@ function MoreContacts({ companyId, name, domain }: { companyId: string; name: st
   return (
     <div className="mt-6 rounded-[20px] bg-paper p-5">
       <p className="font-semibold">Need more contacts?</p>
+      <p className="mt-0.5 text-[13px] text-muted">A web search uses 1 AI action.</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button className="h-10" disabled={web.isPending} onClick={() => web.mutate()}>
+        <Button disabled={web.isPending} onClick={() => web.mutate()}>
           {web.isPending ? "Searching the web…" : "Search the web"}
         </Button>
         {web.data && (
@@ -177,23 +198,27 @@ function StatusTile({ entryId, status, companyId }: { entryId: string; status: S
   const move = useMoveEntry();
   const qc = useQueryClient();
   return (
-    <Card variant="soft" className="p-6 md:p-8">
-      <h2 className="text-[15px] font-semibold text-muted">Where this stands</h2>
-      <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Status">
-        {(Object.keys(STATUS_UI) as Status[]).map((s) => (
-          <button
-            key={s}
-            role="radio"
-            aria-checked={status === s}
-            onClick={() => move.mutate({ id: entryId, status: s }, { onSettled: () => qc.invalidateQueries({ queryKey: keys.company(companyId) }) })}
-            className={cx("h-11 rounded-full text-[14px] font-semibold transition-colors", status === s ? "bg-ink text-sheet" : "bg-sheet hover:bg-line")}
-          >
-            {STATUS_UI[s].label}
-          </button>
-        ))}
-      </div>
-      <p className="mt-4 text-[13px] text-muted">Sending an email moves it to Awaiting. A sorted reply moves it for you.</p>
-    </Card>
+    <Panel title="Where this stands" description="Sending an email moves it to Awaiting. A sorted reply moves it for you.">
+      <LayoutGroup id={`status-${entryId}`}>
+        <div className="grid grid-cols-2 gap-1.5 rounded-[20px] bg-paper p-1.5" role="radiogroup" aria-label="Status">
+          {(Object.keys(STATUS_UI) as Status[]).map((s) => {
+            const on = status === s;
+            return (
+              <button
+                key={s}
+                role="radio"
+                aria-checked={on}
+                onClick={() => move.mutate({ id: entryId, status: s }, { onSettled: () => qc.invalidateQueries({ queryKey: keys.company(companyId) }) })}
+                className={cx("relative isolate h-10 rounded-full text-[14px] font-semibold transition-colors duration-150", on ? "text-sheet" : "text-muted hover:text-ink")}
+              >
+                {on && <motion.span layoutId="status-pill" className="absolute inset-0 -z-10 rounded-full bg-ink" transition={SPRING} />}
+                {STATUS_UI[s].label}
+              </button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
+    </Panel>
   );
 }
 
@@ -236,9 +261,9 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
         header: () => <span className="sr-only">Action</span>,
         cell: (c) =>
           c.row.original.kind === "email" ? (
-            <button className="h-8 whitespace-nowrap rounded-full border border-line px-3 text-[13px] font-semibold text-ink hover:border-ink" onClick={() => onEmail(c.row.original.value)}>
+            <Button tone="outline" size="sm" onClick={() => onEmail(c.row.original.value)}>
               Write email
-            </button>
+            </Button>
           ) : null,
       }),
     ]),
@@ -246,10 +271,10 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
     onSortingChange: setSorting,
   });
 
-  if (rows.length === 0) return <p className="mt-5 text-[15px] text-muted">No emails yet. Search the web below, or try Google.</p>;
+  if (rows.length === 0) return <Empty>No emails yet. Search the web below, or try Google.</Empty>;
 
   return (
-    <div className="mt-5 overflow-x-auto">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-[580px] text-left text-[14px]">
         <thead>
           {table.getHeaderGroups().map((hg) => (
@@ -323,20 +348,20 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
 
   if (sent)
     return (
-      <Card variant="inverse" className="rise p-6 md:p-8" role="status">
-        <h2 className="display text-[36px]">Sending from your Gmail.</h2>
-        <p className="mt-3 text-[15px] text-veil">It shows under Emails in a few seconds, and the company moves to Awaiting response.</p>
-        <Button tone="inverse" className="mt-6" onClick={onClose}>Done</Button>
+      <Card variant="inverse" className="p-6 md:p-7" role="status">
+        <h2 className="text-[17px] font-semibold">Sending from your Gmail</h2>
+        <p className="mt-1 text-[14px] text-veil">It shows under Sent emails in a few seconds, and the company moves to Awaiting.</p>
+        <Button tone="inverse" className="mt-5" onClick={onClose}>Done</Button>
       </Card>
     );
 
   return (
-    <Card className="rise p-6 md:p-8">
-      <div className="flex items-baseline justify-between">
-        <h2 className="display text-[32px]">Write an email</h2>
-        <button className="text-[14px] font-semibold text-muted hover:text-ink" onClick={onClose}>Close</button>
-      </div>
-      <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+    <Panel
+      title="Write an email"
+      description="AI writes a first draft from your profile. Each draft uses 1 AI action; sending is free."
+      aside={<button className="font-semibold text-muted hover:text-ink" onClick={onClose}>Close</button>}
+    >
+      <div className="flex flex-col gap-2 sm:flex-row">
         <label htmlFor="instr" className="sr-only">Anything the draft should mention</label>
         <input id="instr" className={inputCls} placeholder="Optional: anything to mention, like “I can join in 2 weeks”" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
         <Button tone={draftId ? "outline" : "solid"} className="h-11" disabled={draft.isPending} onClick={() => draft.mutate(instructions)}>
@@ -402,7 +427,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
           )}
         </div>
       </form>
-    </Card>
+    </Panel>
   );
 }
 
@@ -440,13 +465,11 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
   const canSave = kind === "call" ? body.trim().length > 0 || noAnswer : body.trim().length > 0;
 
   return (
-    <Card variant="soft" className="p-6 md:p-8">
-      <h2 className="display text-[32px]">Call log</h2>
-
+    <Panel title="Call log" description="Log each call, so you know what was said and when to try again.">
       {pending.length > 0 && (
-        <ul className="mt-4 space-y-2">
+        <ul className="mb-4 space-y-2">
           {pending.map((c) => (
-            <li key={c.id} className="flex items-center justify-between gap-2 rounded-[14px] border border-ink bg-sheet px-4 py-3">
+            <li key={c.id} className="flex items-center justify-between gap-2 rounded-[14px] border border-brand/50 bg-paper px-4 py-3">
               <span className="tabular text-[13.5px]">
                 Call back {new Date(c.dueAt) <= new Date() ? "now" : `${timeUntil(c.dueAt)}, ${clock(c.dueAt)}`}
               </span>
@@ -459,30 +482,38 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
       )}
 
       <form
-        className="mt-5 space-y-3"
+        className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           setConfirm(null);
           if (canSave) add.mutate();
         }}
       >
-        <div className="flex gap-1 rounded-full bg-sheet p-1" role="radiogroup" aria-label="Entry type">
-          {(["call", "note"] as const).map((k) => (
-            <button type="button" key={k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cx("h-9 flex-1 rounded-full text-[14px] font-semibold", kind === k ? "bg-ink text-sheet" : "text-muted")}>
-              {k === "call" ? "I called" : "Note"}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Entry type"
+          value={kind}
+          onChange={setKind}
+          options={[{ value: "call", label: "I called" }, { value: "note", label: "Note" }]}
+          className="rounded-full bg-paper p-1"
+          itemClassName="flex-1"
+        />
 
         {kind === "call" && (
-          <label className="flex cursor-pointer items-center gap-3 rounded-[14px] bg-sheet px-4 py-3 text-[14px] font-semibold">
-            <input type="checkbox" className="size-4 accent-black" checked={noAnswer} onChange={(e) => setNoAnswer(e.target.checked)} />
+          <label className="flex cursor-pointer items-center gap-3 rounded-[14px] bg-paper px-4 py-3 text-[14px] font-semibold">
+            <input type="checkbox" className="size-4 accent-[var(--color-brand)]" checked={noAnswer} onChange={(e) => setNoAnswer(e.target.checked)} />
             They didn&rsquo;t pick up
           </label>
         )}
 
+        <AnimatePresence initial={false}>
         {kind === "call" && noAnswer && (
-          <fieldset className="rise">
+          <motion.fieldset
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.24, ease: EASE_OUT }}
+            className="overflow-hidden"
+          >
             <legend className="mb-2 text-[13px] font-semibold">Remind me to call back</legend>
             <div className="flex flex-wrap gap-2">
               {CALLBACK_CHOICES.map((c, i) => (
@@ -491,14 +522,15 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
                   key={c.label}
                   aria-pressed={callBack === i}
                   onClick={() => setCallBack(i)}
-                  className={cx("h-9 rounded-full px-3.5 text-[13px] font-semibold transition-colors", callBack === i ? "bg-ink text-sheet" : "border border-line-strong bg-sheet hover:border-ink")}
+                  className={cx("h-9 rounded-full px-3.5 text-[13px] font-semibold transition-colors", callBack === i ? "bg-ink text-sheet" : "border border-line-strong hover:border-ink")}
                 >
                   {c.label}
                 </button>
               ))}
             </div>
-          </fieldset>
+          </motion.fieldset>
         )}
+        </AnimatePresence>
 
         <label htmlFor="log" className="sr-only">What happened</label>
         <textarea
@@ -519,12 +551,12 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
       <ol className="mt-6 space-y-4 border-t border-line pt-5 text-[14px]">
         {history.length === 0 && <li className="text-muted">Calls, emails, replies and reminders for this company show up here.</li>}
         {history.map((h) => (
-          <li key={h.id}>
+          <li key={h.id} className="relative pl-4 before:absolute before:left-0 before:top-[7px] before:size-1.5 before:rounded-full before:bg-line-strong">
             <span className="text-[12px] text-muted">{timeAgo(h.createdAt)}</span>
             <p>{h.body}</p>
           </li>
         ))}
       </ol>
-    </Card>
+    </Panel>
   );
 }

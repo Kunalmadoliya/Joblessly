@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ShareButton } from "@/components/share";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ButtonLink, Wordmark, cx } from "@/components/ui";
-import { PLANS } from "@/lib/billing/plans";
+import { CREDIT_NOTE, PLAN_INCLUDES, PLANS, planPoints } from "@/lib/billing/plans";
 import { SITE } from "@/lib/site";
 
 const at = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -404,16 +404,16 @@ function Privacy() {
 
 function Pricing() {
   const items = [
-    { plan: PLANS.free, detail: ["Phone numbers free to see", "Send emails free", "Call-back reminders", "Inbox sorting"], cta: "Start free", c: "bg-sheet border border-line" },
-    { plan: PLANS.student, detail: ["Everything in Free", "Upload 30 companies at a time", "No auto-renew", "Pay by UPI or card"], cta: "Get Student", c: "bg-sheet border border-line" },
-    { plan: PLANS.pro, detail: ["Everything in Free", "Upload 80 companies at a time", "No auto-renew", "Pay by UPI or card"], cta: "Get Pro", c: "on-color bg-sun" },
-    { plan: PLANS.power, detail: ["Everything in Free", "Upload 150 companies at a time", "No auto-renew", "Pay by UPI or card"], cta: "Get Power", c: "on-brand bg-brand" },
+    { plan: PLANS.free, detail: planPoints(PLANS.free), cta: "Start free", c: "bg-sheet border border-line" },
+    { plan: PLANS.student, detail: planPoints(PLANS.student), cta: "Get Student", c: "bg-sheet border border-line" },
+    { plan: PLANS.pro, detail: planPoints(PLANS.pro), cta: "Get Pro", c: "on-color bg-sun" },
+    { plan: PLANS.power, detail: planPoints(PLANS.power), cta: "Get Power", c: "on-brand bg-brand" },
   ];
   return (
     <section id="pricing" className="scroll-mt-24 py-24">
       <div className="mx-auto max-w-7xl px-5">
         <h2 className="display reveal text-center text-[clamp(2.6rem,6vw,5.2rem)]">Start free. Pay when it works.</h2>
-        <p className="reveal mx-auto mt-5 max-w-xl text-center text-[17px] text-muted">Free credits to try it out. Plans are 30-day passes that never auto-renew. Seeing phone numbers, sending emails, call reminders and inbox sorting never cost a credit.</p>
+        <p className="reveal mx-auto mt-5 max-w-xl text-center text-[17px] text-muted">Try it free. Paid plans last 30 days and never auto-renew.</p>
         <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-4">
           {items.map(({ plan, detail, cta, c }) => {
             const brand = plan.id === "power";
@@ -421,8 +421,8 @@ function Pricing() {
               <article key={plan.id} className={cx("reveal flex flex-col rounded-card p-8", c)}>
                 <h3 className="text-[18px] font-semibold">{plan.name}</h3>
                 <p className="display tabular mt-6 text-[64px]">{plan.priceLabel}</p>
-                <p className="mt-2 text-[15px] font-semibold text-muted">{plan.blurb}</p>
-                <ul className="mt-8 flex-1 space-y-3 text-[15px]">
+                <p className="mt-2 text-[15px] font-semibold text-muted">{plan.id === "free" ? "One time" : "For 30 days"}</p>
+                <ul className="mt-8 flex-1 space-y-3 text-[14.5px] leading-snug">
                   {detail.map((d) => (
                     <li key={d} className="flex gap-3">
                       <span aria-hidden>✓</span>
@@ -443,6 +443,18 @@ function Pricing() {
             );
           })}
         </div>
+        <div className="reveal mt-4 rounded-card border border-line p-8">
+          <h3 className="text-[18px] font-semibold">Free on every plan</h3>
+          <ul className="mt-6 grid gap-x-8 gap-y-3 text-[15px] sm:grid-cols-2 lg:grid-cols-3">
+            {PLAN_INCLUDES.map((d) => (
+              <li key={d} className="flex gap-3">
+                <span aria-hidden>✓</span>
+                {d}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="reveal mx-auto mt-6 max-w-2xl text-center text-[14px] text-muted">{CREDIT_NOTE}</p>
       </div>
     </section>
   );

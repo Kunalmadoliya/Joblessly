@@ -4,11 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { useState } from "react";
-import { METER_LABEL, PLANS, type Meter, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
+import { CREDIT_NOTE, PLAN_INCLUDES, PLANS, planPoints, type Meter, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
 import { api, ApiError } from "@/lib/client/api";
 import { keys, useUsage, type Usage } from "@/lib/client/queries";
 import { shortDate } from "./format";
-import { Badge, Button, Card, cx } from "./ui";
+import { AnimatePresence, motion } from "motion/react";
+import { CreditMeter } from "./motion";
+import { Badge, Button, PageHeader, Panel, cx } from "./ui";
 
 type Order = { orderId: string; amount: number; currency: string; keyId: string; name: string; email: string };
 type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
@@ -73,67 +75,99 @@ export function Billing() {
 
   const current = usage?.plan;
   const forGood = usage?.window === "month"; // an old Lifetime purchase: Power for good
-  const cards: { id: PlanId; variant: "plain" | "soft" | "inverse"; note: string }[] = [
-    { id: "free", variant: "plain", note: "Given once, to try it out" },
-    { id: "student", variant: "soft", note: "Buying again starts a fresh 30-day pass" },
-    { id: "pro", variant: "soft", note: "Buying again starts a fresh 30-day pass" },
-    { id: "power", variant: "inverse", note: "Buying again starts a fresh 30-day pass" },
-  ];
+  const ids: PlanId[] = ["free", "student", "pro", "power"];
 
   return (
     <div>
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
-      <h1 className="display text-[clamp(2.6rem,6vw,4.5rem)]">Credits</h1>
-      <p className="mt-3 max-w-[60ch] text-[16px] text-muted">
-        Phone numbers, sending emails and call reminders are always free. Searching a company and AI drafts or web searches use credits.
-      </p>
-      {usage && (
-        <Card className="mt-6 grid gap-5 p-6 sm:grid-cols-3 md:p-8">
-          {(["site", "email", "ai"] as Meter[]).map((k) => {
-            const m = usage.meters[k];
-            const left = Math.max(0, m.limit - m.used);
-            return (
-              <div key={k}>
-                <p className="display tabular text-[44px] leading-none">{left}<span className="text-[20px] text-muted"> / {m.limit}</span></p>
-                <p className="mt-2 text-[14px] font-semibold">{METER_LABEL[k].many.charAt(0).toUpperCase() + METER_LABEL[k].many.slice(1)} left{k === "email" ? " today" : ""}</p>
-              </div>
-            );
-          })}
-          <p className="text-[13px] text-muted sm:col-span-3">
-            {creditsNote(usage)} Emails are free; the daily cap keeps your Gmail safe.
-          </p>
-        </Card>
-      )}
-      {msg && (
-        <p className={cx("mt-5 inline-flex rounded-full px-4 py-2 text-[15px] font-semibold", msg.ok ? "bg-ink text-sheet" : "border border-ink")} role="status">
-          {msg.text}
-        </p>
-      )}
+      <PageHeader
+        title="Plan"
+        description="Seeing phone numbers, sending emails and call reminders are always free. Company searches and AI actions come with your plan."
+      />
+      <Panel title="What you have left" aside={usage && <Badge variant="soft" className="capitalize">{usage.plan}</Badge>}>
+        {usage ? (
+          <>
+            <div className="grid gap-6 sm:grid-cols-3">
+              {(["site", "ai", "email"] as Meter[]).map((k) => (
+                <CreditMeter key={k} meter={k} {...usage.meters[k]} />
+              ))}
+            </div>
+            <p className="mt-6 border-t border-line pt-4 text-[13px] text-muted">{creditsNote(usage)}</p>
+          </>
+        ) : (
+          <div className="h-32 animate-pulse rounded-[16px] bg-paper motion-reduce:animate-none" />
+        )}
+      </Panel>
 
-      <div className="stagger mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {cards.map(({ id, variant, note }) => {
+      <AnimatePresence>
+        {msg && (
+          <motion.p
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className={cx("mt-5 inline-flex rounded-full px-4 py-2 text-[14px] font-semibold", msg.ok ? "bg-ink text-sheet" : "border border-ink")}
+            role="status"
+          >
+            {msg.text}
+          </motion.p>
+        )}
+      </AnimatePresence>
+
+      <h2 className="mt-10 text-[17px] font-semibold">Plans</h2>
+      <p className="mt-1 text-[14px] text-muted">Each plan is a 30-day pass. It never renews on its own; buying again starts a fresh 30 days.</p>
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {ids.map((id) => {
           const p = PLANS[id];
-          const dark = variant === "inverse";
           const isCurrent = current === id;
           return (
-            <Card key={id} variant={variant} className={cx("relative flex flex-col p-8", highlight === id && !isCurrent && "ring-2 ring-ink ring-offset-4")}>
-              {isCurrent && <Badge variant={dark ? "outline" : "solid"} className={cx("absolute right-6 top-6", dark && "border-sheet text-sheet")}>Current</Badge>}
-              <h2 className="text-[18px] font-semibold">{p.name}</h2>
-              <p className="display tabular mt-6 text-[56px]">{p.priceLabel}{id !== "free" && <span className="text-[20px] text-muted">/30 days</span>}</p>
-              <p className={cx("mt-2 text-[15px] font-semibold", dark ? "text-veil-soft" : "text-muted")}>{p.blurb}</p>
-              <p className={cx("mt-1 flex-1 text-[13px]", dark ? "text-veil" : "text-muted")}>{note}</p>
-              {id !== "free" && !forGood && (
-                <Button tone={dark ? "inverse" : "solid"} size="lg" className="mt-8 w-full" disabled={busy !== null} onClick={() => buy(id)}>
-                  {busy === id ? "Opening checkout…" : isCurrent ? "Recharge again" : `Get ${p.name} for ${p.priceLabel}`}
+            <section
+              key={id}
+              aria-label={p.name}
+              className={cx(
+                "relative flex flex-col rounded-card border p-6 md:p-7",
+                isCurrent ? "border-brand bg-sheet" : "border-line bg-sheet",
+                highlight === id && !isCurrent && "ring-2 ring-ink ring-offset-4 ring-offset-canvas",
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[17px] font-semibold">{p.name}</h3>
+                {isCurrent && <Badge variant="solid">Your plan</Badge>}
+              </div>
+              <p className="tabular mt-5">
+                <span className="display text-[44px]">{p.priceLabel}</span>
+                {id !== "free" && <span className="text-[14px] text-muted"> for 30 days</span>}
+              </p>
+              <ul className="mt-5 flex-1 space-y-2.5 border-t border-line pt-4 text-[14px] leading-snug">
+                {planPoints(p).map((t) => (
+                  <li key={t} className="flex gap-2.5">
+                    <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-brand" />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+              {id === "free" ? (
+                <p className="mt-6 text-[13px] text-muted">Given once at sign-up.</p>
+              ) : forGood ? null : (
+                <Button tone={isCurrent ? "outline" : "solid"} className="mt-6 h-11 w-full" disabled={busy !== null} onClick={() => buy(id)}>
+                  {busy === id ? "Opening checkout…" : isCurrent ? "Buy 30 more days" : `Get ${p.name}`}
                 </Button>
               )}
-            </Card>
+            </section>
           );
         })}
       </div>
+      <Panel tone="soft" className="mt-4" title="Free on every plan">
+        <ul className="grid gap-x-8 gap-y-2.5 text-[14px] sm:grid-cols-2">
+          {PLAN_INCLUDES.map((t) => (
+            <li key={t} className="flex gap-2.5">
+              <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-ink/60" />
+              {t}
+            </li>
+          ))}
+        </ul>
+      </Panel>
       <p className="mt-8 max-w-[70ch] text-[13px] text-muted">
-        Payments are handled by Razorpay (UPI, cards, netbanking). Joblessly never sees your card details. Your plan changes only after
-        Razorpay&rsquo;s signature is checked on our server.
+        {CREDIT_NOTE}
       </p>
     </div>
   );

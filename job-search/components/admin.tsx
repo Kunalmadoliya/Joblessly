@@ -27,7 +27,7 @@ export function AdminPanel() {
 
   return (
     <div className="space-y-3">
-      <h1 className="display text-[clamp(2.6rem,6vw,4.5rem)]">Overview.</h1>
+      <h1 className="display text-[clamp(2rem,4vw,2.75rem)]">Overview</h1>
       {overview.error && <p className="font-semibold">{overview.error.message}</p>}
 
       <div className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -87,12 +87,12 @@ function UsageCharts() {
   const d = stats.data ?? [];
   return (
     <Card className="p-6">
-      <h2 className="display text-[32px]">Usage</h2>
+      <h2 className="text-[17px] font-semibold">Usage</h2>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 sm:grid-cols-2 xl:grid-cols-4">
         <DailyBars title="Signups" data={pick(d, "signups")} />
         <DailyBars title="Company searches" data={pick(d, "searches")} />
         <DailyBars title="Emails sent" data={pick(d, "emails")} />
-        <DailyBars title="AI uses" data={pick(d, "ai")} />
+        <DailyBars title="AI actions" data={pick(d, "ai")} />
       </div>
     </Card>
   );
@@ -107,7 +107,7 @@ function Users() {
   return (
     <Card className="p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="display text-[32px]">Users</h2>
+        <h2 className="text-[17px] font-semibold">Users</h2>
         <label className="sr-only" htmlFor="user-q">Search users</label>
         <input id="user-q" className={cx(inputCls, "max-w-xs rounded-full")} placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
@@ -170,7 +170,7 @@ function UserPanel({ id, onClose }: { id: string; onClose: () => void }) {
       <div className="p-6 md:p-8">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="display truncate text-[32px]">{d?.user.name ?? "Loading…"}</h2>
+            <h2 className="truncate text-[20px] font-semibold">{d?.user.name ?? "Loading…"}</h2>
             <p className="truncate text-[14px] text-muted">{d?.user.email}</p>
             {d && <p className="mt-1 text-[13px] text-muted">Joined {shortDate(d.user.createdAt)}. Last active {d.totals.lastActive ? timeAgo(d.totals.lastActive) : "never"}.</p>}
           </div>
@@ -197,7 +197,7 @@ function UserBody({ d, busy, act }: { d: Jsonify<UserDetail>; busy: boolean; act
         </p>
       )}
       <dl className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-        {[["Companies", d.totals.companies], ["Searches", d.totals.searches], ["Emails sent", d.totals.sent], ["AI uses", d.totals.ai], ["Memories", d.totals.memories]].map(([l, v]) => (
+        {[["Companies", d.totals.companies], ["Searches", d.totals.searches], ["Emails sent", d.totals.sent], ["AI actions", d.totals.ai], ["Memories", d.totals.memories]].map(([l, v]) => (
           <div key={l as string} className="rounded-[14px] bg-paper p-3">
             <dt className="text-[12px] text-muted">{l}</dt>
             <dd className="display tabular text-[26px]">{v}</dd>
@@ -208,7 +208,7 @@ function UserBody({ d, busy, act }: { d: Jsonify<UserDetail>; busy: boolean; act
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-3">
         <DailyBars title="Searches" data={pick(d.series, "searches")} />
         <DailyBars title="Emails" data={pick(d.series, "emails")} />
-        <DailyBars title="AI uses" data={pick(d.series, "ai")} />
+        <DailyBars title="AI actions" data={pick(d.series, "ai")} />
       </div>
 
       <section className="border-t border-line pt-6">
@@ -220,7 +220,7 @@ function UserBody({ d, busy, act }: { d: Jsonify<UserDetail>; busy: boolean; act
         <div className="mt-2 grid grid-cols-3 gap-3">
           {(["site", "email", "ai"] as const).map((k) => (
             <div key={k}>
-              <Label htmlFor={`x-${k}`}>{k === "site" ? "Searches" : k === "email" ? "Emails" : "AI uses"}</Label>
+              <Label htmlFor={`x-${k}`}>{k === "site" ? "Searches" : k === "email" ? "Emails" : "AI actions"}</Label>
               <input id={`x-${k}`} type="number" min={0} className={inputCls} value={extras[k]} onChange={(e) => setExtras({ ...extras, [k]: Math.max(0, Number(e.target.value) || 0) })} />
             </div>
           ))}
@@ -264,7 +264,7 @@ function Payments() {
   const payments = useQuery({ queryKey: ["admin", "payments"], queryFn: () => api<AdminPayment[]>("/api/admin/payments") });
   return (
     <Card className="p-6">
-      <h2 className="display text-[32px]">Payments</h2>
+      <h2 className="text-[17px] font-semibold">Payments</h2>
       <div className="mt-5 overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-[14px]">
           <thead className="text-[13px] text-muted">

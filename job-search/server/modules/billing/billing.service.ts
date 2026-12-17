@@ -21,7 +21,7 @@ export type Usage = {
   plan: PlanId;
   /** once: Free, never refills. pass: ends at resetsAt. month: refills at resetsAt. */
   window: CreditWindow;
-  /** When company searches and AI uses refill (or the pass ends). */
+  /** When company searches and AI actions refill (or the pass ends). */
   resetsAt: string | null;
   importRows: number;
   used: number;
