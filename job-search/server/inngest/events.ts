@@ -37,3 +37,8 @@ export const callbackScheduled = eventType("callback/scheduled", {
 
 export const resumeUploadedData = z.object({ resumeId: z.string(), userId: z.string() });
 export const resumeUploaded = eventType("resume/uploaded", { schema: resumeUploadedData });
+
+// A background run the user is waiting on (see server/modules/runs).
+export const runEventData = z.object({ runId: z.string(), userId: z.string() });
+export const draftRequested = eventType("outreach/draft.requested", { schema: runEventData });
+export const webSearchRequested = eventType("company/web-search.requested", { schema: runEventData });

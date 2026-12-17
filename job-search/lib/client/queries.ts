@@ -7,6 +7,7 @@ import type { MemoryRow } from "@/lib/memory";
 import type { CompanyDetail, InboxRow, JobRow, PipelineRow } from "@/lib/data";
 import type { TimedEvent } from "@/lib/queue/events";
 import { api } from "./api";
+import { runAndWait } from "./runs";
 
 export const keys = {
   jobs: ["jobs"] as const,
@@ -76,7 +77,7 @@ export function useMoveEntry() {
 export function useWebSearch(companyId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api<{ found: number }>(`/api/companies/${companyId}/web-search`, { method: "POST" }),
+    mutationFn: () => runAndWait<{ found: number }>(() => api<{ runId: string }>(`/api/v1/companies/${companyId}/web-search`, { method: "POST" })),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: keys.company(companyId) });
       qc.invalidateQueries({ queryKey: keys.usage });

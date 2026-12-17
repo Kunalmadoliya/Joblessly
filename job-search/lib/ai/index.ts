@@ -178,3 +178,12 @@ export async function profileFromResume(resumeText: string) {
     1500,
   );
 }
+
+/**
+ * True for OpenAI errors a retry can't fix: a bad key, a refused or malformed request.
+ * Rate limits (429), timeouts (408), conflicts (409) and server errors stay retryable.
+ */
+export function isPermanentAiError(err: unknown): boolean {
+  if (!(err instanceof OpenAI.APIError) || err.status === undefined) return false;
+  return err.status >= 400 && err.status < 500 && ![408, 409, 429].includes(err.status);
+}

@@ -357,6 +357,29 @@ export const resumes = pgTable(
   (t) => [index("resumes_user_idx").on(t.userId, t.createdAt)],
 );
 
+export const runKind = pgEnum("run_kind", ["email_draft", "web_search"]);
+export const runStatus = pgEnum("run_status", ["queued", "running", "done", "failed"]);
+
+// A slow action the user started and is waiting on (an AI draft, a web search).
+// Inngest does the work; the browser polls GET /api/v1/runs/:id for the result.
+export const backgroundRuns = pgTable(
+  "background_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: runKind("kind").notNull(),
+    status: runStatus("status").default("queued").notNull(),
+    input: jsonb("input").$type<Record<string, unknown>>().notNull(),
+    result: jsonb("result").$type<Record<string, unknown>>(),
+    error: text("error"),
+    creditKey: text("credit_key"),
+    ...timestamps,
+  },
+  (t) => [index("background_runs_user_idx").on(t.userId, t.createdAt)],
+);
+
 export const plan = pgEnum("plan", ["free", "pro", "lifetime"]);
 
 export const entitlements = pgTable("entitlements", {

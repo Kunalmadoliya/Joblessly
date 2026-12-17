@@ -1,0 +1,95 @@
+import "server-only";
+import { z } from "zod";
+import { aiEnabled, draftColdEmail } from "@/lib/ai";
+import { HttpError } from "@/lib/api";
+import { spend } from "@/lib/billing/spend";
+import { gmailAccess } from "@/lib/mail/gmail";
+import { recall, remember } from "@/lib/memory";
+import { rateLimit } from "@/lib/ratelimit";
+import type { draftInput, sendInput } from "@/lib/validators";
+import { inngest } from "@/server/inngest/client";
+import { draftRequested, emailSendApproved } from "@/server/inngest/events";
+import { findCompany } from "@/server/modules/companies/companies.repository";
+import { findProfile } from "@/server/modules/profile/profile.repository";
+import { createRun, findRun, markRunDone, markRunRunning } from "@/server/modules/runs/runs.repository";
+import { findEmail, findUserName, markEmailSending, upsertDraft } from "./emails.repository";
+
+type DraftInput = z.infer<typeof draftInput>;
+type SendInput = z.infer<typeof sendInput>;
+
+// What the draft run stores as input, checked again when the background step reads it.
+const draftRunInput = z.object({ companyId: z.string(), toAddress: z.string(), instructions: z.string().optional() });
+
+// ---- Draft: API side ----
+
+/** Take 1 AI credit and start writing a draft in the background. */
+export async function requestDraft(userId: string, input: DraftInput) {
+  if (!aiEnabled()) throw new HttpError(503, "AI drafting is off: add OPENAI_API_KEY to the server's environment.", "ai_disabled");
+  await rateLimit(`draft:${userId}`, 60, 86_400, "AI drafts a day");
+  if (!(await findCompany(input.companyId))) throw new HttpError(404, "That company isn't in your list.");
+
+  const credit = await spend(userId, "ai");
+  const run = await createRun(userId, "email_draft", input, credit);
+  await inngest.send(draftRequested.create({ runId: run.id, userId }, { id: `draft-${run.id}` }));
+  return { runId: run.id, status: run.status };
+}
+
+// ---- Draft: background steps ----
+
+export type ComposedDraft = { subject: string; body: string; needsProfile: boolean; remembered: number };
+
+/** Step 1: ask the AI for the draft. Uses only the profile, the company and remembered facts. */
+export async function composeDraft(userId: string, runId: string): Promise<ComposedDraft | null> {
+  const run = await findRun(userId, runId);
+  if (!run || run.status === "done" || run.status === "failed") return null;
+  await markRunRunning(userId, runId);
+  const input = draftRunInput.parse(run.input);
+
+  const company = await findCompany(input.companyId);
+  if (!company) throw new Error("Company no longer exists.");
+  const [profile, senderName] = await Promise.all([findProfile(userId), findUserName(userId)]);
+  const memories = await recall(userId, [company.name, company.summary ?? "", company.hiringRoles.join(", "), input.instructions ?? ""].join("\n")).catch(() => []);
+
+  const draft = await draftColdEmail({
+    senderName,
+    headline: profile?.headline ?? "",
+    resumeText: profile?.resumeText ?? "",
+    targetRoles: profile?.targetRoles ?? "",
+    signature: profile?.signature ?? "",
+    company: { name: company.name, summary: company.summary, hiringRoles: company.hiringRoles },
+    toAddress: input.toAddress,
+    instructions: input.instructions,
+    memories,
+  });
+  return { subject: draft.subject, body: draft.body, needsProfile: !profile?.resumeText, remembered: memories.length };
+}
+
+/** Step 2: save the draft and finish the run. Safe to repeat: the draft row is upserted. */
+export async function saveDraft(userId: string, runId: string, draft: ComposedDraft) {
+  const run = await findRun(userId, runId);
+  if (!run || run.status === "done") return;
+  const input = draftRunInput.parse(run.input);
+  const email = await upsertDraft(userId, input.companyId, input.toAddress, { subject: draft.subject, body: draft.body });
+  if (input.instructions && input.instructions.trim().length >= 8) {
+    await remember(userId, [{ content: input.instructions.trim(), source: "note" }]).catch(() => undefined);
+  }
+  // Same shape the draft endpoint returned before it moved to the background.
+  await markRunDone(userId, runId, { id: email.id, ...draft });
+}
+
+// ---- Send: API side ----
+
+/** Approve a draft: take 1 email send, mark it sending, and send from Gmail in the background. */
+export async function requestSend(userId: string, emailId: string, input: SendInput) {
+  const email = await findEmail(userId, emailId);
+  if (!email) throw new HttpError(404, "That draft doesn't exist.");
+  if (email.status === "sent" || email.status === "sending") throw new HttpError(409, "This email was already sent.");
+
+  const access = await gmailAccess(userId);
+  if (!access.canSend) throw new HttpError(412, "Connect Gmail before sending.", "gmail_not_connected");
+
+  const periodKey = await spend(userId, "email");
+  await markEmailSending(userId, emailId, { toAddress: input.toAddress, subject: input.subject, body: input.body });
+  await inngest.send(emailSendApproved.create({ emailId, userId, periodKey }, { id: `send-${emailId}-${Date.now()}` }));
+  return { queued: true };
+}

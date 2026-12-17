@@ -18,6 +18,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import type { CompanyDetail } from "@/lib/data";
 import { api, ApiError, type Jsonify } from "@/lib/client/api";
+import { runAndWait } from "@/lib/client/runs";
 import { keys, useCallbackAction, useCallbacks, useCompany, useGmail, useMoveEntry, useWebSearch } from "@/lib/client/queries";
 import { sendInput } from "@/lib/validators";
 import { CALLBACK_CHOICES, clock, formatPhone, timeAgo, timeUntil } from "./format";
@@ -305,10 +306,12 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
 
   const draft = useMutation({
     mutationFn: (extra: string) =>
-      api<{ id: string; subject: string; body: string; needsProfile: boolean }>("/api/emails/draft", {
-        method: "POST",
-        json: { companyId, toAddress: form.getFieldValue("toAddress"), instructions: extra || undefined },
-      }),
+      runAndWait<{ id: string; subject: string; body: string; needsProfile: boolean }>(() =>
+        api<{ runId: string }>("/api/v1/outreach/drafts", {
+          method: "POST",
+          json: { companyId, toAddress: form.getFieldValue("toAddress"), instructions: extra || undefined },
+        }),
+      ),
     onSuccess: (d) => {
       setDraftId(d.id);
       form.setFieldValue("subject", d.subject);
