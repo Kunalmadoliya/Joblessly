@@ -1,4 +1,5 @@
 import { count, desc, eq, gte, ilike, or, sql, sum } from "drizzle-orm";
+import type { PlanId } from "@/lib/billing/plans";
 import { db } from "@/lib/db";
 import { adminActions, callbacks, crawlJobs, emails, entitlements, payments, session, user } from "@/lib/db/schema";
 
@@ -27,8 +28,10 @@ export async function overview() {
   return {
     users: users.n,
     usersToday: usersToday.n,
+    student: paid.student ?? 0,
     pro: paid.pro ?? 0,
-    lifetime: paid.lifetime ?? 0,
+    // Old Lifetime buyers have Power for good.
+    power: (paid.power ?? 0) + (paid.lifetime ?? 0),
     revenueRupees: Math.round(Number(revenue.paise ?? 0) / 100),
     sentToday: sentToday.n,
     sentAll: sentAll.n,
@@ -82,8 +85,8 @@ export async function recentPayments() {
     .limit(30);
 }
 
-export async function setPlanRow(userId: string, plan: "free" | "pro" | "lifetime", days: number) {
-  const periodEnd = plan === "pro" ? new Date(Date.now() + days * 86_400_000) : null;
+export async function setPlanRow(userId: string, plan: PlanId, days: number) {
+  const periodEnd = plan !== "free" ? new Date(Date.now() + days * 86_400_000) : null;
   await db
     .insert(entitlements)
     .values({ userId, plan, periodEnd })

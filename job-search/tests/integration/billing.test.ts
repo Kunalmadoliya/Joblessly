@@ -36,6 +36,18 @@ describe.skipIf(!hasTestDb)("billing credits", async () => {
     expect(await statuses(userId)).toEqual(Array(FREE_AI).fill("reserved"));
   });
 
+  it("gives Free credits once, and counts email per day on its own", async () => {
+    const userId = await newUser();
+    await billing.reserve(userId, "email");
+    await billing.reserve(userId, "ai");
+    const u = await billing.usage(userId);
+    expect(u).toMatchObject({ plan: "free", window: "once", resetsAt: null });
+    expect(u.meters.ai).toMatchObject({ used: 1, resetsAt: null });
+    expect(u.meters.email.used).toBe(1);
+    expect(u.meters.email.limit).toBe(PLANS.free.limits.email);
+    expect(new Date(u.meters.email.resetsAt!).getTime()).toBeGreaterThan(Date.now());
+  });
+
   it("refunds a credit only once, even when the refund runs twice", async () => {
     const userId = await newUser();
     const key = await billing.reserve(userId, "ai");

@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PaidPlanId } from "@/lib/billing/plans";
 import { hasTestDb } from "./setup";
 
 // Real signatures (with test secrets) and real Postgres; Razorpay's API and Inngest are faked.
@@ -54,11 +55,14 @@ describe.skipIf(!hasTestDb)("payments", async () => {
     return id;
   }
   /** An order in our database, and a matching authorized payment at "Razorpay". */
-  async function newOrder(userId: string, plan: "pro" | "lifetime", paymentOverrides: Partial<{ amountPaise: number; status: string }> = {}) {
+  // "lifetime" is an order placed before it stopped being sold (₹1,500), paid late.
+  async function newOrder(userId: string, plan: PaidPlanId | "lifetime", paymentOverrides: Partial<{ amountPaise: number; status: string }> = {}) {
     const orderId = `order_${randomUUID()}`;
     const paymentId = `pay_${randomUUID()}`;
-    await insertPayment(userId, plan, PLANS[plan].pricePaise, orderId);
-    fake.payments.set(paymentId, { orderId, amountPaise: PLANS[plan].pricePaise, currency: "INR", status: "authorized", ...paymentOverrides });
+    const amountPaise = plan === "lifetime" ? 150_000 : PLANS[plan].pricePaise;
+    if (plan === "lifetime") await db.insert(payments).values({ userId, plan, amountPaise, razorpayOrderId: orderId });
+    else await insertPayment(userId, plan, amountPaise, orderId);
+    fake.payments.set(paymentId, { orderId, amountPaise, currency: "INR", status: "authorized", ...paymentOverrides });
     return { orderId, paymentId, signature: sign("test-key-secret", `${orderId}|${paymentId}`) };
   }
   const ent = async (userId: string) => (await db.select().from(entitlements).where(eq(entitlements.userId, userId)))[0];
@@ -91,14 +95,14 @@ describe.skipIf(!hasTestDb)("payments", async () => {
     expect((await ent(userId)).plan).toBe("pro");
   });
 
-  it("never lets a Pro purchase overwrite Lifetime, even when both are applied at once", async () => {
+  it("never lets a pass overwrite an old Lifetime order paid late, even when both are applied at once", async () => {
     for (let i = 0; i < 8; i++) {
       const userId = await newUser();
       await db.insert(entitlements).values({ userId }); // an existing (free) plan row
       const life = await newOrder(userId, "lifetime");
       const pro = await newOrder(userId, "pro");
       await Promise.all([svc.fulfillPayment(life.orderId, life.paymentId), svc.fulfillPayment(pro.orderId, pro.paymentId)]);
-      expect(await ent(userId)).toMatchObject({ plan: "lifetime", periodEnd: null });
+      expect(await ent(userId)).toMatchObject({ plan: "power", periodEnd: null });
     }
   });
 
@@ -113,7 +117,7 @@ describe.skipIf(!hasTestDb)("payments", async () => {
 
   it("refuses a payment whose amount doesn't match the order", async () => {
     const userId = await newUser();
-    const o = await newOrder(userId, "lifetime", { amountPaise: 100 });
+    const o = await newOrder(userId, "power", { amountPaise: 100 });
     await expect(
       svc.confirmCheckout(userId, { razorpay_order_id: o.orderId, razorpay_payment_id: o.paymentId, razorpay_signature: o.signature }),
     ).rejects.toMatchObject({ status: 400, code: "payment_mismatch" });

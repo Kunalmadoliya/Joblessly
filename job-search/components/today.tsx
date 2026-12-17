@@ -10,6 +10,7 @@ import { runAndWait } from "@/lib/client/runs";
 import { keys, useCallbackAction, useCallbacks, useFeed, useGmail, useInbox, useJobs, usePipeline, useSearch, useUsage } from "@/lib/client/queries";
 import { searchInput } from "@/lib/validators";
 import { clock, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
+import { creditsNote } from "./billing";
 import { GoogleLinks } from "./google-links";
 import { Badge, Button, Card, FieldError, STATUS_UI, cx } from "./ui";
 
@@ -264,7 +265,7 @@ function CallsCard() {
 
 const CREDIT_ROWS = [
   ["site", "Company searches"],
-  ["email", "Emails"],
+  ["email", "Emails today"],
   ["ai", "AI drafts and web searches"],
 ] as const;
 
@@ -279,7 +280,8 @@ function GlanceCard() {
     .sort((a, b) => a.nextFollowUpAt!.localeCompare(b.nextFollowUpAt!))
     .slice(0, 3);
   const n = replies.data?.length ?? 0;
-  const empty = u ? Object.values(u.meters).some((m) => m.used >= m.limit) : false;
+  // Recharging adds searches and AI uses; the email cap is daily, so it doesn't count here.
+  const empty = u ? [u.meters.site, u.meters.ai].some((m) => m.used >= m.limit) : false;
 
   return (
     <Card variant="soft" className="flex flex-col gap-5 p-6 md:p-8">
@@ -304,8 +306,8 @@ function GlanceCard() {
         </ul>
         {u && (
           <p className="mt-4 text-[13px] text-muted">
-            {u.plan === "lifetime" ? "Refills every day." : u.plan === "pro" ? `Pass ends ${shortDate(u.resetsAt)}.` : `Refills ${shortDate(u.resetsAt)}.`}{" "}
-            {u.plan !== "lifetime" && (
+            {creditsNote(u)}{" "}
+            {u.window !== "month" && (
               <Link href="/app/billing" className={cx("font-semibold underline underline-offset-4", empty ? "text-brand" : "text-ink")}>
                 Recharge
               </Link>

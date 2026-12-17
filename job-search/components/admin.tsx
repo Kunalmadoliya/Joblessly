@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AdminPayment, AdminUser, DayPoint, Overview, UserDetail } from "@/server/modules/admin/admin.service";
+import { PAID_PLANS, PLANS } from "@/lib/billing/plans";
 import { api, type Jsonify } from "@/lib/client/api";
 import { shortDate, timeAgo } from "./format";
 import { DailyBars } from "./charts";
@@ -18,7 +19,7 @@ export function AdminPanel() {
   const stats = o
     ? [
         { v: o.users.toLocaleString("en-IN"), l: "Users", s: `+${o.usersToday} today` },
-        { v: inr(o.revenueRupees), l: "Revenue", s: `${o.pro} Pro, ${o.lifetime} Lifetime` },
+        { v: inr(o.revenueRupees), l: "Revenue", s: `${o.student} Student, ${o.pro} Pro, ${o.power} Power` },
         { v: o.sentToday.toLocaleString("en-IN"), l: "Emails sent today", s: `${o.sentAll.toLocaleString("en-IN")} all time` },
         { v: o.searchesToday.toLocaleString("en-IN"), l: "Searches today", s: `${o.failedToday} not found` },
       ]
@@ -130,7 +131,7 @@ function Users() {
                   <span className="text-[13px] text-muted">{u.email}</span>
                 </td>
                 <td className="pr-4">{u.banned ? <Badge variant="strike">Blocked</Badge> : <span className="text-muted">Active</span>}</td>
-                <td className="pr-4 capitalize">{u.plan ?? "free"}{u.plan === "pro" && u.periodEnd && <span className="block text-[12px] normal-case text-muted">until {shortDate(u.periodEnd)}</span>}</td>
+                <td className="pr-4 capitalize">{u.plan ?? "free"}{u.plan !== "free" && u.plan !== "lifetime" && u.periodEnd && <span className="block text-[12px] normal-case text-muted">until {shortDate(u.periodEnd)}</span>}</td>
                 <td className="tabular pr-4">{u.searches30}</td>
                 <td className="tabular pr-4">{u.ai30}</td>
                 <td className="tabular pr-4">{u.sent}</td>
@@ -213,7 +214,7 @@ function UserBody({ d, busy, act }: { d: Jsonify<UserDetail>; busy: boolean; act
       <section className="border-t border-line pt-6">
         <h3 className="text-[17px] font-semibold">Credits left now</h3>
         <p className="tabular mt-1 text-[14px] text-muted">
-          {m.site.limit - m.site.used} of {m.site.limit} searches, {m.email.limit - m.email.used} of {m.email.limit} emails, {m.ai.limit - m.ai.used} of {m.ai.limit} AI. Resets {shortDate(d.credits.resetsAt)}.
+          {m.site.limit - m.site.used} of {m.site.limit} searches, {m.email.limit - m.email.used} of {m.email.limit} emails, {m.ai.limit - m.ai.used} of {m.ai.limit} AI. {d.credits.resetsAt ? `${d.credits.window === "pass" ? "Pass ends" : "Refills"} ${shortDate(d.credits.resetsAt)}.` : "Free credits don’t refill."} Emails are a daily cap.
         </p>
         <p className="mt-4 text-[14px] font-semibold">Extra credits on top of the plan</p>
         <div className="mt-2 grid grid-cols-3 gap-3">
@@ -229,14 +230,15 @@ function UserBody({ d, busy, act }: { d: Jsonify<UserDetail>; busy: boolean; act
 
       <section className="border-t border-line pt-6">
         <h3 className="text-[17px] font-semibold">Plan</h3>
-        <p className="mt-1 text-[14px] text-muted">Now: <span className="font-semibold capitalize text-ink">{d.plan}</span>{d.plan === "pro" && d.periodEnd ? ` until ${shortDate(d.periodEnd)}` : ""}</p>
+        <p className="mt-1 text-[14px] text-muted">Now: <span className="font-semibold capitalize text-ink">{d.plan}</span>{d.periodEnd ? ` until ${shortDate(d.periodEnd)}` : d.plan === "power" ? " for good (old Lifetime)" : ""}</p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <div>
-            <Label htmlFor="pdays">Pro length, days</Label>
+            <Label htmlFor="pdays">Pass length, days</Label>
             <input id="pdays" type="number" min={1} max={3650} className={cx(inputCls, "!w-28")} value={days} onChange={(e) => setDays(Math.max(1, Number(e.target.value) || 1))} />
           </div>
-          <Button tone="outline" disabled={busy} onClick={() => act({ action: "plan", plan: "pro", days })}>Give Pro</Button>
-          <Button tone="outline" disabled={busy} onClick={() => act({ action: "plan", plan: "lifetime" })}>Give Lifetime</Button>
+          {PAID_PLANS.map((p) => (
+            <Button key={p} tone="outline" disabled={busy} onClick={() => act({ action: "plan", plan: p, days })}>Give {PLANS[p].name}</Button>
+          ))}
           <Button tone="ghost" disabled={busy} onClick={() => act({ action: "plan", plan: "free" })}>Set to Free</Button>
         </div>
       </section>

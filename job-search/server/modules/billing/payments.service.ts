@@ -1,12 +1,13 @@
 import "server-only";
 import { NonRetriableError } from "inngest";
 import { HttpError } from "@/lib/api";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS, type PaidPlanId } from "@/lib/billing/plans";
 import { rateLimit } from "@/server/cache/rate-limit";
 import { inngest } from "@/server/inngest/client";
 import { paymentEventData, paymentEventReceived, type PaymentEvent } from "@/server/inngest/events";
 import * as razorpay from "@/server/integrations/razorpay";
 import { currentPlan } from "./billing.service";
+import { isPermanent } from "./periods";
 import { applyPaidOrder, findOrder, findOrderForUser, insertPayment, markOrderFailed } from "./payments.repository";
 
 /** The payment doesn't match its order (amount, currency or order id). Retrying won't help. */
@@ -14,10 +15,10 @@ export class PaymentMismatch extends Error {}
 
 // ---- Checkout (API, the user is waiting) -----------------------------------
 
-export async function startCheckout(user: { id: string; name: string; email: string }, plan: "pro" | "lifetime") {
+export async function startCheckout(user: { id: string; name: string; email: string }, plan: PaidPlanId) {
   if (!razorpay.razorpayEnabled()) throw new HttpError(503, "Payments aren't set up on this server yet.", "payments_disabled");
   await rateLimit(`order:${user.id}`, 10, 3600, "checkout attempts an hour");
-  if ((await currentPlan(user.id)).plan === "lifetime") throw new HttpError(409, "You already have Lifetime. There's nothing more to buy.");
+  if (isPermanent(await currentPlan(user.id))) throw new HttpError(409, "You already have Power for good from your Lifetime purchase. There's nothing more to buy.");
 
   const amount = PLANS[plan].pricePaise;
   const { orderId } = await razorpay.createOrder(amount, { userId: user.id, plan });

@@ -1,5 +1,6 @@
 import "server-only";
 import { HttpError } from "@/lib/api";
+import { planFromDb, type PlanId } from "@/lib/billing/plans";
 import { env } from "@/lib/env";
 import { getSessionUser, type SessionUser } from "@/lib/session";
 import { usage } from "@/server/modules/billing/billing.service";
@@ -44,8 +45,8 @@ export async function userDetail(id: string) {
   const [ent, credits, series, totals, actions] = await Promise.all([findEntitlement(id), usage(id), dailySeries(id), userTotals(id), listAdminActions(id)]);
   return {
     user: u,
-    plan: ent?.plan ?? "free",
-    periodEnd: ent?.periodEnd ?? null,
+    plan: ent ? planFromDb(ent.plan) : "free",
+    periodEnd: ent && ent.plan !== "lifetime" ? ent.periodEnd : null,
     extras: { site: ent?.extraSite ?? 0, email: ent?.extraEmail ?? 0, ai: ent?.extraAi ?? 0 },
     credits,
     series,
@@ -59,7 +60,7 @@ export type UserDetail = Awaited<ReturnType<typeof userDetail>>;
 // ---- Changes (each one is recorded) ---------------------------------------------
 
 export type AdminChange =
-  | { action: "plan"; plan: "free" | "pro" | "lifetime"; days: number }
+  | { action: "plan"; plan: PlanId; days: number }
   | { action: "credits"; site: number; email: number; ai: number }
   | { action: "block"; reason?: string }
   | { action: "unblock" };
@@ -73,7 +74,7 @@ export async function changeUser(admin: SessionUser, targetId: string, change: A
     case "plan": {
       const before = await findEntitlement(targetId);
       await setPlanRow(targetId, change.plan, change.days);
-      detail = { from: before?.plan ?? "free", to: change.plan, ...(change.plan === "pro" ? { days: change.days } : {}) };
+      detail = { from: before ? planFromDb(before.plan) : "free", to: change.plan, ...(change.plan !== "free" ? { days: change.days } : {}) };
       break;
     }
     case "credits": {

@@ -1,11 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import type { PaidPlanId } from "@/lib/billing/plans";
 import { entitlements, payments } from "@/lib/db/schema";
 import { planAfterPurchase } from "./purchase";
 
 export type PaymentRow = typeof payments.$inferSelect;
 
-export async function insertPayment(userId: string, plan: "pro" | "lifetime", amountPaise: number, orderId: string) {
+export async function insertPayment(userId: string, plan: PaidPlanId, amountPaise: number, orderId: string) {
   await db.insert(payments).values({ userId, plan, amountPaise, razorpayOrderId: orderId });
 }
 
@@ -34,7 +35,7 @@ export async function applyPaidOrder(orderId: string, paymentId: string, now: Da
 
     await tx.insert(entitlements).values({ userId: order.userId }).onConflictDoNothing();
     const [current] = await tx.select().from(entitlements).where(eq(entitlements.userId, order.userId)).for("update");
-    const next = planAfterPurchase(current, order.plan as "pro" | "lifetime", now);
+    const next = planAfterPurchase(current, order.plan as PaidPlanId | "lifetime", now);
     await tx.update(entitlements).set(next).where(eq(entitlements.userId, order.userId));
     return { plan: order.plan, already: false };
   });

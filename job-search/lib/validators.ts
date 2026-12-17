@@ -33,7 +33,7 @@ export const callbackAction = z.discriminatedUnion("action", [
 ]);
 
 export const adminPlanInput = z.object({
-  plan: z.enum(["free", "pro", "lifetime"]),
+  plan: z.enum(["free", "student", "pro", "power"]),
   days: z.number().int().min(1).max(365).default(30),
 });
 
@@ -61,7 +61,7 @@ export const mailCategory = z.enum(["company_reply", "job_alert", "noise", "unkn
 export const mailOutcome = z.enum(["selected", "interview", "assessment", "rejected", "auto_ack", "info_request", "other"]);
 export const inboxCorrection = z.object({ category: mailCategory, outcome: mailOutcome.nullable() });
 
-export const orderInput = z.object({ plan: z.enum(["pro", "lifetime"]) });
+export const orderInput = z.object({ plan: z.enum(["student", "pro", "power"]) });
 export const verifyInput = z.object({
   razorpay_order_id: z.string().min(1),
   razorpay_payment_id: z.string().min(1),

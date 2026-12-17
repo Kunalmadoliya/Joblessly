@@ -36,7 +36,7 @@ const FAQ = [
   },
   {
     q: "How do credits work?",
-    a: "Free gives you 10 company searches, 3 emails and 5 AI drafts or web searches, refilled every 3 days. Phone numbers are always free to see. Need more sooner? Recharge with Pro (₹200 for 30 days) or Lifetime.",
+    a: "Free gives you 10 company searches and 5 AI drafts or web searches, one time. Sending emails and seeing phone numbers are always free. For more, get a 30-day pass: Student ₹199, Pro ₹499 or Power ₹999. Passes never auto-renew.",
   },
   {
     q: "Was this really built by AI?",
@@ -159,7 +159,7 @@ function Hero() {
             Find contacts
           </button>
         </form>
-        <p className="text-[13px] text-muted">Free credits every 3 days. No card.</p>
+        <p className="text-[13px] text-muted">Free credits to start. No card.</p>
       </div>
     </section>
   );
@@ -404,26 +404,24 @@ function Privacy() {
 
 function Pricing() {
   const items = [
-    { plan: PLANS.free, detail: ["Phone numbers free to see", "Upload 10 companies at a time", "Call-back reminders", "Inbox sorting"], cta: "Start free", c: "bg-sheet border border-line" },
-    { plan: PLANS.pro, detail: ["Everything in Free", "Upload 300 companies at a time", "Recharge again any time", "Pay by UPI or card"], cta: "Recharge ₹200", c: "on-color bg-sun" },
-    { plan: PLANS.lifetime, detail: ["Everything, for good", "Pay once, never renew", "Daily limits keep your Gmail safe"], cta: "Get Lifetime", c: "on-brand bg-brand" },
+    { plan: PLANS.free, detail: ["Phone numbers free to see", "Send emails free", "Call-back reminders", "Inbox sorting"], cta: "Start free", c: "bg-sheet border border-line" },
+    { plan: PLANS.student, detail: ["Everything in Free", "Upload 30 companies at a time", "No auto-renew", "Pay by UPI or card"], cta: "Get Student", c: "bg-sheet border border-line" },
+    { plan: PLANS.pro, detail: ["Everything in Free", "Upload 80 companies at a time", "No auto-renew", "Pay by UPI or card"], cta: "Get Pro", c: "on-color bg-sun" },
+    { plan: PLANS.power, detail: ["Everything in Free", "Upload 150 companies at a time", "No auto-renew", "Pay by UPI or card"], cta: "Get Power", c: "on-brand bg-brand" },
   ];
   return (
     <section id="pricing" className="scroll-mt-24 py-24">
       <div className="mx-auto max-w-7xl px-5">
         <h2 className="display reveal text-center text-[clamp(2.6rem,6vw,5.2rem)]">Start free. Pay when it works.</h2>
-        <p className="reveal mx-auto mt-5 max-w-xl text-center text-[17px] text-muted">Free credits refill every 3 days. Seeing phone numbers, call reminders and inbox sorting never cost a credit.</p>
-        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
+        <p className="reveal mx-auto mt-5 max-w-xl text-center text-[17px] text-muted">Free credits to try it out. Plans are 30-day passes that never auto-renew. Seeing phone numbers, sending emails, call reminders and inbox sorting never cost a credit.</p>
+        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-4">
           {items.map(({ plan, detail, cta, c }) => {
-            const brand = plan.id === "lifetime";
+            const brand = plan.id === "power";
             return (
               <article key={plan.id} className={cx("reveal flex flex-col rounded-card p-8", c)}>
                 <h3 className="text-[18px] font-semibold">{plan.name}</h3>
-                <p className="display tabular mt-6 text-[64px]">{plan.priceLabel.replace(" once", "")}</p>
-                <p className="mt-2 text-[15px] font-semibold text-muted">
-                  {brand ? "One payment. " : ""}
-                  {plan.blurb}
-                </p>
+                <p className="display tabular mt-6 text-[64px]">{plan.priceLabel}</p>
+                <p className="mt-2 text-[15px] font-semibold text-muted">{plan.blurb}</p>
                 <ul className="mt-8 flex-1 space-y-3 text-[15px]">
                   {detail.map((d) => (
                     <li key={d} className="flex gap-3">
@@ -482,7 +480,7 @@ function Closing() {
           </Link>
           <ShareButton label="Send to a friend" tone="ghost" className="h-14 border-2 border-rim px-8 text-[16px] !text-on-brand hover:!bg-brand-soft" />
         </div>
-        <p className="relative mt-5 text-[14px] text-muted">Free credits every 3 days. No card needed.</p>
+        <p className="relative mt-5 text-[14px] text-muted">Free credits to start. No card needed.</p>
       </div>
     </section>
   );

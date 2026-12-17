@@ -71,6 +71,13 @@
       "when": 1797526526779,
       "tag": "0009_admin_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797530565643,
+      "tag": "0010_plans_student_power",
+      "breakpoints": true
     }
   ]
 }

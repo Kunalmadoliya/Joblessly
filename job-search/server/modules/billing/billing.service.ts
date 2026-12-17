@@ -9,16 +9,20 @@ import {
   releaseReservation,
   reserveCredits,
 } from "./billing.repository";
-import { billingPeriod, counterKey, effectivePlan, meterOfCounterKey, METERS } from "./periods";
+import { billingPeriod, effectivePlan, meterOfCounterKey, METERS, periodCounterKey, type CreditWindow } from "./periods";
 
 // Credits: reserve before slow work, commit when it succeeds, refund when it fails.
 // A "credit key" is the reservation id that reserve() returns. Keys from before
 // reservations existed were bare period keys; refund() still accepts those.
 
-export type MeterUsage = { used: number; limit: number };
+/** resetsAt: when this meter refills; null for Free credits, which never do. */
+export type MeterUsage = { used: number; limit: number; resetsAt: string | null };
 export type Usage = {
   plan: PlanId;
-  resetsAt: string;
+  /** once: Free, never refills. pass: ends at resetsAt. month: refills at resetsAt. */
+  window: CreditWindow;
+  /** When company searches and AI uses refill (or the pass ends). */
+  resetsAt: string | null;
   importRows: number;
   used: number;
   limit: number;
@@ -40,17 +44,29 @@ async function periodFor(userId: string, now = new Date()) {
 
 export async function usage(userId: string): Promise<Usage> {
   const p = await periodFor(userId);
-  const rows = await findCounters(userId, METERS.map((m) => counterKey(m, p.base)));
+  const rows = await findCounters(userId, METERS.map((m) => periodCounterKey(p, m)));
+  const resets = { email: p.emailResetsAt, ai: p.resetsAt, site: p.resetsAt };
   const meters = Object.fromEntries(
-    METERS.map((m) => [m, { used: rows.find((r) => r.periodKey === counterKey(m, p.base))?.count ?? 0, limit: p.spec.limits[m] }]),
+    METERS.map((m) => [
+      m,
+      { used: rows.find((r) => r.periodKey === periodCounterKey(p, m))?.count ?? 0, limit: p.spec.limits[m], resetsAt: resets[m]?.toISOString() ?? null },
+    ]),
   ) as Record<Meter, MeterUsage>;
-  return { plan: p.plan, resetsAt: p.resetsAt.toISOString(), importRows: p.spec.importRows, used: meters.email.used, limit: meters.email.limit, meters };
+  return {
+    plan: p.plan,
+    window: p.window,
+    resetsAt: p.resetsAt?.toISOString() ?? null,
+    importRows: p.spec.importRows,
+    used: meters.email.used,
+    limit: meters.email.limit,
+    meters,
+  };
 }
 
 /** Take credits if the plan allows. Returns a credit key, or null when the user is out of credits. */
 export async function reserve(userId: string, meter: Meter, amount = 1): Promise<string | null> {
   const p = await periodFor(userId);
-  return reserveCredits(userId, meter, counterKey(meter, p.base), amount, p.spec.limits[meter]);
+  return reserveCredits(userId, meter, periodCounterKey(p, meter), amount, p.spec.limits[meter]);
 }
 
 /** Like reserve(), but throws a 402 with a message that says what's left and when it resets. */
@@ -60,7 +76,21 @@ export async function spend(userId: string, meter: Meter, amount = 1): Promise<s
   const u = await usage(userId);
   const m = u.meters[meter];
   const left = Math.max(0, m.limit - m.used);
-  const when = new Date(u.resetsAt).toLocaleString("en-IN", {
+  throw new HttpError(402, outOfCreditsMessage(meter, left, m, u), "quota_exceeded");
+}
+
+function outOfCreditsMessage(meter: Meter, left: number, m: MeterUsage, u: Usage) {
+  const label = METER_LABEL[meter];
+  // Email isn't bought: the daily cap protects the user's Gmail, so the answer is to wait.
+  if (meter === "email") {
+    return left > 0
+      ? `You can send ${left} more ${left === 1 ? label.one : label.many} today. Try fewer.`
+      : `You've sent ${m.limit} emails today, the most we send in a day to keep your Gmail safe. Sending opens again at midnight.`;
+  }
+  if (left > 0) return `You have ${left} ${left === 1 ? label.one : label.many} left. Recharge to do more, or try fewer.`;
+  const used = `You've used all ${m.limit} ${label.many} on the ${PLANS[u.plan].name} plan.`;
+  if (!m.resetsAt) return `${used} Pick a plan to keep going.`;
+  const when = new Date(m.resetsAt).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
     weekday: "short",
     day: "numeric",
@@ -68,12 +98,7 @@ export async function spend(userId: string, meter: Meter, amount = 1): Promise<s
     hour: "numeric",
     minute: "2-digit",
   });
-  const label = METER_LABEL[meter];
-  const msg =
-    left > 0
-      ? `You have ${left} ${left === 1 ? label.one : label.many} left. Recharge to do more, or try fewer.`
-      : `You've used all ${m.limit} ${label.many} on the ${PLANS[u.plan].name} plan. Recharge for more, or wait until ${when}.`;
-  throw new HttpError(402, msg, "quota_exceeded");
+  return u.window === "pass" ? `${used} Recharge for more. Your pass ends ${when}.` : `${used} Recharge for more, or wait until ${when}.`;
 }
 
 /** Give credits back. Safe to call more than once for the same key: only the first call refunds. */

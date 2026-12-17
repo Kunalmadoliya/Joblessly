@@ -69,7 +69,7 @@ describe.skipIf(!hasTestDb)("admin and blocked accounts", async () => {
   });
 
   it("gives 404 for a user that doesn't exist, and records nothing", async () => {
-    await expect(admin.changeUser(boss, "t_missing", { action: "plan", plan: "lifetime", days: 30 })).rejects.toMatchObject({ status: 404 });
+    await expect(admin.changeUser(boss, "t_missing", { action: "plan", plan: "power", days: 30 })).rejects.toMatchObject({ status: 404 });
     await expect(admin.changeUser(boss, "t_missing", { action: "credits", site: 1, email: 1, ai: 1 })).rejects.toMatchObject({ status: 404 });
     expect(await log("t_missing")).toEqual([]);
   });

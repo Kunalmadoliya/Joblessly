@@ -1,8 +1,9 @@
-import { FREE_WINDOW_DAYS, PLANS, type Meter, type PlanId, type PlanSpec } from "@/lib/billing/plans";
+import { PLANS, type Meter, type PlanId, type PlanSpec } from "@/lib/billing/plans";
 
 // Pure billing-period math. No database, no clock: `now` is passed in, so it's unit tested.
-// Free: credits reset every 3 days. Pro: one pass until periodEnd. Lifetime: credits reset daily.
-// All boundaries are at midnight India time (IST, UTC+5:30).
+// Free: credits given once, never refilled. Student/Pro/Power: one 30-day pass until periodEnd.
+// Power with no periodEnd (old Lifetime buyers): credits refill each month.
+// Email isn't a credit: it has a daily cap. All boundaries are at midnight India time (IST, UTC+5:30).
 
 const IST_OFFSET_MS = 5.5 * 3600_000;
 const DAY_MS = 86_400_000;
@@ -14,20 +15,30 @@ export const NO_EXTRAS: Extras = { email: 0, ai: 0, site: 0 };
 
 export type Entitlement = { plan: PlanId; periodEnd: Date | null; extras: Extras };
 
+export type CreditWindow = "once" | "pass" | "month";
+
 export type BillingPeriod = {
   plan: PlanId;
-  spec: PlanSpec; // limits include any extra credits bought
-  base: string; // identifies the period; part of every counter key
-  resetsAt: Date;
+  spec: PlanSpec; // limits include any extra credits given
+  window: CreditWindow;
+  base: string; // identifies the credit period; part of the ai and site counter keys
+  resetsAt: Date | null; // null: Free credits never refill
+  emailBase: string; // today (IST); the email counter key
+  emailResetsAt: Date;
 };
 
 const istDayIndex = (d: Date) => Math.floor((d.getTime() + IST_OFFSET_MS) / DAY_MS);
 const istMidnight = (dayIndex: number) => new Date(dayIndex * DAY_MS - IST_OFFSET_MS);
+const istDate = (d: Date) => new Date(d.getTime() + IST_OFFSET_MS);
 
-/** The plan in force now: an expired Pro pass falls back to Free (extras are kept). */
+/** Power with no end date: an old Lifetime purchase, kept for good. */
+export const isPermanent = (ent: Pick<Entitlement, "plan" | "periodEnd">) => ent.plan === "power" && !ent.periodEnd;
+
+/** The plan in force now: a pass that has ended falls back to Free (extras are kept). */
 export function effectivePlan(row: Entitlement | null, now: Date): Entitlement {
   if (!row) return { plan: "free", periodEnd: null, extras: NO_EXTRAS };
-  if (row.plan === "pro" && (!row.periodEnd || row.periodEnd < now)) return { plan: "free", periodEnd: null, extras: row.extras };
+  if (row.plan === "free" || isPermanent(row)) return row;
+  if (!row.periodEnd || row.periodEnd < now) return { plan: "free", periodEnd: null, extras: row.extras };
   return row;
 }
 
@@ -42,17 +53,24 @@ export function billingPeriod(ent: Entitlement, now: Date): BillingPeriod {
     },
   };
   const today = istDayIndex(now);
-  if (spec.window === "pass" && ent.periodEnd) {
-    return { plan: ent.plan, spec, base: `p:${ent.periodEnd.toISOString()}`, resetsAt: ent.periodEnd };
+  const email = { emailBase: `d:${new Date(today * DAY_MS).toISOString().slice(0, 10)}`, emailResetsAt: istMidnight(today + 1) };
+
+  if (ent.plan !== "free" && ent.periodEnd) {
+    return { plan: ent.plan, spec, window: "pass", base: `p:${ent.periodEnd.toISOString()}`, resetsAt: ent.periodEnd, ...email };
   }
-  if (spec.window === "day") {
-    return { plan: ent.plan, spec, base: `d:${new Date(today * DAY_MS).toISOString().slice(0, 10)}`, resetsAt: istMidnight(today + 1) };
+  if (isPermanent(ent)) {
+    const d = istDate(now);
+    const nextMonth = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - IST_OFFSET_MS);
+    return { plan: ent.plan, spec, window: "month", base: `m:${d.toISOString().slice(0, 7)}`, resetsAt: nextMonth, ...email };
   }
-  const block = Math.floor(today / FREE_WINDOW_DAYS);
-  return { plan: ent.plan, spec, base: `f3:${block}`, resetsAt: istMidnight((block + 1) * FREE_WINDOW_DAYS) };
+  // Free. (A pass with no end date never gets here: effectivePlan turns it into Free.)
+  return { plan: ent.plan, spec, window: "once", base: "once", resetsAt: null, ...email };
 }
 
-/** Counter key for one meter in one period. Email keeps the bare base for compatibility with existing rows. */
+/** Counter key for one meter in one period. Email keys stay bare, as before. */
 export const counterKey = (meter: Meter, base: string) => (meter === "email" ? base : `${meter}:${base}`);
+
+/** The counter key a meter uses in this period: email counts per day, the others per credit period. */
+export const periodCounterKey = (p: BillingPeriod, meter: Meter) => counterKey(meter, meter === "email" ? p.emailBase : p.base);
 
 export const meterOfCounterKey = (key: string): Meter => (key.startsWith("ai:") ? "ai" : key.startsWith("site:") ? "site" : "email");

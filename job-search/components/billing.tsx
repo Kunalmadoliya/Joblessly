@@ -4,9 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { useState } from "react";
-import { METER_LABEL, PLANS, type Meter, type PlanId } from "@/lib/billing/plans";
+import { METER_LABEL, PLANS, type Meter, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
 import { api, ApiError } from "@/lib/client/api";
-import { keys, useUsage } from "@/lib/client/queries";
+import { keys, useUsage, type Usage } from "@/lib/client/queries";
 import { shortDate } from "./format";
 import { Badge, Button, Card, cx } from "./ui";
 
@@ -18,6 +18,13 @@ declare global {
   }
 }
 
+/** One line about when credits refill, for the plan the user is on. */
+export function creditsNote(u: Pick<Usage, "window" | "resetsAt">) {
+  if (u.window === "pass" && u.resetsAt) return `Your pass ends ${shortDate(u.resetsAt)}.`;
+  if (u.window === "month" && u.resetsAt) return `Power for good: credits refill ${shortDate(u.resetsAt)}.`;
+  return "Free credits are given once, not every month.";
+}
+
 export function Billing() {
   const { data: usage } = useUsage();
   const qc = useQueryClient();
@@ -25,7 +32,7 @@ export function Billing() {
   const [busy, setBusy] = useState<PlanId | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  async function buy(plan: "pro" | "lifetime") {
+  async function buy(plan: PaidPlanId) {
     setMsg(null);
     setBusy(plan);
     try {
@@ -65,10 +72,12 @@ export function Billing() {
   }
 
   const current = usage?.plan;
+  const forGood = usage?.window === "month"; // an old Lifetime purchase: Power for good
   const cards: { id: PlanId; variant: "plain" | "soft" | "inverse"; note: string }[] = [
-    { id: "free", variant: "plain", note: "Refills every 3 days" },
+    { id: "free", variant: "plain", note: "Given once, to try it out" },
+    { id: "student", variant: "soft", note: "Buying again starts a fresh 30-day pass" },
     { id: "pro", variant: "soft", note: "Buying again starts a fresh 30-day pass" },
-    { id: "lifetime", variant: "inverse", note: "One payment, no renewals" },
+    { id: "power", variant: "inverse", note: "Buying again starts a fresh 30-day pass" },
   ];
 
   return (
@@ -76,7 +85,7 @@ export function Billing() {
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       <h1 className="display text-[clamp(2.6rem,6vw,4.5rem)]">Credits</h1>
       <p className="mt-3 max-w-[60ch] text-[16px] text-muted">
-        Phone numbers are always free to see. Searching a company, sending an email, and AI drafts or web searches use credits.
+        Phone numbers, sending emails and call reminders are always free. Searching a company and AI drafts or web searches use credits.
       </p>
       {usage && (
         <Card className="mt-6 grid gap-5 p-6 sm:grid-cols-3 md:p-8">
@@ -86,12 +95,12 @@ export function Billing() {
             return (
               <div key={k}>
                 <p className="display tabular text-[44px] leading-none">{left}<span className="text-[20px] text-muted"> / {m.limit}</span></p>
-                <p className="mt-2 text-[14px] font-semibold">{METER_LABEL[k].many.charAt(0).toUpperCase() + METER_LABEL[k].many.slice(1)} left</p>
+                <p className="mt-2 text-[14px] font-semibold">{METER_LABEL[k].many.charAt(0).toUpperCase() + METER_LABEL[k].many.slice(1)} left{k === "email" ? " today" : ""}</p>
               </div>
             );
           })}
           <p className="text-[13px] text-muted sm:col-span-3">
-            {usage.plan === "lifetime" ? "Refills every day at midnight IST." : usage.plan === "pro" ? `Your pass ends ${shortDate(usage.resetsAt)}.` : `Free credits refill ${shortDate(usage.resetsAt)}. Recharge below to keep going now.`}
+            {creditsNote(usage)} Emails are free; the daily cap keeps your Gmail safe.
           </p>
         </Card>
       )}
@@ -101,7 +110,7 @@ export function Billing() {
         </p>
       )}
 
-      <div className="stagger mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-3">
+      <div className="stagger mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-4">
         {cards.map(({ id, variant, note }) => {
           const p = PLANS[id];
           const dark = variant === "inverse";
@@ -110,12 +119,12 @@ export function Billing() {
             <Card key={id} variant={variant} className={cx("relative flex flex-col p-8", highlight === id && !isCurrent && "ring-2 ring-ink ring-offset-4")}>
               {isCurrent && <Badge variant={dark ? "outline" : "solid"} className={cx("absolute right-6 top-6", dark && "border-sheet text-sheet")}>Current</Badge>}
               <h2 className="text-[18px] font-semibold">{p.name}</h2>
-              <p className="display tabular mt-6 text-[56px]">{p.priceLabel.replace(" once", "")}</p>
+              <p className="display tabular mt-6 text-[56px]">{p.priceLabel}{id !== "free" && <span className="text-[20px] text-muted">/30 days</span>}</p>
               <p className={cx("mt-2 text-[15px] font-semibold", dark ? "text-veil-soft" : "text-muted")}>{p.blurb}</p>
               <p className={cx("mt-1 flex-1 text-[13px]", dark ? "text-veil" : "text-muted")}>{note}</p>
-              {id !== "free" && current !== "lifetime" && (
+              {id !== "free" && !forGood && (
                 <Button tone={dark ? "inverse" : "solid"} size="lg" className="mt-8 w-full" disabled={busy !== null} onClick={() => buy(id)}>
-                  {busy === id ? "Opening checkout…" : id === "pro" && isCurrent ? "Recharge again" : `Recharge ${p.priceLabel.replace(" once", "")}`}
+                  {busy === id ? "Opening checkout…" : isCurrent ? "Recharge again" : `Get ${p.name} for ${p.priceLabel}`}
                 </Button>
               )}
             </Card>

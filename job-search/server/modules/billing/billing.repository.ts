@@ -1,5 +1,5 @@
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
-import type { Meter } from "@/lib/billing/plans";
+import { planFromDb, type Meter } from "@/lib/billing/plans";
 import { db } from "@/lib/db";
 import { creditReservations, entitlements, usageCounters, usageEvents } from "@/lib/db/schema";
 import type { Entitlement } from "./periods";
@@ -10,7 +10,8 @@ import type { Entitlement } from "./periods";
 export async function findEntitlement(userId: string): Promise<Entitlement | null> {
   const row = await db.query.entitlements.findFirst({ where: eq(entitlements.userId, userId) });
   if (!row) return null;
-  return { plan: row.plan, periodEnd: row.periodEnd, extras: { email: row.extraEmail, ai: row.extraAi, site: row.extraSite } };
+  // An old Lifetime row reads as Power with no end date: Power for good.
+  return { plan: planFromDb(row.plan), periodEnd: row.plan === "lifetime" ? null : row.periodEnd, extras: { email: row.extraEmail, ai: row.extraAi, site: row.extraSite } };
 }
 
 export async function findCounters(userId: string, keys: string[]) {

@@ -386,7 +386,9 @@ export const backgroundRuns = pgTable(
   (t) => [index("background_runs_user_idx").on(t.userId, t.createdAt)],
 );
 
-export const plan = pgEnum("plan", ["free", "pro", "lifetime"]);
+// "lifetime" is no longer sold. Old Lifetime rows stay as they are and read as Power
+// for good (see planFromDb); old payments keep it as their history.
+export const plan = pgEnum("plan", ["free", "pro", "lifetime", "student", "power"]);
 
 export const entitlements = pgTable("entitlements", {
   userId: text("user_id")
