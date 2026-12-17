@@ -1,10 +1,18 @@
+import "server-only";
 import OpenAI from "openai";
 import { z } from "zod";
-import { env, features } from "../env";
+import { env, features } from "@/lib/env";
+
+// OpenAI calls and their prompts. Every call runs inside an Inngest step (or a short
+// request), so it must finish well within the step's time limit.
+
+/** Per request. The SDK's default is 10 minutes, longer than any step may run. */
+export const OPENAI_TIMEOUT_MS = 60_000;
 
 const g = globalThis as unknown as { __openai?: OpenAI };
 function client() {
-  g.__openai ??= new OpenAI({ apiKey: env().OPENAI_API_KEY });
+  // One quick retry for a dropped connection; Inngest retries the step for anything longer.
+  g.__openai ??= new OpenAI({ apiKey: env().OPENAI_API_KEY, timeout: OPENAI_TIMEOUT_MS, maxRetries: 1 });
   return g.__openai;
 }
 

@@ -1,4 +1,4 @@
-import { aiEnabled, guessDomain, summarizeCompany } from "@/lib/ai";
+import { aiEnabled, guessDomain, summarizeCompany } from "@/server/integrations/openai";
 import { commit, refund } from "@/server/modules/billing/billing.service";
 import { ensureEntry } from "@/server/modules/pipeline/pipeline.service";
 import { publish } from "@/server/realtime/publish";

@@ -1,5 +1,5 @@
 import "server-only";
-import { embed, embedMany } from "@/lib/ai";
+import { embed, embedMany } from "@/server/integrations/openai";
 import {
   deleteMemoriesFrom,
   deleteMemoryRow,

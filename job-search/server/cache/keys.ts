@@ -9,6 +9,8 @@ export const keys = {
   userChannel: (userId: string) => `events:user:${userId}`,
   /** The user's last 50 events, for the activity feed. */
   userFeed: (userId: string) => `feed:user:${userId}`,
+  /** Messages sorted with AI for one user on one day (India time). */
+  inboxAiDay: (userId: string, day: string) => `inbox-ai:${userId}:${day}`,
   /** Fixed-window rate limit counter. */
   rateLimit: (name: string, window: number) => `rl:${name}:${window}`,
 };

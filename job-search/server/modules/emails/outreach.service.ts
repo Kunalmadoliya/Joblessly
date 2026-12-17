@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { aiEnabled, draftColdEmail } from "@/lib/ai";
+import { aiEnabled, draftColdEmail } from "@/server/integrations/openai";
 import { HttpError } from "@/lib/api";
 import { commit, spend } from "@/server/modules/billing/billing.service";
 import { gmailAccess } from "@/server/modules/gmail/gmail.service";

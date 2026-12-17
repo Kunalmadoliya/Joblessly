@@ -1,5 +1,5 @@
 import "server-only";
-import { aiEnabled, profileFromResume } from "@/lib/ai";
+import { aiEnabled, profileFromResume } from "@/server/integrations/openai";
 import { HttpError } from "@/lib/api";
 import { commit, refund, spend } from "@/server/modules/billing/billing.service";
 import { forgetSource, remember } from "@/server/modules/memory/memory.service";

@@ -1,5 +1,5 @@
 import { NonRetriableError } from "inngest";
-import { isPermanentAiError } from "@/lib/ai";
+import { isPermanentAiError } from "@/server/integrations/openai";
 import { runWebSearch, saveWebSearch } from "@/server/modules/companies/companies.service";
 import { failRun } from "@/server/modules/runs/runs.service";
 import { inngest } from "../client";
