@@ -3,12 +3,13 @@ import { isPermanentAiError } from "@/lib/ai";
 import { runWebSearch, saveWebSearch } from "@/server/modules/companies/companies.service";
 import { failRun } from "@/server/modules/runs/runs.service";
 import { inngest } from "../client";
-import { runEventData, webSearchRequested } from "../events";
+import { cancelOnAccountDeleted, runEventData, webSearchRequested } from "../events";
 
 export const webContactSearch = inngest.createFunction(
   {
     id: "web-contact-search",
     triggers: [webSearchRequested],
+    cancelOn: cancelOnAccountDeleted,
     // The user is watching a spinner: retry once for a brief outage, then fail fast.
     retries: 1,
     concurrency: { key: "event.data.userId", limit: 2 },

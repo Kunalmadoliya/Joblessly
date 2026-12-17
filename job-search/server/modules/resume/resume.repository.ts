@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, isNotNull, lt, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { resumes } from "@/lib/db/schema";
 
@@ -47,4 +47,49 @@ export async function listOlderStoredResumes(userId: string, keepId: string) {
 
 export async function deleteResumeRow(userId: string, id: string) {
   await db.delete(resumes).where(and(eq(resumes.id, id), eq(resumes.userId, userId)));
+}
+
+// ---- Cleanup queries (run by the hourly storage cleanup, across all users) ----
+
+/** Users with an upload they started before `before` and never confirmed. */
+export async function findUsersWithStaleUploads(before: Date) {
+  const rows = await db
+    .selectDistinct({ userId: resumes.userId })
+    .from(resumes)
+    .where(and(eq(resumes.status, "awaiting_upload"), lt(resumes.createdAt, before)));
+  return rows.map((r) => r.userId);
+}
+
+export async function deleteStaleUploads(userId: string, before: Date) {
+  const rows = await db
+    .delete(resumes)
+    .where(and(eq(resumes.userId, userId), eq(resumes.status, "awaiting_upload"), lt(resumes.createdAt, before)))
+    .returning({ id: resumes.id });
+  return rows.length;
+}
+
+/** File ids of the user's resumes that point at a stored file. */
+export async function listStoredFileIds(userId: string) {
+  const rows = await db
+    .select({ fileId: resumes.imagekitFileId })
+    .from(resumes)
+    .where(and(eq(resumes.userId, userId), isNotNull(resumes.imagekitFileId)));
+  return new Set(rows.map((r) => r.fileId!));
+}
+
+/** Resumes stuck in "parsing" since before `before` (the background job was lost). */
+export async function findStuckParsing(before: Date) {
+  return db
+    .select({ id: resumes.id, userId: resumes.userId })
+    .from(resumes)
+    .where(and(eq(resumes.status, "parsing"), lt(resumes.updatedAt, before)));
+}
+
+/** Failed resumes, last changed before `before`, that still hold a stored file. */
+export async function findFailedWithFiles(before: Date) {
+  const rows = await db
+    .select({ id: resumes.id, userId: resumes.userId, fileId: resumes.imagekitFileId })
+    .from(resumes)
+    .where(and(eq(resumes.status, "failed"), isNotNull(resumes.imagekitFileId), lt(resumes.updatedAt, before)));
+  return rows as { id: string; userId: string; fileId: string }[];
 }

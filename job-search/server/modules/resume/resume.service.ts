@@ -8,18 +8,25 @@ import { inngest } from "@/server/inngest/client";
 import { resumeUploaded } from "@/server/inngest/events";
 import {
   deleteFile,
+  deleteFolder,
   downloadFile,
   getFile,
   IMAGEKIT_UPLOAD_URL,
   imagekitEnabled,
+  listFolder,
   uploadSignature,
 } from "@/server/integrations/imagekit";
 import { applyResumeToProfile } from "@/server/modules/profile/profile.service";
 import {
   createResume,
   deleteResumeRow,
+  deleteStaleUploads,
+  findFailedWithFiles,
   findResume,
+  findStuckParsing,
+  findUsersWithStaleUploads,
   listOlderStoredResumes,
+  listStoredFileIds,
   transitionResume,
   updateResume,
   type ResumeRow,
@@ -174,6 +181,63 @@ export async function failResumeParse(userId: string, resumeId: string, userMess
   const error = row.rawText ? AI_FAILED : (userMessage ?? GENERIC_FAILED);
   await updateResume(userId, resumeId, { status: "failed", error });
   if (row.creditKey) await refund(userId, row.creditKey).catch(() => undefined);
+}
+
+// ---- Storage cleanup (hourly, and when an account is deleted) ---------------
+
+const HOUR = 60 * 60_000;
+/** An upload not confirmed within this long is abandoned. The upload signature lasts 10 minutes. */
+const UPLOAD_TIMEOUT = HOUR;
+/** Parsing retries finish well within this; a resume still "parsing" after it lost its job. */
+const PARSE_TIMEOUT = 6 * HOUR;
+/** A failed resume keeps its file this long, then the file is deleted. */
+const FAILED_FILE_TTL = 24 * HOUR;
+
+/**
+ * Remove what upload and parsing leave behind:
+ * - uploads started but never confirmed, and any file they put in storage;
+ * - resumes stuck in "parsing" (marked failed, credit refunded);
+ * - files of failed resumes after a day.
+ */
+export async function cleanUpResumeStorage(now = new Date()) {
+  const result = { staleUploads: 0, strayFiles: 0, stuckParsing: 0, failedFiles: 0 };
+  if (!imagekitEnabled()) return result;
+
+  const uploadCutoff = new Date(now.getTime() - UPLOAD_TIMEOUT);
+  for (const userId of await findUsersWithStaleUploads(uploadCutoff)) {
+    result.staleUploads += await deleteStaleUploads(userId, uploadCutoff);
+    result.strayFiles += await deleteStrayFiles(userId, uploadCutoff);
+  }
+
+  for (const r of await findStuckParsing(new Date(now.getTime() - PARSE_TIMEOUT))) {
+    await failResumeParse(r.userId, r.id);
+    result.stuckParsing++;
+  }
+
+  for (const r of await findFailedWithFiles(new Date(now.getTime() - FAILED_FILE_TTL))) {
+    await deleteFile(r.fileId);
+    await updateResume(r.userId, r.id, { imagekitFileId: null, filePath: null });
+    result.failedFiles++;
+  }
+  return result;
+}
+
+/** Delete files in the user's folder that no resume points at, if older than `before`. */
+async function deleteStrayFiles(userId: string, before: Date) {
+  const kept = await listStoredFileIds(userId);
+  let deleted = 0;
+  for (const f of await listFolder(folderFor(userId))) {
+    if (kept.has(f.fileId) || f.createdAt >= before) continue;
+    await deleteFile(f.fileId);
+    deleted++;
+  }
+  return deleted;
+}
+
+/** Delete every resume file a user has in storage. Used after the account is deleted. */
+export async function purgeResumeFiles(userId: string) {
+  if (!imagekitEnabled()) return;
+  await deleteFolder(folderFor(userId));
 }
 
 export { UnreadableResume };

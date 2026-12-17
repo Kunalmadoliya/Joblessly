@@ -51,3 +51,27 @@ export async function downloadFile(filePath: string): Promise<Uint8Array> {
   if (!res.ok) throw new Error(`ImageKit download failed with status ${res.status}.`);
   return new Uint8Array(await res.arrayBuffer());
 }
+
+export type ListedFile = { fileId: string; createdAt: Date };
+
+/** Every file in a folder, oldest first, read in pages of 1000. */
+export async function listFolder(folderPath: string): Promise<ListedFile[]> {
+  const out: ListedFile[] = [];
+  for (let skip = 0; ; skip += 1000) {
+    const page = await client().assets.list({ path: folderPath, fileType: "all", limit: 1000, skip, sort: "ASC_CREATED" });
+    for (const item of page) {
+      if ("fileId" in item && item.fileId) out.push({ fileId: item.fileId, createdAt: new Date(item.createdAt ?? 0) });
+    }
+    if (page.length < 1000) return out;
+  }
+}
+
+/** Delete a folder and everything in it. Deleting a folder that's already gone is not an error. */
+export async function deleteFolder(folderPath: string) {
+  try {
+    await client().folders.delete({ folderPath });
+  } catch (err) {
+    if (err instanceof NotFoundError) return;
+    throw err;
+  }
+}

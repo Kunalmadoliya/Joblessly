@@ -3,12 +3,13 @@ import { isPermanentAiError } from "@/lib/ai";
 import { composeDraft, saveDraft } from "@/server/modules/emails/outreach.service";
 import { failRun } from "@/server/modules/runs/runs.service";
 import { inngest } from "../client";
-import { draftRequested, runEventData } from "../events";
+import { cancelOnAccountDeleted, draftRequested, runEventData } from "../events";
 
 export const draftEmail = inngest.createFunction(
   {
     id: "draft-email",
     triggers: [draftRequested],
+    cancelOn: cancelOnAccountDeleted,
     // The user is watching a spinner: retry once for a brief outage, then fail fast.
     retries: 1,
     concurrency: { key: "event.data.userId", limit: 2 },

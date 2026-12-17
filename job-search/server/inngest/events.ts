@@ -43,3 +43,10 @@ export const resumeUploaded = eventType("resume/uploaded", { schema: resumeUploa
 export const runEventData = z.object({ runId: z.string(), userId: z.string() });
 export const draftRequested = eventType("outreach/draft.requested", { schema: runEventData });
 export const webSearchRequested = eventType("company/web-search.requested", { schema: runEventData });
+
+export const accountDeleted = eventType("account/deleted", {
+  schema: z.object({ userId: z.string() }),
+});
+
+/** Add to every function that works for one user: deleting the account stops its runs. */
+export const cancelOnAccountDeleted = [{ event: accountDeleted, match: "data.userId" }];

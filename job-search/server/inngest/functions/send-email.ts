@@ -1,11 +1,12 @@
 import { failEmailSend, sendApprovedEmail } from "@/server/modules/emails/send.service";
 import { inngest } from "../client";
-import { emailSendApproved, emailSendApprovedData } from "../events";
+import { cancelOnAccountDeleted, emailSendApproved, emailSendApprovedData } from "../events";
 
 export const sendEmail = inngest.createFunction(
   {
     id: "send-email",
     triggers: [emailSendApproved],
+    cancelOn: cancelOnAccountDeleted,
     retries: 2,
     // One send at a time per user, so Gmail sees a human pace.
     concurrency: { key: "event.data.userId", limit: 1 },

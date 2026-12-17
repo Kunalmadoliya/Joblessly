@@ -7,12 +7,13 @@ import {
   UnreadableResume,
 } from "@/server/modules/resume/resume.service";
 import { inngest } from "../client";
-import { resumeUploaded, resumeUploadedData } from "../events";
+import { cancelOnAccountDeleted, resumeUploaded, resumeUploadedData } from "../events";
 
 export const parseResume = inngest.createFunction(
   {
     id: "parse-resume",
     triggers: [resumeUploaded],
+    cancelOn: cancelOnAccountDeleted,
     retries: 2,
     concurrency: { key: "event.data.userId", limit: 1 },
     onFailure: async ({ event, error }) => {
