@@ -1,27 +1,10 @@
 import "server-only";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "./db";
-import { companies, contacts, inboxMessages, pipelineEntries } from "./db/schema";
+import { companies, inboxMessages } from "./db/schema";
 
-export async function listPipeline(userId: string) {
-  const rows = await db
-    .select({
-      id: pipelineEntries.id,
-      status: pipelineEntries.status,
-      notes: pipelineEntries.notes,
-      nextFollowUpAt: pipelineEntries.nextFollowUpAt,
-      updatedAt: pipelineEntries.updatedAt,
-      company: { id: companies.id, name: companies.name, domain: companies.domain, industry: companies.industry, crawlStatus: companies.crawlStatus },
-      contact: { id: contacts.id, kind: contacts.kind, value: contacts.value, label: contacts.label },
-    })
-    .from(pipelineEntries)
-    .innerJoin(companies, eq(companies.id, pipelineEntries.companyId))
-    .leftJoin(contacts, eq(contacts.id, pipelineEntries.contactId))
-    .where(eq(pipelineEntries.userId, userId))
-    .orderBy(desc(pipelineEntries.updatedAt));
-  return rows;
-}
-export type PipelineRow = Awaited<ReturnType<typeof listPipeline>>[number];
+// Moved to server/modules/pipeline. Re-exported so frontend type imports keep working.
+export type { PipelineRow } from "@/server/modules/pipeline/pipeline.service";
 
 // Moved to server/modules/companies. Re-exported so frontend type imports keep working.
 export type { CompanyDetail, JobRow } from "@/server/modules/companies/companies.service";

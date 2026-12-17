@@ -1,6 +1,6 @@
 import { aiEnabled, guessDomain, summarizeCompany } from "@/lib/ai";
 import { commit, refund } from "@/server/modules/billing/billing.service";
-import { ensureEntry } from "@/lib/pipeline";
+import { ensureEntry } from "@/server/modules/pipeline/pipeline.service";
 import { publish } from "@/lib/queue/events";
 import type { CrawlRequested } from "@/server/inngest/events";
 import {

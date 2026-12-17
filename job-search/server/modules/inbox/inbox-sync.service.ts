@@ -1,23 +1,15 @@
 
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { companies, emails, inboxMessages, pipelineEntries, userProfiles } from "@/lib/db/schema";
+import { companies, emails, inboxMessages, userProfiles } from "@/lib/db/schema";
 import { remember } from "@/lib/memory";
 import { decide } from "@/lib/mail/classify";
 import { addLabel, archiveWithLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox } from "@/server/modules/gmail/gmail.service";
-import { ensureEntry, logActivity, moveEntry, type PipelineStatus } from "@/lib/pipeline";
+import { ensureEntry, logActivity, moveEntry } from "@/server/modules/pipeline/pipeline.service";
+import { autoMoveAllowed, statusForReply } from "@/server/modules/pipeline/transitions";
+import { findEntry } from "@/server/modules/pipeline/pipeline.repository";
 import { publish } from "@/lib/queue/events";
 
-
-const OUTCOME_TO_STATUS: Record<string, PipelineStatus | null> = {
-  selected: "selected",
-  rejected: "rejected",
-  interview: "awaiting",
-  assessment: "awaiting",
-  info_request: "awaiting",
-  auto_ack: "awaiting",
-  other: null,
-};
 
 const OUTCOME_TEXT: Record<string, string> = {
   selected: "they selected you",
@@ -100,9 +92,9 @@ export async function syncInbox(userId: string) {
     if (d.category === "company_reply" && d.companyId && d.outcome && !d.needsReview) {
       const entryId = await ensureEntry(userId, d.companyId);
       await logActivity(userId, entryId, "email_received", `Reply from ${m.fromAddress}: "${m.subject}"`, { outcome: d.outcome });
-      const target = OUTCOME_TO_STATUS[d.outcome];
-      const entry = await db.query.pipelineEntries.findFirst({ where: eq(pipelineEntries.id, entryId) });
-      if (target && entry && entry.status !== "selected") await moveEntry(userId, entryId, target, OUTCOME_TEXT[d.outcome]);
+      const target = statusForReply(d.outcome);
+      const entry = await findEntry(userId, entryId);
+      if (target && entry && autoMoveAllowed(entry.status, target)) await moveEntry(userId, entryId, target, OUTCOME_TEXT[d.outcome]);
       if (d.outcome !== "auto_ack") await rememberOutcome(userId, d.companyId, d.outcome).catch(() => undefined);
     }
   }

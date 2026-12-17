@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { authed, HttpError, parseJson } from "@/lib/api";
-import { closeCallback, snoozeCallback } from "@/lib/callbacks";
+import { authed, parseJson } from "@/lib/api";
 import { callbackAction } from "@/lib/validators";
+import { closeCallback, snoozeCallback } from "@/server/modules/callbacks/callbacks.service";
 
 export const PATCH = authed<{ id: string }>(async ({ user, params, req }) => {
   const id = z.uuid().parse(params.id);
@@ -10,6 +10,5 @@ export const PATCH = authed<{ id: string }>(async ({ user, params, req }) => {
     input.action === "snooze"
       ? await snoozeCallback(user.id, id, input.inMinutes)
       : await closeCallback(user.id, id, input.action === "done" ? "done" : "dismissed");
-  if (!row) throw new HttpError(404, "That reminder doesn't exist.");
   return { ok: true, dueAt: row.dueAt.toISOString() };
 });

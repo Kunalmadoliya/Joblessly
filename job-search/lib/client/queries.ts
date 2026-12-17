@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Usage } from "@/server/modules/billing/billing.service";
-import type { CallbackRow } from "@/lib/callbacks";
+import type { CallbackRow } from "@/server/modules/callbacks/callbacks.service";
 import type { MemoryRow } from "@/lib/memory";
 import type { CompanyDetail, InboxRow, JobRow, PipelineRow } from "@/lib/data";
 import type { TimedEvent } from "@/lib/queue/events";

@@ -7,7 +7,7 @@ import { db } from "./db";
 import { eq } from "drizzle-orm";
 import { companies, contacts, crawlJobs, pipelineEntries } from "./db/schema";
 import { reserve } from "@/server/modules/billing/billing.service";
-import { ensureEntry } from "./pipeline";
+import { ensureEntry } from "@/server/modules/pipeline/pipeline.service";
 import { inngest } from "@/server/inngest/client";
 import { crawlRequested } from "@/server/inngest/events";
 import { importRow, type ImportRow } from "./validators";

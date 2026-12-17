@@ -1,4 +1,4 @@
-import { notifyCallbackDue } from "@/server/modules/callbacks/callback-reminder.service";
+import { notifyCallbackDue } from "@/server/modules/callbacks/callbacks.service";
 import { inngest } from "../client";
 import { callbackScheduled } from "../events";
 
@@ -8,6 +8,6 @@ export const callbackReminder = inngest.createFunction(
     await step.sleepUntil("wait-until-due", new Date(event.data.dueAt));
     // A snooze sends a new event with a later time; this run then finds the
     // call-back not yet due and does nothing.
-    await step.run("notify", () => notifyCallbackDue(event.data.callbackId));
+    await step.run("notify", () => notifyCallbackDue(event.data.userId, event.data.callbackId));
   },
 );
