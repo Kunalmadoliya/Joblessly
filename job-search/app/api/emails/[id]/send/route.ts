@@ -5,7 +5,8 @@ import { spend } from "@/lib/billing/spend";
 import { db } from "@/lib/db";
 import { emails } from "@/lib/db/schema";
 import { gmailAccess } from "@/lib/mail/gmail";
-import { sendQueue } from "@/lib/queue";
+import { inngest } from "@/server/inngest/client";
+import { emailSendApproved } from "@/server/inngest/events";
 import { sendInput } from "@/lib/validators";
 
 export const POST = authed<{ id: string }>(async ({ user, params, req }) => {
@@ -21,6 +22,6 @@ export const POST = authed<{ id: string }>(async ({ user, params, req }) => {
   const periodKey = await spend(user.id, "email");
 
   await db.update(emails).set({ toAddress: input.toAddress, subject: input.subject, body: input.body, status: "sending", error: null }).where(eq(emails.id, id));
-  await sendQueue().add("send", { emailId: id, userId: user.id, periodKey }, { jobId: `send-${id}-${Date.now()}` });
+  await inngest.send(emailSendApproved.create({ emailId: id, userId: user.id, periodKey }, { id: `send-${id}-${Date.now()}` }));
   return { queued: true };
 });

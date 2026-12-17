@@ -1,13 +1,13 @@
-import type { Job } from "bullmq";
+
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { db } from "../lib/db";
-import { companies, emails, inboxMessages, pipelineEntries, userProfiles } from "../lib/db/schema";
-import { remember } from "../lib/memory";
-import { decide } from "../lib/mail/classify";
-import { archiveWithLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox } from "../lib/mail/gmail";
-import { ensureEntry, logActivity, moveEntry, type PipelineStatus } from "../lib/pipeline";
-import { publish } from "../lib/queue/events";
-import type { InboxJob } from "../lib/queue";
+import { db } from "@/lib/db";
+import { companies, emails, inboxMessages, pipelineEntries, userProfiles } from "@/lib/db/schema";
+import { remember } from "@/lib/memory";
+import { decide } from "@/lib/mail/classify";
+import { archiveWithLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox } from "@/lib/mail/gmail";
+import { ensureEntry, logActivity, moveEntry, type PipelineStatus } from "@/lib/pipeline";
+import { publish } from "@/lib/queue/events";
+
 
 const OUTCOME_TO_STATUS: Record<string, PipelineStatus | null> = {
   selected: "selected",
@@ -29,8 +29,8 @@ const OUTCOME_TEXT: Record<string, string> = {
   other: "they replied",
 };
 
-export async function processInbox(job: Job<InboxJob>) {
-  const { userId } = job.data;
+/** Read recent Gmail, classify each new message, and move board entries on company replies. */
+export async function syncInbox(userId: string) {
   let listing;
   try {
     listing = await listRecentInbox(userId, 2, 50);

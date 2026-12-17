@@ -1,14 +1,15 @@
-import type { Job } from "bullmq";
-import { eq } from "drizzle-orm";
-import { bestPhone } from "../lib/callbacks";
-import { db } from "../lib/db";
-import { callbacks, companies, pipelineEntries } from "../lib/db/schema";
-import { logActivity } from "../lib/pipeline";
-import type { CallbackJob } from "../lib/queue";
-import { publish } from "../lib/queue/events";
 
-export async function processCallback(job: Job<CallbackJob>) {
-  const cb = await db.query.callbacks.findFirst({ where: eq(callbacks.id, job.data.callbackId) });
+import { eq } from "drizzle-orm";
+import { bestPhone } from "@/lib/callbacks";
+import { db } from "@/lib/db";
+import { callbacks, companies, pipelineEntries } from "@/lib/db/schema";
+import { logActivity } from "@/lib/pipeline";
+
+import { publish } from "@/lib/queue/events";
+
+/** Tell the user a call-back is due. Skips it if it was closed or snoozed to a later time. */
+export async function notifyCallbackDue(callbackId: string) {
+  const cb = await db.query.callbacks.findFirst({ where: eq(callbacks.id, callbackId) });
   if (!cb || cb.status !== "pending" || cb.dueAt.getTime() > Date.now() + 5_000) return;
   const [row] = await db
     .select({ companyId: companies.id, name: companies.name })

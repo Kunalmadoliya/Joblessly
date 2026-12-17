@@ -1,0 +1,36 @@
+import { eventType } from "inngest";
+import { z } from "zod";
+
+// Every background event in the app, with its payload schema.
+// Send with: inngest.send(crawlRequested.create({ ... }, { id }))
+// Passing `id` makes the send idempotent: Inngest drops a second event with the same id.
+
+export const crawlRequestedData = z.object({
+  jobId: z.string(),
+  userId: z.string(),
+  query: z.string(),
+  domain: z.string().optional(),
+  credit: z.string().optional(),
+});
+export type CrawlRequested = z.infer<typeof crawlRequestedData>;
+export const crawlRequested = eventType("crawl/company.requested", { schema: crawlRequestedData });
+
+export const emailSendApprovedData = z.object({
+  emailId: z.string(),
+  userId: z.string(),
+  periodKey: z.string(),
+});
+export type EmailSendApproved = z.infer<typeof emailSendApprovedData>;
+export const emailSendApproved = eventType("email/send.approved", { schema: emailSendApprovedData });
+
+export const inboxSyncRequested = eventType("inbox/sync.requested", {
+  schema: z.object({ userId: z.string() }),
+});
+
+export const callbackScheduled = eventType("callback/scheduled", {
+  schema: z.object({
+    callbackId: z.string(),
+    userId: z.string(),
+    dueAt: z.string(),
+  }),
+});

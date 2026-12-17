@@ -3,9 +3,8 @@ import { count, desc, eq, gte, ilike, or, sql, sum } from "drizzle-orm";
 import { HttpError } from "./api";
 import { db } from "./db";
 import { usage } from "./billing/quota";
-import { crawlJobs, emails, entitlements, payments, session, user } from "./db/schema";
+import { callbacks, crawlJobs, emails, entitlements, payments, session, user } from "./db/schema";
 import { env } from "./env";
-import { callbackQueue, crawlQueue, inboxQueue, sendQueue } from "./queue";
 import { getSessionUser } from "./session";
 
 export function isAdminEmail(email: string) {
@@ -40,17 +39,7 @@ export async function overview() {
     db.select({ n: count() }).from(emails).where(eq(emails.status, "sent")),
     db.select({ n: count() }).from(crawlJobs).where(gte(crawlJobs.createdAt, today)),
     db.select({ n: count() }).from(crawlJobs).where(sql`${crawlJobs.status} = 'failed' and ${crawlJobs.createdAt} >= ${today}`),
-    Promise.all(
-      [
-        ["Crawl", crawlQueue()],
-        ["Send", sendQueue()],
-        ["Inbox", inboxQueue()],
-        ["Call-backs", callbackQueue()],
-      ].map(async ([name, q]) => {
-        const c = await (q as ReturnType<typeof crawlQueue>).getJobCounts("waiting", "active", "delayed", "failed");
-        return { name: name as string, waiting: c.waiting ?? 0, active: c.active ?? 0, delayed: c.delayed ?? 0, failed: c.failed ?? 0 };
-      }),
-    ),
+    jobCounts(today),
   ]);
   const paid = Object.fromEntries(plans.map((p) => [p.plan, p.n]));
   return {
@@ -174,3 +163,35 @@ export type UserDetail = Awaited<ReturnType<typeof userDetail>>;
 export type Overview = Awaited<ReturnType<typeof overview>>;
 export type AdminUser = Awaited<ReturnType<typeof listUsers>>[number];
 export type AdminPayment = Awaited<ReturnType<typeof recentPayments>>[number];
+
+// Background work now runs on Inngest (see its dashboard for runs and retries).
+// These counts come from the database, so the admin table keeps its columns.
+async function jobCounts(today: Date) {
+  const [[crawl], [send], [cb]] = await Promise.all([
+    db
+      .select({
+        waiting: sql<number>`count(*) filter (where ${crawlJobs.status} = 'queued')::int`,
+        active: sql<number>`count(*) filter (where ${crawlJobs.status} in ('resolving', 'crawling', 'enriching'))::int`,
+        failed: sql<number>`count(*) filter (where ${crawlJobs.status} = 'failed' and ${crawlJobs.createdAt} >= ${today})::int`,
+      })
+      .from(crawlJobs),
+    db
+      .select({
+        active: sql<number>`count(*) filter (where ${emails.status} = 'sending')::int`,
+        failed: sql<number>`count(*) filter (where ${emails.status} = 'failed' and ${emails.updatedAt} >= ${today})::int`,
+      })
+      .from(emails),
+    db
+      .select({
+        waiting: sql<number>`count(*) filter (where ${callbacks.dueAt} <= now() and ${callbacks.notifiedAt} is null)::int`,
+        delayed: sql<number>`count(*) filter (where ${callbacks.dueAt} > now())::int`,
+      })
+      .from(callbacks)
+      .where(eq(callbacks.status, "pending")),
+  ]);
+  return [
+    { name: "Crawl", waiting: crawl.waiting, active: crawl.active, delayed: 0, failed: crawl.failed },
+    { name: "Send", waiting: 0, active: send.active, delayed: 0, failed: send.failed },
+    { name: "Call-backs", waiting: cb.waiting, active: 0, delayed: cb.delayed, failed: 0 },
+  ];
+}

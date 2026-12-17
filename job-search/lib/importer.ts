@@ -8,7 +8,8 @@ import { eq } from "drizzle-orm";
 import { companies, contacts, crawlJobs, pipelineEntries } from "./db/schema";
 import { reserve } from "./billing/quota";
 import { ensureEntry } from "./pipeline";
-import { crawlQueue } from "./queue";
+import { inngest } from "@/server/inngest/client";
+import { crawlRequested } from "@/server/inngest/events";
 import { importRow, type ImportRow } from "./validators";
 
 export const MAX_ROWS = 500;
@@ -77,7 +78,7 @@ export async function importSheet(userId: string, file: File, maxRows = MAX_ROWS
         continue;
       }
       const [job] = await db.insert(crawlJobs).values({ userId, query: row.company }).returning({ id: crawlJobs.id });
-      await crawlQueue().add("import", { jobId: job.id, userId, query: row.company, credit }, { jobId: `crawl-${job.id}` });
+      await inngest.send(crawlRequested.create({ jobId: job.id, userId, query: row.company, credit }, { id: `crawl-${job.id}` }));
       report.queued++;
       continue;
     }
@@ -105,7 +106,7 @@ export async function importSheet(userId: string, file: File, maxRows = MAX_ROWS
         continue;
       }
       const [job] = await db.insert(crawlJobs).values({ userId, query: row.company }).returning({ id: crawlJobs.id });
-      await crawlQueue().add("import", { jobId: job.id, userId, query: row.company, domain, credit }, { jobId: `crawl-${job.id}` });
+      await inngest.send(crawlRequested.create({ jobId: job.id, userId, query: row.company, domain, credit }, { id: `crawl-${job.id}` }));
       report.queued++;
     }
   }

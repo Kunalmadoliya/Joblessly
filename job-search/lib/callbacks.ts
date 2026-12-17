@@ -1,7 +1,8 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "./db";
 import { callbacks, companies, contacts, pipelineEntries } from "./db/schema";
-import { callbackQueue } from "./queue";
+import { inngest } from "@/server/inngest/client";
+import { callbackScheduled } from "@/server/inngest/events";
 
 export async function scheduleCallback(userId: string, entryId: string, inMinutes: number, note = "", attempt = 1) {
   const dueAt = new Date(Date.now() + inMinutes * 60_000);
@@ -11,10 +12,8 @@ export async function scheduleCallback(userId: string, entryId: string, inMinute
 }
 
 async function enqueue(callbackId: string, userId: string, dueAt: Date) {
-  await callbackQueue().add(
-    "due",
-    { callbackId, userId },
-    { jobId: `cb-${callbackId}-${dueAt.getTime()}`, delay: Math.max(0, dueAt.getTime() - Date.now()), attempts: 3 },
+  await inngest.send(
+    callbackScheduled.create({ callbackId, userId, dueAt: dueAt.toISOString() }, { id: `cb-${callbackId}-${dueAt.getTime()}` }),
   );
 }
 
