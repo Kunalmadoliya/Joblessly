@@ -1,3 +1,4 @@
+import { features } from "@/lib/env";
 import { aiEnabled, guessDomain, summarizeCompany } from "@/server/integrations/openai";
 import { commit, refund } from "@/server/modules/billing/billing.service";
 import { ensureEntry } from "@/server/modules/pipeline/pipeline.service";
@@ -17,6 +18,7 @@ import {
 } from "./companies.repository";
 import { normalizeDomain, resolveDomain } from "./crawler/domain";
 import { crawlSite, type CrawlResult } from "./crawler/site-crawler";
+import { crawlWithTavily } from "./crawler/tavily-crawler";
 import { guessRoleAddresses } from "./role-addresses";
 import { webContactsToRows, webLookup, webSearchEnabled, type WebContact } from "./web-lookup";
 
@@ -68,20 +70,28 @@ export async function saveCompany(data: CrawlRequested, site: ResolvedSite) {
 export async function readSite(data: CrawlRequested, site: ResolvedSite, companyId: string): Promise<CrawlResult> {
   await setCompanyCrawlStatus(companyId, "crawling");
   await report(data, "crawling", `Reading ${site.domain}`, companyId);
-  const result = await crawlSite(site.homepage, site.domain, {
-    onPage: (url, n) => {
-      updateCrawlJob(data.userId, data.jobId, { pagesCrawled: n }).catch(() => undefined);
-      if (n % 3 === 1) {
-        publish(data.userId, {
-          type: "crawl.progress",
-          jobId: data.jobId,
-          status: "crawling",
-          message: `Read ${n} page${n > 1 ? "s" : ""}: ${new URL(url).pathname}`,
-          companyId,
-        }).catch(() => undefined);
-      }
-    },
-  });
+  const onPage = (url: string, n: number) => {
+    updateCrawlJob(data.userId, data.jobId, { pagesCrawled: n }).catch(() => undefined);
+    if (n % 3 === 1) {
+      publish(data.userId, {
+        type: "crawl.progress",
+        jobId: data.jobId,
+        status: "crawling",
+        message: `Read ${n} page${n > 1 ? "s" : ""}: ${new URL(url).pathname}`,
+        companyId,
+      }).catch(() => undefined);
+    }
+  };
+  // Tavily reads the site when it's set up. If it fails or reads nothing, our own crawler does.
+  let result: CrawlResult | null = null;
+  if (features.tavily()) {
+    result = await crawlWithTavily(site.homepage, site.domain, { onPage }).catch((err: unknown) => {
+      console.warn(`tavily: reading ${site.domain} failed, using our crawler: ${err instanceof Error ? err.message : err}`);
+      return null;
+    });
+    if (result && result.pages === 0) result = null;
+  }
+  result ??= await crawlSite(site.homepage, site.domain, { onPage });
   await updateCrawlJob(data.userId, data.jobId, { pagesCrawled: result.pages });
   return result;
 }

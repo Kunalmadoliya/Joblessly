@@ -13,6 +13,8 @@ const schema = z.object({
   RAZORPAY_KEY_ID: z.string().default(""),
   RAZORPAY_KEY_SECRET: z.string().default(""),
   RAZORPAY_WEBHOOK_SECRET: z.string().default(""),
+  // Optional: reads company websites through Tavily. Without it, our own crawler does.
+  TAVILY_API_KEY: z.string().default(""),
   ADMIN_EMAILS: z.string().default(""),
   IMAGEKIT_PUBLIC_KEY: z.string().default(""),
   IMAGEKIT_PRIVATE_KEY: z.string().default(""),
@@ -43,6 +45,7 @@ export function env(): Env {
 export const features = {
   google: () => Boolean(env().GOOGLE_CLIENT_ID && env().GOOGLE_CLIENT_SECRET),
   openai: () => Boolean(env().OPENAI_API_KEY),
+  tavily: () => Boolean(env().TAVILY_API_KEY),
   razorpay: () => Boolean(env().RAZORPAY_KEY_ID && env().RAZORPAY_KEY_SECRET),
   imagekit: () => Boolean(env().IMAGEKIT_PUBLIC_KEY && env().IMAGEKIT_PRIVATE_KEY && env().IMAGEKIT_URL_ENDPOINT),
 };

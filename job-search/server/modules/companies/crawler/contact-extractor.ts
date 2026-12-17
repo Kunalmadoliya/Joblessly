@@ -21,9 +21,9 @@ export function labelForEmail(local: string): { label: string | null; boost: num
   return { label: null, boost: 0 };
 }
 
-export function extractContacts(html: string, pageUrl: string, companyDomain: string) {
-  const $ = cheerio.load(html);
-  $("script, style, noscript, svg").remove();
+/** Contacts in a page's text, plus its mailto: and tel: link targets. Shared by the HTML and markdown readers. */
+function collectContacts(input: { text: string; mailtos: string[]; tels: string[]; pageUrl: string; companyDomain: string }) {
+  const { text, pageUrl, companyDomain } = input;
   const found = new Map<string, FoundContact>();
   const isCareerPage = /career|job|hiring|join|work-with/i.test(pageUrl);
 
@@ -51,20 +51,11 @@ export function extractContacts(html: string, pageUrl: string, companyDomain: st
       found.set(key, { kind: "phone", value: e164, label: labelHint, sourceUrl: pageUrl, confidence });
   };
 
-  $("a[href^='mailto:']").each((_, el) => addEmail($(el).attr("href") ?? ""));
-  $("a[href^='tel:']").each((_, el) => {
-    const p = parsePhoneNumberFromString(($(el).attr("href") ?? "").slice(4), "IN");
+  for (const m of input.mailtos) addEmail(m);
+  for (const t of input.tels) {
+    const p = parsePhoneNumberFromString(t, "IN");
     if (p?.isValid()) addPhone(p.number, null, 70);
-  });
-
-  const text = $("body")
-    .find("*")
-    .contents()
-    .filter((_, n) => n.type === "text")
-    .map((_, n) => $(n).text())
-    .get()
-    .join(" ")
-    .replace(/\s+/g, " ");
+  }
   for (const m of text.match(EMAIL_RE) ?? []) addEmail(m);
   for (const m of findPhoneNumbersInText(text, "IN")) {
     if (!m.number.isValid()) continue;
@@ -78,6 +69,22 @@ export function extractContacts(html: string, pageUrl: string, companyDomain: st
     if (label === "Fax") continue;
     addPhone(m.number.number, label, label ? 65 : 50);
   }
+  return [...found.values()];
+}
+
+export function extractContacts(html: string, pageUrl: string, companyDomain: string) {
+  const $ = cheerio.load(html);
+  $("script, style, noscript, svg").remove();
+  const mailtos = $("a[href^='mailto:']").map((_, el) => $(el).attr("href") ?? "").get();
+  const tels = $("a[href^='tel:']").map((_, el) => ($(el).attr("href") ?? "").slice(4)).get();
+  const text = $("body")
+    .find("*")
+    .contents()
+    .filter((_, n) => n.type === "text")
+    .map((_, n) => $(n).text())
+    .get()
+    .join(" ")
+    .replace(/\s+/g, " ");
 
   const title = $("title").first().text().trim();
   const description = $('meta[name="description"]').attr("content")?.trim() ?? "";
@@ -85,5 +92,25 @@ export function extractContacts(html: string, pageUrl: string, companyDomain: st
     .map((_, el) => $(el).attr("href") ?? "")
     .get();
 
-  return { contacts: [...found.values()], title, description, text: text.slice(0, 6000), links };
+  return { contacts: collectContacts({ text, mailtos, tels, pageUrl, companyDomain }), title, description, text: text.slice(0, 6000), links };
+}
+
+/** The same, for a page Tavily returned as markdown. */
+export function extractContactsFromMarkdown(markdown: string, pageUrl: string, companyDomain: string) {
+  const targets = (scheme: string) => [...markdown.matchAll(new RegExp(`${scheme}:([^\\s)\\]>"']+)`, "gi"))].map((m) => m[1]);
+  const text = markdown
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ") // images
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // links: keep the words
+    .replace(/[#>*_`|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const lines = markdown.split(/\r?\n/).map((l) => l.trim());
+  const title = (lines.find((l) => /^#{1,2}\s/.test(l)) ?? "").replace(/^#+\s*/, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+  const description = lines.find((l) => l.length > 60 && !/^[#!\[|>-]/.test(l)) ?? "";
+  return {
+    contacts: collectContacts({ text, mailtos: targets("mailto"), tels: targets("tel"), pageUrl, companyDomain }),
+    title,
+    description: description.slice(0, 300),
+    text: text.slice(0, 6000),
+  };
 }

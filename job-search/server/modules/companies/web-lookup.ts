@@ -4,12 +4,14 @@ import { z } from "zod";
 import { isJunkEmail, labelForEmail } from "./crawler/contact-extractor";
 import { normalizeDomain } from "./crawler/domain";
 import { env, features } from "@/lib/env";
+import { OPENAI_TIMEOUT_MS } from "@/server/integrations/openai";
 
 export type WebContact = { kind: "phone" | "email"; value: string; label: string | null; sourceUrl: string; confidence: number };
 export type WebLookup = { website: string | null; contacts: WebContact[] };
 
 const g = globalThis as unknown as { __openaiWeb?: OpenAI };
-const client = () => (g.__openaiWeb ??= new OpenAI({ apiKey: env().OPENAI_API_KEY }));
+// Same limits as the main client: a web search runs inside an Inngest step.
+const client = () => (g.__openaiWeb ??= new OpenAI({ apiKey: env().OPENAI_API_KEY, timeout: OPENAI_TIMEOUT_MS, maxRetries: 1 }));
 
 export const webSearchEnabled = () => features.openai();
 
