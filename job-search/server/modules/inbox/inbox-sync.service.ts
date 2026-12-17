@@ -1,4 +1,5 @@
 
+import { isBlocked } from "@/server/modules/account/account.repository";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { companies, emails, inboxMessages, userProfiles } from "@/lib/db/schema";
@@ -23,6 +24,8 @@ const OUTCOME_TEXT: Record<string, string> = {
 
 /** Read recent Gmail, classify each new message, and move board entries on company replies. */
 export async function syncInbox(userId: string) {
+  // A sync queued before the account was blocked does nothing.
+  if (await isBlocked(userId)) return;
   let listing;
   try {
     listing = await listRecentInbox(userId, 2, 50);

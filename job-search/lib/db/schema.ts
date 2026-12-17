@@ -525,3 +525,19 @@ export const userMemories = pgTable(
     index("user_memories_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
   ],
 );
+
+// Every change an admin makes to a user (plan, credits, block), for accountability.
+// Plain ids, not foreign keys, so the record outlives either account.
+export const adminActions = pgTable(
+  "admin_actions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adminUserId: text("admin_user_id").notNull(),
+    adminEmail: text("admin_email").notNull(),
+    targetUserId: text("target_user_id").notNull(),
+    action: text("action").notNull(),
+    detail: jsonb("detail").$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("admin_actions_target_idx").on(t.targetUserId, t.createdAt)],
+);

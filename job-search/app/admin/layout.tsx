@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Providers } from "@/components/providers";
 import { Wordmark } from "@/components/ui";
-import { isAdminEmail } from "@/lib/admin";
+import { isAdminEmail } from "@/server/modules/admin/admin.service";
 import { getSessionUser } from "@/lib/session";
 
 export const instant = false;

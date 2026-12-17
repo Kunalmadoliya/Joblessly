@@ -16,3 +16,9 @@ export async function userExists(userId: string) {
   const row = await db.query.user.findFirst({ where: eq(user.id, userId), columns: { id: true } });
   return Boolean(row);
 }
+
+/** True if an admin blocked this account. A missing account counts as blocked. */
+export async function isBlocked(userId: string) {
+  const row = await db.query.user.findFirst({ where: eq(user.id, userId), columns: { banned: true } });
+  return !row || row.banned === true;
+}

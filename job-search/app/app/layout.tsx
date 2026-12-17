@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Providers } from "@/components/providers";
-import { isAdminEmail } from "@/lib/admin";
+import { isAdminEmail } from "@/server/modules/admin/admin.service";
 import { getSessionUser } from "@/lib/session";
 
 export const instant = false;

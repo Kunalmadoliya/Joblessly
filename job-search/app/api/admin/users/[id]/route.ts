@@ -1,10 +1,7 @@
-import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { isAdminEmail, setBlocked, setExtras, setPlan, userDetail } from "@/lib/admin";
 import { adminRoute } from "@/lib/admin-route";
-import { HttpError, parseJson } from "@/lib/api";
-import { db } from "@/lib/db";
-import { user } from "@/lib/db/schema";
+import { parseJson } from "@/lib/api";
+import { changeUser, userDetail } from "@/server/modules/admin/admin.service";
 
 const credit = z.number().int().min(0).max(100_000);
 const action = z.discriminatedUnion("action", [
@@ -16,16 +13,4 @@ const action = z.discriminatedUnion("action", [
 
 export const GET = adminRoute<{ id: string }>(({ params }) => userDetail(params.id));
 
-export const PATCH = adminRoute<{ id: string }>(async ({ req, params }) => {
-  const body = await parseJson(req, action);
-  if (body.action === "plan") await setPlan(params.id, body.plan, body.days);
-  if (body.action === "credits") await setExtras(params.id, body);
-  if (body.action === "block") {
-    const target = await db.query.user.findFirst({ where: eq(user.id, params.id), columns: { email: true } });
-    if (!target) throw new HttpError(404, "No such user.");
-    if (isAdminEmail(target.email)) throw new HttpError(400, "Admins can't be blocked here. Remove them from ADMIN_EMAILS first.");
-    await setBlocked(params.id, true, body.reason ?? null);
-  }
-  if (body.action === "unblock") await setBlocked(params.id, false, null);
-  return { ok: true };
-});
+export const PATCH = adminRoute<{ id: string }>(async ({ req, params, admin }) => changeUser(admin, params.id, await parseJson(req, action)));

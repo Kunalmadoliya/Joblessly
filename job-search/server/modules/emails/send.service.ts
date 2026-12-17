@@ -1,4 +1,5 @@
 import { NonRetriableError } from "inngest";
+import { isBlocked } from "@/server/modules/account/account.repository";
 import { commit, refund } from "@/server/modules/billing/billing.service";
 import { GmailNotConnected, sendGmail } from "@/server/modules/gmail/gmail.service";
 import { ensureEntry, logActivity, moveEntry } from "@/server/modules/pipeline/pipeline.service";
@@ -10,6 +11,8 @@ import { findEmail, findUserName, markEmailFailed, markEmailSent } from "./email
 export async function sendApprovedEmail({ emailId, userId, periodKey }: EmailSendApproved) {
   const email = await findEmail(userId, emailId);
   if (!email || email.status === "sent") return { skipped: true };
+  // An email approved before the account was blocked must not go out after it.
+  if (await isBlocked(userId)) throw new NonRetriableError("This account is blocked, so the email wasn't sent.");
   const fromName = await findUserName(userId);
 
   let res: Awaited<ReturnType<typeof sendGmail>>;

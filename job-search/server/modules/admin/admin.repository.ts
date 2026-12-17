@@ -1,26 +1,8 @@
-import "server-only";
 import { count, desc, eq, gte, ilike, or, sql, sum } from "drizzle-orm";
-import { HttpError } from "./api";
-import { db } from "./db";
-import { usage } from "@/server/modules/billing/billing.service";
-import { callbacks, crawlJobs, emails, entitlements, payments, session, user } from "./db/schema";
-import { env } from "./env";
-import { getSessionUser } from "./session";
+import { db } from "@/lib/db";
+import { adminActions, callbacks, crawlJobs, emails, entitlements, payments, session, user } from "@/lib/db/schema";
 
-export function isAdminEmail(email: string) {
-  return env()
-    .ADMIN_EMAILS.split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(email.toLowerCase());
-}
-
-export async function requireAdmin() {
-  const u = await getSessionUser();
-  if (!u) throw new HttpError(401, "Sign in to continue.", "unauthorized");
-  if (!isAdminEmail(u.email)) throw new HttpError(404, "Not found.");
-  return u;
-}
+// Database access for the admin area. Reads across all users; only admin routes call it.
 
 const startOfIstDay = () => {
   const ist = new Date(Date.now() + 5.5 * 3600_000);
@@ -56,8 +38,11 @@ export async function overview() {
   };
 }
 
+/** Escape LIKE wildcards so a search for "a_b" or "50%" matches those characters literally. */
+const likeText = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
 export async function listUsers(q: string) {
-  const where = q ? or(ilike(user.email, `%${q}%`), ilike(user.name, `%${q}%`)) : undefined;
+  const where = q ? or(ilike(user.email, likeText(q)), ilike(user.name, likeText(q))) : undefined;
   return db
     .select({
       id: user.id,
@@ -97,7 +82,7 @@ export async function recentPayments() {
     .limit(30);
 }
 
-export async function setPlan(userId: string, plan: "free" | "pro" | "lifetime", days: number) {
+export async function setPlanRow(userId: string, plan: "free" | "pro" | "lifetime", days: number) {
   const periodEnd = plan === "pro" ? new Date(Date.now() + days * 86_400_000) : null;
   await db
     .insert(entitlements)
@@ -122,44 +107,59 @@ export async function dailySeries(userId?: string): Promise<DayPoint[]> {
   return (res.rows as DayPoint[]).map((r) => ({ day: r.day, signups: Number(r.signups), searches: Math.max(0, Number(r.searches)), emails: Math.max(0, Number(r.emails)), ai: Math.max(0, Number(r.ai)) }));
 }
 
-export async function userDetail(id: string) {
-  const u = await db.query.user.findFirst({ where: eq(user.id, id), columns: { id: true, name: true, email: true, createdAt: true, banned: true, banReason: true } });
-  if (!u) throw new HttpError(404, "No such user.");
-  const [ent, credits, series, totals] = await Promise.all([
-    db.query.entitlements.findFirst({ where: eq(entitlements.userId, id) }),
-    usage(id),
-    dailySeries(id),
-    db.execute(sql`select
+export async function setExtrasRow(userId: string, extras: { site: number; email: number; ai: number }) {
+  const set = { extraSite: extras.site, extraEmail: extras.email, extraAi: extras.ai };
+  await db.insert(entitlements).values({ userId, plan: "free", ...set }).onConflictDoUpdate({ target: entitlements.userId, set });
+}
+
+export async function setBlockedRow(userId: string, blocked: boolean, reason: string | null) {
+  await db.update(user).set({ banned: blocked, banReason: blocked ? reason : null }).where(eq(user.id, userId));
+  if (blocked) await db.delete(session).where(eq(session.userId, userId));
+}
+
+export async function findUserBasics(id: string) {
+  return (
+    (await db.query.user.findFirst({ where: eq(user.id, id), columns: { id: true, name: true, email: true, createdAt: true, banned: true, banReason: true } })) ??
+    null
+  );
+}
+
+export async function findEntitlement(userId: string) {
+  return (await db.query.entitlements.findFirst({ where: eq(entitlements.userId, userId) })) ?? null;
+}
+
+export async function userTotals(id: string) {
+  const res = await db.execute(sql`select
       (select count(*) from pipeline_entries where user_id = ${id})::int as companies,
       (select count(*) from emails where user_id = ${id} and status = 'sent')::int as sent,
       (select coalesce(sum(amount),0) from usage_events where user_id = ${id} and meter = 'site')::int as searches,
       (select coalesce(sum(amount),0) from usage_events where user_id = ${id} and meter = 'ai')::int as ai,
       (select count(*) from user_memories where user_id = ${id})::int as memories,
-      (select max(updated_at) from session where user_id = ${id}) as last_active`),
-  ]);
-  const t = totals.rows[0] as Record<string, unknown>;
+      (select max(updated_at) from session where user_id = ${id}) as last_active`);
+  const t = res.rows[0] as Record<string, unknown>;
   return {
-    user: u,
-    plan: ent?.plan ?? "free",
-    periodEnd: ent?.periodEnd ?? null,
-    extras: { site: ent?.extraSite ?? 0, email: ent?.extraEmail ?? 0, ai: ent?.extraAi ?? 0 },
-    credits,
-    series,
-    totals: { companies: Number(t.companies), sent: Number(t.sent), searches: Number(t.searches), ai: Number(t.ai), memories: Number(t.memories), lastActive: (t.last_active as string | null) ?? null },
+    companies: Number(t.companies),
+    sent: Number(t.sent),
+    searches: Number(t.searches),
+    ai: Number(t.ai),
+    memories: Number(t.memories),
+    lastActive: (t.last_active as string | null) ?? null,
   };
 }
 
-export async function setExtras(userId: string, extras: { site: number; email: number; ai: number }) {
-  const set = { extraSite: extras.site, extraEmail: extras.email, extraAi: extras.ai };
-  await db.insert(entitlements).values({ userId, plan: "free", ...set }).onConflictDoUpdate({ target: entitlements.userId, set });
+export async function insertAdminAction(row: typeof adminActions.$inferInsert) {
+  await db.insert(adminActions).values(row);
 }
 
-export async function setBlocked(userId: string, blocked: boolean, reason: string | null) {
-  await db.update(user).set({ banned: blocked, banReason: blocked ? reason : null }).where(eq(user.id, userId));
-  if (blocked) await db.delete(session).where(eq(session.userId, userId));
+export async function listAdminActions(targetUserId: string, limit = 20) {
+  return db
+    .select({ action: adminActions.action, detail: adminActions.detail, adminEmail: adminActions.adminEmail, createdAt: adminActions.createdAt })
+    .from(adminActions)
+    .where(eq(adminActions.targetUserId, targetUserId))
+    .orderBy(desc(adminActions.createdAt))
+    .limit(limit);
 }
 
-export type UserDetail = Awaited<ReturnType<typeof userDetail>>;
 export type Overview = Awaited<ReturnType<typeof overview>>;
 export type AdminUser = Awaited<ReturnType<typeof listUsers>>[number];
 export type AdminPayment = Awaited<ReturnType<typeof recentPayments>>[number];

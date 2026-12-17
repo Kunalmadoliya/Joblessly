@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 import { createPortal } from "react-dom";
-import type { AdminPayment, AdminUser, DayPoint, Overview, UserDetail } from "@/lib/admin";
+import type { AdminPayment, AdminUser, DayPoint, Overview, UserDetail } from "@/server/modules/admin/admin.service";
 import { api, type Jsonify } from "@/lib/client/api";
 import { shortDate, timeAgo } from "./format";
 import { DailyBars } from "./charts";

@@ -1,14 +1,18 @@
 import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { companies, crawlJobs, pipelineEntries, userProfiles } from "@/lib/db/schema";
+import { companies, crawlJobs, pipelineEntries, user, userProfiles } from "@/lib/db/schema";
 import { logActivity } from "@/server/modules/pipeline/pipeline.service";
 import { publish } from "@/server/realtime/publish";
 import { inngest } from "@/server/inngest/client";
 import { crawlRequested, inboxSyncRequested } from "@/server/inngest/events";
 
-/** Queue an inbox sync for every user who turned it on. One event per user per 10-minute slot. */
+/** Queue an inbox sync for every user who turned it on (blocked accounts excluded). One event per user per 10-minute slot. */
 export async function fanOutInboxSync() {
-  const users = await db.select({ userId: userProfiles.userId }).from(userProfiles).where(eq(userProfiles.inboxSyncEnabled, true));
+  const users = await db
+    .select({ userId: userProfiles.userId })
+    .from(userProfiles)
+    .innerJoin(user, eq(user.id, userProfiles.userId))
+    .where(and(eq(userProfiles.inboxSyncEnabled, true), eq(user.banned, false)));
   if (!users.length) return { users: 0 };
   const slot = Math.floor(Date.now() / 600_000);
   await inngest.send(users.map((u) => inboxSyncRequested.create({ userId: u.userId }, { id: `inbox-${u.userId}-${slot}` })));
