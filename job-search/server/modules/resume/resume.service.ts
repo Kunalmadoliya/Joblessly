@@ -2,8 +2,8 @@ import "server-only";
 import { aiEnabled, profileFromResume } from "@/lib/ai";
 import { HttpError } from "@/lib/api";
 import { commit, refund, spend } from "@/server/modules/billing/billing.service";
-import { forgetSource, remember } from "@/lib/memory";
-import { rateLimit } from "@/lib/ratelimit";
+import { forgetSource, remember } from "@/server/modules/memory/memory.service";
+import { rateLimit } from "@/server/cache/rate-limit";
 import { inngest } from "@/server/inngest/client";
 import { resumeUploaded } from "@/server/inngest/events";
 import {

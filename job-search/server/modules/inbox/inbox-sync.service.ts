@@ -2,13 +2,13 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { companies, emails, inboxMessages, userProfiles } from "@/lib/db/schema";
-import { remember } from "@/lib/memory";
-import { decide } from "@/lib/mail/classify";
+import { remember } from "@/server/modules/memory/memory.service";
+import { decide } from "@/server/modules/inbox/classify";
 import { addLabel, archiveWithLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox } from "@/server/modules/gmail/gmail.service";
 import { ensureEntry, logActivity, moveEntry } from "@/server/modules/pipeline/pipeline.service";
 import { autoMoveAllowed, statusForReply } from "@/server/modules/pipeline/transitions";
 import { findEntry } from "@/server/modules/pipeline/pipeline.repository";
-import { publish } from "@/lib/queue/events";
+import { publish } from "@/server/realtime/publish";
 
 
 const OUTCOME_TEXT: Record<string, string> = {

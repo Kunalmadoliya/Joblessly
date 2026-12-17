@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { keys } from "@/lib/client/queries";
-import type { TimedEvent } from "@/lib/queue/events";
+import type { TimedEvent } from "@/server/realtime/events";
 
 type CallbackDue = Extract<TimedEvent, { type: "callback.due" }>;
 type ToastApi = { toasts: CallbackDue[]; dismiss: (id: string) => void };

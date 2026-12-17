@@ -1,6 +1,6 @@
 import "server-only";
 import { HttpError } from "@/lib/api";
-import { rateLimit } from "@/lib/ratelimit";
+import { rateLimit } from "@/server/cache/rate-limit";
 import { inngest } from "@/server/inngest/client";
 import { crawlRequested, importRequested } from "@/server/inngest/events";
 import { refund, reserve, usage } from "@/server/modules/billing/billing.service";

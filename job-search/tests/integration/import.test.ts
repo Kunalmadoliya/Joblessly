@@ -13,8 +13,8 @@ vi.mock("@/server/inngest/client", () => ({
     },
   },
 }));
-vi.mock("@/lib/ratelimit", () => ({ rateLimit: async () => undefined }));
-vi.mock("@/lib/queue/events", () => ({ publish: async () => undefined }));
+vi.mock("@/server/cache/rate-limit", () => ({ rateLimit: async () => undefined }));
+vi.mock("@/server/realtime/publish", () => ({ publish: async () => undefined }));
 
 describe.skipIf(!hasTestDb)("spreadsheet import", async () => {
   const { db } = await import("@/lib/db");

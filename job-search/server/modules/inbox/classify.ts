@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm";
-import { classifyMail, embed, aiEnabled, type MailVerdict } from "../ai";
-import { db } from "../db";
-import { classificationFeedback, companies, emails, pipelineEntries, senderMemory } from "../db/schema";
+import { classifyMail, embed, aiEnabled, type MailVerdict } from "@/lib/ai";
+import { db } from "@/lib/db";
+import { classificationFeedback, companies, emails, pipelineEntries, senderMemory } from "@/lib/db/schema";
 import type { InboxItem } from "@/server/integrations/gmail-api";
 
 export type Decision = {

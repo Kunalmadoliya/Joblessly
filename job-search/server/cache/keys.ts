@@ -5,4 +5,10 @@ export const keys = {
   gmailAccessToken: (userId: string) => `gmail:at:${userId}`,
   /** Held while one process refreshes a user's Gmail token. */
   gmailRefreshLock: (userId: string) => `lock:gmail-refresh:${userId}`,
+  /** Pub/sub channel the open tabs of one user listen on (/api/events). */
+  userChannel: (userId: string) => `events:user:${userId}`,
+  /** The user's last 50 events, for the activity feed. */
+  userFeed: (userId: string) => `feed:user:${userId}`,
+  /** Fixed-window rate limit counter. */
+  rateLimit: (name: string, window: number) => `rl:${name}:${window}`,
 };

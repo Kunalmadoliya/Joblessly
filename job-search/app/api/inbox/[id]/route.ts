@@ -3,7 +3,7 @@ import { z } from "zod";
 import { authed, HttpError, parseJson } from "@/lib/api";
 import { db } from "@/lib/db";
 import { inboxMessages } from "@/lib/db/schema";
-import { learnFromCorrection } from "@/lib/mail/classify";
+import { learnFromCorrection } from "@/server/modules/inbox/classify";
 import { ensureEntry, moveEntry } from "@/server/modules/pipeline/pipeline.service";
 import { statusForReply } from "@/server/modules/pipeline/transitions";
 import { inboxCorrection } from "@/lib/validators";

@@ -2,7 +2,7 @@ import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { companies, crawlJobs, pipelineEntries, userProfiles } from "@/lib/db/schema";
 import { logActivity } from "@/server/modules/pipeline/pipeline.service";
-import { publish } from "@/lib/queue/events";
+import { publish } from "@/server/realtime/publish";
 import { inngest } from "@/server/inngest/client";
 import { crawlRequested, inboxSyncRequested } from "@/server/inngest/events";
 

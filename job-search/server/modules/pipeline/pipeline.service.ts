@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { HttpError } from "@/lib/api";
-import { publish } from "@/lib/queue/events";
+import { publish } from "@/server/realtime/publish";
 import type { activityInput, pipelinePatch } from "@/lib/validators";
 import { dismissPendingForEntry } from "@/server/modules/callbacks/callbacks.repository";
 import { scheduleCallback } from "@/server/modules/callbacks/callbacks.service";

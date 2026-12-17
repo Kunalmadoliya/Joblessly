@@ -2,7 +2,7 @@ import "server-only";
 import { NonRetriableError } from "inngest";
 import { HttpError } from "@/lib/api";
 import { PLANS } from "@/lib/billing/plans";
-import { rateLimit } from "@/lib/ratelimit";
+import { rateLimit } from "@/server/cache/rate-limit";
 import { inngest } from "@/server/inngest/client";
 import { paymentEventData, paymentEventReceived, type PaymentEvent } from "@/server/inngest/events";
 import * as razorpay from "@/server/integrations/razorpay";

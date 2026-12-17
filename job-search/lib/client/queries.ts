@@ -3,9 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Usage } from "@/server/modules/billing/billing.service";
 import type { CallbackRow } from "@/server/modules/callbacks/callbacks.service";
-import type { MemoryRow } from "@/lib/memory";
+import type { MemoryRow } from "@/server/modules/memory/memory.service";
 import type { CompanyDetail, InboxRow, JobRow, PipelineRow } from "@/lib/data";
-import type { TimedEvent } from "@/lib/queue/events";
+import type { TimedEvent } from "@/server/realtime/events";
 import { api } from "./api";
 import { runAndWait } from "./runs";
 

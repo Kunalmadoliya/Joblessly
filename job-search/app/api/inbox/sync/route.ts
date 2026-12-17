@@ -2,7 +2,7 @@ import { authed, HttpError } from "@/lib/api";
 import { gmailAccess } from "@/server/modules/gmail/gmail.service";
 import { inngest } from "@/server/inngest/client";
 import { inboxSyncRequested } from "@/server/inngest/events";
-import { rateLimit } from "@/lib/ratelimit";
+import { rateLimit } from "@/server/cache/rate-limit";
 
 export const POST = authed(async ({ user }) => {
   const access = await gmailAccess(user.id);

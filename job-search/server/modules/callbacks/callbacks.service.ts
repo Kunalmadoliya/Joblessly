@@ -1,5 +1,5 @@
 import { HttpError } from "@/lib/api";
-import { publish } from "@/lib/queue/events";
+import { publish } from "@/server/realtime/publish";
 import { inngest } from "@/server/inngest/client";
 import { callbackScheduled } from "@/server/inngest/events";
 import { insertActivity } from "@/server/modules/pipeline/pipeline.repository";
