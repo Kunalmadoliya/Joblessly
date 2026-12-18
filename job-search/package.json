@@ -17,6 +17,7 @@
     "test:integration": "vitest run --project integration"
   },
   "dependencies": {
+    "@better-auth/infra": "^0.4.36",
     "@imagekit/nodejs": "^7.15.0",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.7",

@@ -1,3 +1,4 @@
+import { dash } from "@better-auth/infra";
 import { APIError, betterAuth } from "better-auth";
 import { eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -88,7 +89,8 @@ function createAuth() {
     },
     rateLimit: { enabled: true, window: 60, max: 100 },
     advanced: { useSecureCookies: process.env.NODE_ENV === "production" },
-    plugins: [nextCookies()],
+    // dash() reads BETTER_AUTH_API_KEY from the environment.
+    plugins: [dash(), nextCookies()],
   });
 }
 
