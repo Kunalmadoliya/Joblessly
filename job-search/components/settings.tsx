@@ -517,13 +517,13 @@ function Memories() {
 
 function Row({ on, title, hint, action }: { on: boolean; title: string; hint: string; action: React.ReactNode }) {
   return (
-    <li className="flex gap-3">
-      <span aria-hidden className={cx("mt-1 grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold", on ? "bg-brand text-on-brand" : "border border-line-strong")}>{on ? "✓" : ""}</span>
-      <div className="min-w-0 flex-1">
+    <li className="tile flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-4">
+      <span aria-hidden className={cx("grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold", on ? "bg-good text-white" : "border border-line-strong bg-sheet")}>{on ? "✓" : ""}</span>
+      <div className="min-w-0 flex-1 basis-[13rem]">
         <p className="text-[15px] font-semibold">{title}</p>
         <p className="mt-0.5 text-[13px] text-muted">{hint}</p>
-        <div className="mt-2.5">{action}</div>
       </div>
+      <div className="shrink-0 pl-10 sm:pl-0">{action}</div>
     </li>
   );
 }
@@ -555,17 +555,17 @@ export function GmailPanel() {
   });
 
   return (
-    <Panel id="gmail" className="scroll-mt-24" title="Gmail" description="Turn on only what you need.">
+    <Panel id="gmail" className="flex scroll-mt-24 flex-col" title="Gmail" description="Connect it to send emails from your own address.">
       {!g ? null : !g.googleConfigured ? (
         <Empty>Google sign-in isn&rsquo;t set up on this server yet.</Empty>
       ) : (
         <>
-          <ul className="space-y-5">
+          <ul className="space-y-3">
             <Row
               on={g.canSend}
               title="Send emails you approve"
               hint="Only when you press Send."
-              action={g.canSend ? <span className="text-[13px] font-semibold text-brand">Connected</span> : <Button tone="outline" size="sm" onClick={() => link([SEND])}>Connect Gmail</Button>}
+              action={g.canSend ? <span className="text-[13px] font-semibold text-good">Connected</span> : <Button size="sm" onClick={() => link([SEND])}>Connect Gmail</Button>}
             />
             <Row
               on={g.inboxSyncEnabled}
@@ -583,7 +583,12 @@ export function GmailPanel() {
               }
             />
           </ul>
-          <p className="mt-5 text-[13px] text-muted">We keep only sender, subject and preview. Never attachments or passwords.</p>
+          <p className="mt-auto flex items-start gap-2 pt-6 text-[13px] text-muted">
+            <svg viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+            </svg>
+            We keep only sender, subject and preview. Never attachments or passwords.
+          </p>
           {(g.canSend || g.canRead) &&
             (confirm ? (
               <div className="tile mt-4 rounded-xl p-4 text-[13px]">
