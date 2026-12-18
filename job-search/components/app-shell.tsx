@@ -64,7 +64,7 @@ export function AppShell({ user, isAdmin, children }: { user: User; isAdmin: boo
               </div>
             </div>
           </header>
-          <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-5 pb-16 pt-6 md:px-8 lg:px-10 lg:pt-10">
+          <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-5 pb-16 pt-6 md:px-8 lg:px-10 lg:pt-10">
             <PageTransition>{children}</PageTransition>
           </main>
         </div>

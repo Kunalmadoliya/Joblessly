@@ -66,10 +66,10 @@ export function Board() {
                   {STATUS_UI[col.status].label}
                   <span className="tabular ml-auto rounded-full bg-sheet px-2 py-0.5 text-[12px] text-muted ring-1 ring-line">{items.length}</span>
                 </h2>
-                <ul className="flex min-h-32 flex-1 flex-col gap-2">
+                <ul className="flex flex-col gap-2">
                   {isLoading && <li className="h-24 animate-pulse rounded-[14px] bg-sheet motion-reduce:animate-none" />}
                   {!isLoading && items.length === 0 && (
-                    <li className="grid flex-1 place-items-center rounded-[14px] border border-dashed border-line-strong/70 px-3 py-6 text-center text-[12.5px] text-muted">{col.empty}</li>
+                    <li className="rounded-[14px] border border-dashed border-line-strong/70 px-3 py-5 text-center text-[12.5px] text-muted">{col.empty}</li>
                   )}
                   {items.map((r) => (
                     <Card key={r.id} row={r} onMove={(status) => move.mutate({ id: r.id, status })} />
@@ -100,17 +100,18 @@ function Card({ row, onMove }: { row: Row; onMove: (s: Status) => void }) {
           {row.company.name}
         </Link>
         <p className="truncate text-[12px] text-muted">{row.company.industry ?? row.company.domain}</p>
-        {row.contact?.value && (
-          <p className="tabular mt-2 truncate text-[13px]">
-            {row.contact.kind === "phone" ? (
-              <a href={`tel:${row.contact.value}`} className="font-medium text-brand">{formatPhone(row.contact.value)}</a>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="tabular min-w-0 truncate text-[13px]">
+            {row.contact?.value ? (
+              row.contact.kind === "phone" ? (
+                <a href={`tel:${row.contact.value}`} className="font-medium text-brand">{formatPhone(row.contact.value)}</a>
+              ) : (
+                <span className="text-ink-soft" title={row.contact.value}>{row.contact.value}</span>
+              )
             ) : (
-              <span className="text-ink-soft">{row.contact.value}</span>
+              <span className="text-muted">No contact yet</span>
             )}
-          </p>
-        )}
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
-          <span className={cx("truncate text-[12px]", overdue ? "font-medium text-brand" : "text-muted")}>{note}</span>
+          </span>
           <label className="sr-only" htmlFor={`mv-${row.id}`}>Move {row.company.name}</label>
           <select
             id={`mv-${row.id}`}
@@ -123,6 +124,7 @@ function Card({ row, onMove }: { row: Row; onMove: (s: Status) => void }) {
             ))}
           </select>
         </div>
+        {note && <p className={cx("mt-2 truncate text-[12px]", overdue ? "font-medium text-brand" : "text-muted")}>{note}</p>}
       </div>
     </motion.li>
   );

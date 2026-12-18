@@ -210,8 +210,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
         </div>
       </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-2 [&>*:last-child]:flex-1">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-3">
           <RolesCard profile={profile} roles={roles} />
           <Panel title="Resume" aside={<button className="font-medium text-brand hover:underline disabled:opacity-60" disabled={resume.busy} onClick={resume.pick}>{resume.busy ? "Reading…" : "Replace"}</button>}>
             {profile.resumeText ? (
@@ -238,12 +237,8 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
               <Empty>Not set. Emails end with your name.</Empty>
             )}
           </Panel>
-        </div>
-
-        <div className="flex min-w-0 flex-col [&>*]:flex-1">
-          <Memories />
-        </div>
       </div>
+      <Memories />
     </div>
   );
 }
@@ -270,7 +265,7 @@ function RolesCard({ profile, roles }: { profile: Profile; roles: string[] }) {
   const tooLong = [...roles, draft.trim()].join(", ").length > 300;
 
   return (
-    <Panel title="Roles you want" description="Drafts are written for these roles.">
+    <Panel className="min-w-0 md:col-span-2 xl:col-span-1" title="Roles you want" description="Drafts are written for these roles.">
       <ul className="flex flex-wrap gap-2">
         <AnimatePresence initial={false}>
           {roles.map((r) => (
@@ -460,12 +455,12 @@ function Memories() {
   ];
   const [all, setAll] = useState(false);
   const matching = (data ?? []).filter((m) => filter === "all" || m.source === filter);
-  const shown = all ? matching : matching.slice(0, 5);
+  const shown = all ? matching : matching.slice(0, 6);
 
   return (
     <Panel title="What AI remembers" description="Facts used in your emails. Remove anything wrong.">
       <form
-        className="flex gap-2"
+        className="flex max-w-2xl gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (text.trim().length >= 4) add.mutate();
@@ -481,8 +476,8 @@ function Memories() {
         <Segmented label="Filter memories" role="tablist" options={options} value={filter} onChange={setFilter} className="mt-4 flex-wrap" itemClassName="h-8 px-3 text-[13px]" pillClassName="bg-paper" activeClassName="text-ink" />
       )}
 
-      <ul className="mt-4 divide-y divide-line border-t border-line">
-        {data?.length === 0 && <li className="py-5"><Empty>Nothing yet. Upload your resume to start.</Empty></li>}
+      <ul className="mt-5 grid gap-3 md:grid-cols-2">
+        {data?.length === 0 && <li className="md:col-span-2"><Empty>Nothing yet. Upload your resume to start.</Empty></li>}
         <AnimatePresence initial={false}>
           {shown.map((m) => (
             <motion.li
@@ -490,23 +485,29 @@ function Memories() {
               layout="position"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
+              exit={{ opacity: 0, scale: 0.97 }}
               transition={{ duration: 0.2, ease: EASE_OUT }}
-              className="group flex items-start gap-3 overflow-hidden py-3.5"
+              className="flex items-start gap-3 rounded-[14px] border border-line bg-sheet p-4 transition-colors hover:border-line-strong"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] leading-snug">{m.content}</p>
-                <p className="mt-0.5 text-[12px] text-muted">{SOURCE[m.source]}, {timeAgo(m.createdAt)}</p>
+                <p className="text-[14px] leading-relaxed">{m.content}</p>
+                <p className="mt-1.5 text-[12px] text-muted">{SOURCE[m.source]}, {timeAgo(m.createdAt)}</p>
               </div>
-              <button className="shrink-0 rounded-full px-2 py-1 text-[12.5px] font-medium text-muted transition-colors hover:bg-paper hover:text-ink lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" disabled={del.isPending} onClick={() => del.mutate(m.id)} aria-label={`Forget: ${m.content}`}>
-                Forget
+              <button
+                className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-paper hover:text-ink"
+                disabled={del.isPending}
+                onClick={() => del.mutate(m.id)}
+                aria-label={`Forget: ${m.content}`}
+                title="Forget"
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M7 7l10 10M17 7 7 17" /></svg>
               </button>
             </motion.li>
           ))}
         </AnimatePresence>
       </ul>
-      {matching.length > 5 && (
-        <button className="mt-2 w-full rounded-full py-2 text-[13px] font-medium text-brand transition-colors hover:bg-brand-tint" onClick={() => setAll((a) => !a)}>
+      {matching.length > 6 && (
+        <button className="mt-4 w-full rounded-full border border-line py-2.5 text-[13px] font-medium text-brand transition-colors hover:bg-brand-tint" onClick={() => setAll((a) => !a)}>
           {all ? "Show less" : `Show all ${matching.length}`}
         </button>
       )}
