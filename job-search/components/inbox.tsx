@@ -7,6 +7,7 @@ import { api, type Jsonify } from "@/lib/client/api";
 import { keys, useGmail, useInbox } from "@/lib/client/queries";
 import type { InboxRow } from "@/lib/data";
 import { decodeEntities, timeAgo } from "./format";
+import { BrandLoader } from "./brand-loader";
 import { Segmented } from "./motion";
 import { Badge, Button, ButtonLink, Card, PageHeader, cx, type BadgeVariant } from "./ui";
 
@@ -128,7 +129,7 @@ export function Inbox() {
           />
         </div>
         <ul className="space-y-2.5 px-3 pb-3">
-          {list.isLoading && [0, 1, 2].map((i) => <li key={i} className="tile h-[76px] animate-pulse rounded-xl motion-reduce:animate-none" />)}
+          {list.isLoading && <li><BrandLoader className="min-h-[260px]" /></li>}
           {list.data?.length === 0 && (
             <li className="px-6 py-14 text-center">
               <p className="text-[15px] font-medium">{EMPTY[tab][0]}</p>

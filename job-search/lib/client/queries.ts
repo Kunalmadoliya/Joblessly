@@ -6,6 +6,7 @@ import type { CallbackRow } from "@/server/modules/callbacks/callbacks.service";
 import type { MemoryRow } from "@/server/modules/memory/memory.service";
 import type { CompanyDetail, InboxRow, JobRow, PipelineRow } from "@/lib/data";
 import type { TimedEvent } from "@/server/realtime/events";
+import type { EmailDetail, EmailListRow } from "@/server/modules/emails/emails.service";
 import { api } from "./api";
 import { runAndWait } from "./runs";
 
@@ -20,6 +21,8 @@ export const keys = {
   profile: ["profile"] as const,
   callbacks: ["callbacks"] as const,
   memories: ["memories"] as const,
+  emails: ["emails"] as const,
+  email: (id: string) => ["email", id] as const,
 };
 
 export type { Usage } from "@/server/modules/billing/billing.service";
@@ -34,6 +37,9 @@ export const useCompany = (id: string) => useQuery({ queryKey: keys.company(id),
 export const useUsage = () => useQuery({ queryKey: keys.usage, queryFn: () => api<Usage>("/api/usage") });
 export const useFeed = () => useQuery({ queryKey: keys.feed, queryFn: () => api<TimedEvent[]>("/api/feed") });
 export const useInbox = (filter: string) => useQuery({ queryKey: keys.inbox(filter), queryFn: () => api<InboxRow[]>(`/api/inbox?filter=${filter}`) });
+export type { EmailDetail, EmailListRow };
+export const useEmails = () => useQuery({ queryKey: keys.emails, queryFn: () => api<EmailListRow[]>("/api/emails") });
+export const useEmail = (id: string) => useQuery({ queryKey: keys.email(id), queryFn: () => api<EmailDetail>(`/api/emails/${id}`) });
 export const useGmail = () => useQuery({ queryKey: keys.gmail, queryFn: () => api<GmailStatus>("/api/gmail") });
 export const useCallbacks = () => useQuery({ queryKey: keys.callbacks, queryFn: () => api<CallbackRow[]>("/api/callbacks") });
 

@@ -25,6 +25,8 @@ import { CALLBACK_CHOICES, clock, formatPhone, timeAgo, timeUntil } from "./form
 import { GoogleLinks } from "./google-links";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { EASE_OUT, Segmented, SPRING } from "./motion";
+import { BrandLoader } from "./brand-loader";
+import { AttachResume, EMAIL_STATUS } from "./emails";
 import { AnchorButton, Badge, Button, Card, Empty, FieldError, Label, PageHeader, Panel, STATUS_UI, TextLink, cx, inputCls, textareaCls } from "./ui";
 
 type Contact = Jsonify<CompanyDetail["contacts"][number]>;
@@ -35,13 +37,7 @@ export function CompanyView() {
   const { data, error, isLoading } = useCompany(id);
   const [composeTo, setComposeTo] = useState<string | null>(null);
 
-  if (isLoading)
-    return (
-      <div aria-busy className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="surface h-72 animate-pulse rounded-card motion-reduce:animate-none" />
-        <div className="surface h-72 animate-pulse rounded-card motion-reduce:animate-none" />
-      </div>
-    );
+  if (isLoading) return <BrandLoader />;
   if (error || !data)
     return (
       <Panel title="We couldn't open this company">
@@ -116,17 +112,19 @@ export function CompanyView() {
       </AnimatePresence>
 
       {emails.length > 0 && (
-        <Panel title="Sent emails">
-          <ul className="divide-y divide-line border-t border-line text-[14px]">
+        <Panel title="Your emails" aside={<TextLink href="/app/emails">All emails</TextLink>}>
+          <ul className="space-y-2 text-[14px]">
             {emails.map((e) => (
-              <li key={e.id} className="flex items-center justify-between gap-3 py-3">
-                <span className="min-w-0 truncate">
-                  <span className="font-semibold">{e.subject}</span> <span className="text-muted">to {e.toAddress}</span>
-                  {e.error && <span className="block text-[13px] font-semibold">{e.error}</span>}
-                </span>
-                <Badge variant={e.status === "sent" ? "solid" : e.status === "failed" ? "strike" : "soft"}>
-                  {e.status === "sent" && e.sentAt ? `Sent ${timeAgo(e.sentAt)}` : e.status === "sending" ? "Sending…" : e.status === "failed" ? "Not sent" : "Draft"}
-                </Badge>
+              <li key={e.id}>
+                <Link href={`/app/emails/${e.id}`} className="tile tile-hover flex items-center justify-between gap-3 rounded-xl px-4 py-3">
+                  <span className="min-w-0 truncate">
+                    <span className="font-semibold">{e.subject}</span> <span className="text-muted">to {e.toAddress}</span>
+                    {e.error && <span className="block truncate text-[13px] text-muted">{e.error}</span>}
+                  </span>
+                  <Badge variant={EMAIL_STATUS[e.status].badge} className="shrink-0">
+                    {e.status === "sent" && e.sentAt ? `Sent ${timeAgo(e.sentAt)}` : EMAIL_STATUS[e.status].label}
+                  </Badge>
+                </Link>
               </li>
             ))}
           </ul>
@@ -365,7 +363,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
     return (
       <Card variant="inverse" className="p-6 md:p-7" role="status">
         <h2 className="text-[17px] font-semibold">Sending from your Gmail</h2>
-        <p className="mt-1 text-[14px] text-veil">It shows under Sent emails in a few seconds, and the company moves to Awaiting.</p>
+        <p className="mt-1 text-[14px] text-veil">It shows under Your emails in a few seconds, and the company moves to Awaiting.</p>
         <Button tone="inverse" className="mt-5" onClick={onClose}>Done</Button>
       </Card>
     );
@@ -420,19 +418,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
             </div>
           )}
         </form.Field>
-        {resumeFile ? (
-          <label className="tile flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-[14px]">
-            <input type="checkbox" className="size-4 accent-[var(--color-brand)]" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
-            <span className="min-w-0 flex-1">
-              <span className="font-semibold">Attach my resume</span>
-              <span className="block truncate text-[13px] text-muted">{resumeFile.name}</span>
-            </span>
-          </label>
-        ) : (
-          <p className="text-[13px] text-muted">
-            <TextLink href="/app/settings">Upload your resume</TextLink> to attach it to emails.
-          </p>
-        )}
+        <AttachResume file={resumeFile} checked={attach} onChange={setAttach} />
         {sendError && (
           <p className="text-[14px] font-semibold" role="alert">
             {sendError.message}{" "}

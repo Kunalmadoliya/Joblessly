@@ -7,6 +7,7 @@ import type { Jsonify } from "@/lib/client/api";
 import { useMoveEntry, usePipeline } from "@/lib/client/queries";
 import type { PipelineRow } from "@/lib/data";
 import { formatPhone, shortDate } from "./format";
+import { BrandLoader } from "./brand-loader";
 import { SPRING } from "./motion";
 import { ButtonLink, PageHeader, STATUS_UI, cx } from "./ui";
 
@@ -27,6 +28,7 @@ export function Board() {
   const [over, setOver] = useState<Status | null>(null);
   const total = data?.length ?? 0;
 
+  if (isLoading) return <BrandLoader />;
   return (
     <div>
       <PageHeader
@@ -67,8 +69,7 @@ export function Board() {
                   <span className="chip tabular ml-auto grid h-7 min-w-7 place-items-center rounded-[10px] px-2 text-[12px] text-muted">{items.length}</span>
                 </h2>
                 <ul className="flex flex-col gap-2.5">
-                  {isLoading && <li className="tile h-24 animate-pulse rounded-xl motion-reduce:animate-none" />}
-                  {!isLoading && items.length === 0 && (
+                  {items.length === 0 && (
                     <li className="well rounded-xl px-3 py-5 text-center text-[12.5px] text-muted">{col.empty}</li>
                   )}
                   {items.map((r) => (

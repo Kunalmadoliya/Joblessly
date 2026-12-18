@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { emails, user } from "@/lib/db/schema";
+import { companies, emails, user } from "@/lib/db/schema";
 
 // Database access for outreach emails. Every query is scoped by userId.
 
@@ -43,6 +43,50 @@ export async function markEmailFailed(userId: string, id: string, error: string)
     .update(emails)
     .set({ status: "failed", error })
     .where(and(eq(emails.id, id), eq(emails.userId, userId)));
+}
+
+const listColumns = {
+  id: emails.id,
+  companyId: emails.companyId,
+  companyName: companies.name,
+  companyDomain: companies.domain,
+  toAddress: emails.toAddress,
+  subject: emails.subject,
+  status: emails.status,
+  error: emails.error,
+  sentAt: emails.sentAt,
+  updatedAt: emails.updatedAt,
+};
+
+/** The user's emails, newest change first, with the company each went to. */
+export async function listEmails(userId: string, limit = 300) {
+  return db
+    .select(listColumns)
+    .from(emails)
+    .innerJoin(companies, eq(companies.id, emails.companyId))
+    .where(eq(emails.userId, userId))
+    .orderBy(desc(emails.updatedAt))
+    .limit(limit);
+}
+
+/** One email in full, with its company. */
+export async function findEmailDetail(userId: string, id: string) {
+  const [row] = await db
+    .select({ ...listColumns, body: emails.body, gmailThreadId: emails.gmailThreadId, createdAt: emails.createdAt })
+    .from(emails)
+    .innerJoin(companies, eq(companies.id, emails.companyId))
+    .where(and(eq(emails.id, id), eq(emails.userId, userId)));
+  return row ?? null;
+}
+
+/** Save edits to an email that hasn't gone out. Returns false if it's sending or sent. */
+export async function updateUnsent(userId: string, id: string, content: { toAddress: string; subject: string; body: string }) {
+  const rows = await db
+    .update(emails)
+    .set(content)
+    .where(and(eq(emails.id, id), eq(emails.userId, userId), inArray(emails.status, ["draft", "failed"])))
+    .returning({ id: emails.id });
+  return rows.length > 0;
 }
 
 export async function findUserName(userId: string) {

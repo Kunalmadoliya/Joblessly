@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLoader } from "./brand-loader";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
@@ -11,21 +12,14 @@ import { uploadResume } from "@/lib/client/resume-upload";
 import { timeAgo } from "./format";
 import { profileInput } from "@/lib/validators";
 import { EASE_OUT, Segmented } from "./motion";
-import { Button, Card, Empty, FieldError, Label, PageHeader, Panel, cx, inputCls, textareaCls } from "./ui";
+import { Button, Empty, FieldError, Label, PageHeader, Panel, cx, inputCls, textareaCls } from "./ui";
 
 const SEND = "https://www.googleapis.com/auth/gmail.send";
 const MODIFY = "https://www.googleapis.com/auth/gmail.modify";
 
 export function Settings() {
   const profile = useProfile();
-  return profile.data ? (
-    <ProfileCard profile={profile.data} />
-  ) : (
-    <div className="space-y-5">
-      <Card variant="soft" className="h-64 animate-pulse motion-reduce:animate-none" />
-      <Card variant="soft" className="h-80 animate-pulse motion-reduce:animate-none" />
-    </div>
-  );
+  return profile.data ? <ProfileCard profile={profile.data} /> : <BrandLoader />;
 }
 
 const fieldsOf = (p: Profile): ProfileFields => ({

@@ -52,6 +52,9 @@ export const sendInput = z.object({
   attachResume: z.boolean().optional(),
 });
 
+/** Saving a draft: the same fields as sending, without the send options. */
+export const emailEditInput = sendInput.omit({ attachResume: true });
+
 export const profileInput = z.object({
   headline: z.string().max(160),
   resumeText: z.string().max(12000),
