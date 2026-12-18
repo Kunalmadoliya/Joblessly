@@ -6,14 +6,14 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 type Tone = "solid" | "outline" | "ghost" | "inverse";
 type Size = "sm" | "md" | "lg";
 const tones: Record<Tone, string> = {
-  solid: "bg-brand text-on-brand hover:bg-brand-soft disabled:bg-line-strong",
-  outline: "border border-ink text-ink hover:bg-ink hover:text-sheet disabled:border-line disabled:text-muted disabled:hover:bg-transparent",
+  solid: "bg-brand text-on-brand shadow-[0_1px_2px_rgb(10_114_232/0.25),inset_0_1px_0_rgb(255_255_255/0.14)] hover:bg-brand-soft disabled:bg-line-strong disabled:shadow-none",
+  outline: "border border-line-strong bg-sheet text-ink hover:border-ink/40 hover:bg-paper disabled:border-line disabled:text-muted disabled:hover:bg-sheet",
   ghost: "text-ink hover:bg-paper disabled:text-muted",
   inverse: "bg-ink text-sheet hover:bg-ink-soft disabled:bg-line-strong",
 };
-const sizes: Record<Size, string> = { sm: "h-9 px-3.5 text-[13px]", md: "h-10 px-5 text-[14px]", lg: "h-14 px-8 text-[16px]" };
+const sizes: Record<Size, string> = { sm: "h-8 px-3.5 text-[13px]", md: "h-10 px-4.5 text-[14px]", lg: "h-13 px-7 text-[15px]" };
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 select-none";
+  "inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 select-none";
 
 export function Button({ tone = "solid", size = "md", className, ...p }: ComponentProps<"button"> & { tone?: Tone; size?: Size }) {
   return <button className={cx(base, tones[tone], sizes[size], className)} {...p} />;
@@ -29,9 +29,9 @@ export function AnchorButton({ tone = "solid", size = "md", className, ...p }: C
 
 export type CardVariant = "plain" | "soft" | "inverse" | "dashed";
 const cards: Record<CardVariant, string> = {
-  plain: "bg-sheet border border-line shadow-[0_1px_0_rgb(22_19_58/0.04)]",
+  plain: "bg-sheet border border-line shadow-[0_1px_2px_rgb(16_32_52/0.04)]",
   soft: "bg-paper",
-  inverse: "on-color bg-sun",
+  inverse: "bg-brand-tint text-ink",
   dashed: "border border-dashed border-line-strong",
 };
 
@@ -41,15 +41,15 @@ export function Card({ variant = "plain", className, ...p }: ComponentProps<"sec
 
 export type BadgeVariant = "solid" | "outline" | "soft" | "dashed" | "strike";
 const badges: Record<BadgeVariant, string> = {
-  solid: "bg-brand text-on-brand",
-  outline: "border border-ink text-ink",
-  soft: "bg-paper text-ink",
+  solid: "bg-brand-tint text-brand",
+  outline: "border border-line-strong text-ink",
+  soft: "bg-paper text-ink-soft",
   dashed: "border border-dashed border-line-strong text-muted",
   strike: "border border-line text-muted line-through",
 };
 export function Badge({ variant = "outline", children, className }: { variant?: BadgeVariant; children: ReactNode; className?: string }) {
   return (
-    <span className={cx("inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-semibold whitespace-nowrap", badges[variant], className)}>
+    <span className={cx("inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-medium whitespace-nowrap", badges[variant], className)}>
       {children}
     </span>
   );
@@ -65,16 +65,16 @@ export const STATUS_UI = {
 
 export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-semibold text-ink">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-ink">
       {children}
     </label>
   );
 }
 
 export const inputCls =
-  "w-full rounded-field border border-line bg-sheet px-4 h-11 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] focus:border-ink focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_18%,transparent)]";
+  "w-full rounded-field border border-line bg-sheet px-4 h-11 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] hover:border-line-strong focus:border-brand focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_16%,transparent)]";
 export const textareaCls =
-  "w-full rounded-field border border-line bg-sheet px-4 py-3 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] focus:border-ink focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_18%,transparent)]";
+  "w-full rounded-field border border-line bg-sheet px-4 py-3 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] hover:border-line-strong focus:border-brand focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_16%,transparent)]";
 
 export function FieldError({ children }: { children?: ReactNode }) {
   if (!children) return null;
@@ -99,7 +99,7 @@ export function Logo({ className }: { className?: string }) {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-[0.28em] font-display font-extrabold tracking-[-0.05em] text-current", className)}>
+    <span className={cx("inline-flex items-center gap-[0.3em] font-display font-bold tracking-[-0.04em] text-current", className)}>
       <Logo className="size-[1.25em] shrink-0" />
       Joblessly
     </span>
@@ -113,10 +113,10 @@ export function Kicker({ children, className }: { children: ReactNode; className
 /** The top of every signed-in page: one title, one line on what it's for, and the page's actions. */
 export function PageHeader({ title, description, actions, className }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <header className={cx("mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4", className)}>
+    <header className={cx("mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4", className)}>
       <div className="min-w-0">
-        <h1 className="display text-[clamp(2rem,4vw,2.75rem)]">{title}</h1>
-        {description && <p className="mt-2.5 max-w-[62ch] text-[15px] text-muted">{description}</p>}
+        <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] text-balance">{title}</h1>
+        {description && <p className="mt-1 max-w-[62ch] text-[14px] text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -134,11 +134,11 @@ export function Panel({
   ...p
 }: Omit<ComponentProps<"section">, "title"> & { title?: ReactNode; description?: ReactNode; aside?: ReactNode; tone?: "plain" | "soft" }) {
   return (
-    <section className={cx("rounded-card p-6 md:p-7", tone === "plain" ? "border border-line bg-sheet" : "bg-paper", className)} {...p}>
+    <section className={cx("rounded-card p-6 md:p-7", tone === "plain" ? "border border-line bg-sheet shadow-[0_1px_2px_rgb(16_32_52/0.04)]" : "bg-paper", className)} {...p}>
       {(title || aside) && (
-        <div className="mb-4 flex items-baseline justify-between gap-3">
+        <div className="mb-5 flex items-baseline justify-between gap-3">
           <div className="min-w-0">
-            {title && <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>}
+            {title && <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>}
             {description && <p className="mt-1 text-[14px] text-muted">{description}</p>}
           </div>
           {aside && <div className="shrink-0 text-[13px]">{aside}</div>}
@@ -156,5 +156,5 @@ export function Empty({ children, className }: { children: ReactNode; className?
 
 /** A link styled as inline text action, used for small "see all" style links. */
 export function TextLink({ className, ...p }: ComponentProps<typeof Link>) {
-  return <Link className={cx("font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink", className)} {...p} />;
+  return <Link className={cx("font-medium text-brand underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current", className)} {...p} />;
 }

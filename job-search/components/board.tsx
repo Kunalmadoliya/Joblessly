@@ -8,17 +8,17 @@ import { useMoveEntry, usePipeline } from "@/lib/client/queries";
 import type { PipelineRow } from "@/lib/data";
 import { formatPhone, shortDate } from "./format";
 import { SPRING } from "./motion";
-import { PageHeader, STATUS_UI, cx } from "./ui";
+import { ButtonLink, PageHeader, STATUS_UI, cx } from "./ui";
 
 type Row = Jsonify<PipelineRow>;
 type Status = Row["status"];
 
-const COLUMNS: { status: Status; empty: string }[] = [
-  { status: "to_call", empty: "Search a company or import a list to fill this." },
-  { status: "called", empty: "Log a call and it moves here." },
-  { status: "awaiting", empty: "Companies you've emailed wait here." },
-  { status: "selected", empty: "Offers and next rounds land here." },
-  { status: "rejected", empty: "Declines go here, so you can stop waiting." },
+const COLUMNS: { status: Status; empty: string; dot: string }[] = [
+  { status: "to_call", empty: "Search a company to add it.", dot: "bg-line-strong" },
+  { status: "called", empty: "Called companies.", dot: "bg-brand" },
+  { status: "awaiting", empty: "Waiting on a reply.", dot: "bg-brand/50" },
+  { status: "selected", empty: "Offers and next rounds.", dot: "bg-good" },
+  { status: "rejected", empty: "Closed ones.", dot: "bg-muted/50" },
 ];
 
 export function Board() {
@@ -31,16 +31,16 @@ export function Board() {
     <div>
       <PageHeader
         title="Board"
-        description="Every company you've found, by where it stands. Drag a card to another column, or pick a status on the card."
-        actions={total > 0 ? <span className="tabular text-[14px] text-muted">{total} {total === 1 ? "company" : "companies"}</span> : null}
+        description={total > 0 ? `${total} ${total === 1 ? "company" : "companies"}. Drag a card, or use its menu.` : "Every company you find lands here."}
+        actions={total === 0 && !isLoading ? <ButtonLink href="/app">Search a company</ButtonLink> : null}
       />
-      {move.error && <p className="-mt-4 mb-4 text-[14px] font-semibold" role="alert">{move.error.message}</p>}
+      {move.error && <p className="-mt-3 mb-4 text-[14px] font-medium text-brand" role="alert">{move.error.message}</p>}
 
       <LayoutGroup>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-5">
+        {/* Phones and tablets swipe between columns; wide screens see all five. */}
+        <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:thin] md:-mx-8 md:px-8 xl:mx-0 xl:grid xl:grid-cols-5 xl:overflow-visible xl:px-0 xl:pb-0">
           {COLUMNS.map((col) => {
             const items = (data ?? []).filter((r) => r.status === col.status);
-            const highlight = col.status === "selected";
             return (
               <section
                 key={col.status}
@@ -57,18 +57,20 @@ export function Board() {
                   if (id) move.mutate({ id, status: col.status });
                 }}
                 className={cx(
-                  "min-h-44 rounded-card p-2.5 transition-[background-color,box-shadow] duration-150",
-                  over === col.status ? "bg-line ring-2 ring-ink/15" : "bg-paper",
+                  "flex w-[78vw] max-w-[300px] shrink-0 snap-start flex-col rounded-[18px] border p-2 transition-[background-color,border-color] duration-150 xl:w-auto xl:max-w-none",
+                  over === col.status ? "border-brand/50 bg-brand-tint" : "border-line bg-paper/70",
                 )}
               >
-                <h2 className="flex items-center gap-2 px-2 pb-3 pt-1.5 text-[14px] font-semibold">
-                  <span aria-hidden className={cx("size-2 rounded-full", highlight ? "bg-brand" : col.status === "rejected" ? "bg-line-strong" : "bg-ink/70")} />
+                <h2 className="flex items-center gap-2 px-2 pb-2.5 pt-1.5 text-[13px] font-medium">
+                  <span aria-hidden className={cx("size-2 rounded-full", col.dot)} />
                   {STATUS_UI[col.status].label}
-                  <span className="tabular ml-auto font-normal text-muted">{items.length}</span>
+                  <span className="tabular ml-auto rounded-full bg-sheet px-2 py-0.5 text-[12px] text-muted ring-1 ring-line">{items.length}</span>
                 </h2>
-                <ul className="space-y-2">
-                  {isLoading && <li className="h-24 animate-pulse rounded-[16px] bg-sheet/70 motion-reduce:animate-none" />}
-                  {!isLoading && items.length === 0 && <li className="px-2 pb-2 text-[13px] text-muted">{col.empty}</li>}
+                <ul className="flex min-h-32 flex-1 flex-col gap-2">
+                  {isLoading && <li className="h-24 animate-pulse rounded-[14px] bg-sheet motion-reduce:animate-none" />}
+                  {!isLoading && items.length === 0 && (
+                    <li className="grid flex-1 place-items-center rounded-[14px] border border-dashed border-line-strong/70 px-3 py-6 text-center text-[12.5px] text-muted">{col.empty}</li>
+                  )}
                   {items.map((r) => (
                     <Card key={r.id} row={r} onMove={(status) => move.mutate({ id: r.id, status })} />
                   ))}
@@ -85,40 +87,36 @@ export function Board() {
 function Card({ row, onMove }: { row: Row; onMove: (s: Status) => void }) {
   const rejected = row.status === "rejected";
   const overdue = row.nextFollowUpAt && new Date(row.nextFollowUpAt) < new Date();
+  const note = row.company.crawlStatus === "crawling" ? "Reading site…" : row.nextFollowUpAt ? (overdue ? "Follow up now" : `Follow up ${shortDate(row.nextFollowUpAt)}`) : null;
   return (
     // layoutId: when a card's status changes, it glides from its old column to the new one.
     <motion.li layoutId={`entry-${row.id}`} layout transition={SPRING} className="list-none">
       <div
         draggable
         onDragStart={(e) => e.dataTransfer.setData("text/entry", row.id)}
-        className={cx(
-          "cursor-grab rounded-[16px] border border-transparent bg-sheet p-4 shadow-[0_1px_2px_rgb(28_25_23/0.06)] transition-[border-color] duration-150 hover:border-line-strong active:cursor-grabbing",
-          row.status === "selected" && "border-brand/40",
-        )}
+        className="cursor-grab rounded-[14px] border border-line bg-sheet p-3.5 shadow-[0_1px_2px_rgb(16_32_52/0.04)] transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-[0_4px_14px_-6px_rgb(16_32_52/0.16)] active:cursor-grabbing"
       >
-        <Link href={`/app/companies/${row.company.id}`} className={cx("block font-semibold leading-snug hover:underline", rejected && "text-muted line-through")}>
+        <Link href={`/app/companies/${row.company.id}`} className={cx("block text-[14px] font-medium leading-snug hover:text-brand", rejected && "text-muted line-through")}>
           {row.company.name}
         </Link>
-        <p className="truncate text-[12.5px] text-muted">{row.company.industry ?? row.company.domain}</p>
+        <p className="truncate text-[12px] text-muted">{row.company.industry ?? row.company.domain}</p>
         {row.contact?.value && (
-          <p className="tabular mt-2.5 truncate text-[13px]">
+          <p className="tabular mt-2 truncate text-[13px]">
             {row.contact.kind === "phone" ? (
-              <a href={`tel:${row.contact.value}`} className="font-semibold hover:text-brand">{formatPhone(row.contact.value)}</a>
+              <a href={`tel:${row.contact.value}`} className="font-medium text-brand">{formatPhone(row.contact.value)}</a>
             ) : (
-              <span className="text-muted">{row.contact.value}</span>
+              <span className="text-ink-soft">{row.contact.value}</span>
             )}
           </p>
         )}
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <span className={cx("truncate text-[12px]", overdue ? "font-semibold text-brand" : "text-muted")}>
-            {row.company.crawlStatus === "crawling" ? "Reading site…" : row.nextFollowUpAt ? (overdue ? "Follow up now" : `Follow up ${shortDate(row.nextFollowUpAt)}`) : ""}
-          </span>
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
+          <span className={cx("truncate text-[12px]", overdue ? "font-medium text-brand" : "text-muted")}>{note}</span>
           <label className="sr-only" htmlFor={`mv-${row.id}`}>Move {row.company.name}</label>
           <select
             id={`mv-${row.id}`}
             value={row.status}
             onChange={(e) => onMove(e.target.value as Status)}
-            className="h-7 shrink-0 rounded-full border border-line bg-sheet px-2 text-[12px] font-semibold transition-colors hover:border-ink"
+            className="h-7 shrink-0 cursor-pointer rounded-full border border-line bg-sheet px-2 text-[12px] text-ink-soft transition-colors hover:border-line-strong"
           >
             {COLUMNS.map((c) => (
               <option key={c.status} value={c.status}>{STATUS_UI[c.status].label}</option>

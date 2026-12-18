@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 
+// Only public pages worth landing on. The app, admin and sign-in are kept out.
 export default function sitemap(): MetadataRoute.Sitemap {
+  const lastModified = new Date("2026-12-18");
   return [
-    { url: SITE.url, changeFrequency: "weekly", priority: 1 },
-    { url: `${SITE.url}/sign-up`, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE.url}/sign-in`, changeFrequency: "monthly", priority: 0.3 },
+    { url: SITE.url, lastModified, changeFrequency: "weekly", priority: 1 },
+    { url: `${SITE.url}/sign-up`, lastModified, changeFrequency: "monthly", priority: 0.7 },
   ];
 }

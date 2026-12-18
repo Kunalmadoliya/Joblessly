@@ -16,7 +16,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <p className="display text-[clamp(3rem,6vw,6rem)]">
             <span className="sr-only">AI took your first job?</span>
             <span aria-hidden className="block">AI took your</span>
-            <span aria-hidden className="rotator text-[#ffedd5]">
+            <span aria-hidden className="rotator text-[#cfe5ff]">
               <span>
                 {["first job?", "internship?", "placement?", "interview?", "first job?"].map((w, i) => (
                   <span key={i}>{w}</span>

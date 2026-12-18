@@ -89,11 +89,11 @@ export function CompanyView() {
         )}
       </Panel>
 
-      <Panel title="Phone numbers" description="Mobiles first. After the call, log how it went on the right.">
+      <Panel title="Phone numbers" description="Mobiles first.">
         <PhoneList rows={phones} reading={reading} />
       </Panel>
 
-      <Panel title="Emails" description="Sorted by how likely each address reaches someone who hires.">
+      <Panel title="Emails" description="Best match for hiring first.">
         <ContactsTable rows={mails} onEmail={setComposeTo} />
         {!reading && <MoreContacts companyId={company.id} name={company.name} domain={company.domain} />}
       </Panel>
@@ -198,7 +198,7 @@ function StatusTile({ entryId, status, companyId }: { entryId: string; status: S
   const move = useMoveEntry();
   const qc = useQueryClient();
   return (
-    <Panel title="Where this stands" description="Sending an email moves it to Awaiting. A sorted reply moves it for you.">
+    <Panel title="Status">
       <LayoutGroup id={`status-${entryId}`}>
         <div className="grid grid-cols-2 gap-1.5 rounded-[20px] bg-paper p-1.5" role="radiogroup" aria-label="Status">
           {(Object.keys(STATUS_UI) as Status[]).map((s) => {
@@ -358,7 +358,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
   return (
     <Panel
       title="Write an email"
-      description="AI writes a first draft from your profile. Each draft uses 1 AI action; sending is free."
+      description="Each AI draft uses 1 AI action."
       aside={<button className="font-semibold text-muted hover:text-ink" onClick={onClose}>Close</button>}
     >
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -408,7 +408,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
           <p className="text-[14px] font-semibold" role="alert">
             {sendError.message}{" "}
             {sendError.code === "quota_exceeded" && <Link href="/app/billing" className="underline underline-offset-4">See plans</Link>}
-            {sendError.code === "gmail_not_connected" && <Link href="/app/settings#gmail" className="underline underline-offset-4">Connect Gmail</Link>}
+            {sendError.code === "gmail_not_connected" && <Link href="/app/account#gmail" className="underline underline-offset-4">Connect Gmail</Link>}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
@@ -422,7 +422,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
           {!draftId && <span className="text-[13px] text-muted">Draft first, then edit and send.</span>}
           {gmail.data && !gmail.data.canSend && (
             <span className="text-[13px] text-muted">
-              Gmail isn&rsquo;t connected. <Link href="/app/settings#gmail" className="font-semibold text-ink underline underline-offset-4">Connect it</Link>
+              Gmail isn&rsquo;t connected. <Link href="/app/account#gmail" className="font-semibold text-ink underline underline-offset-4">Connect it</Link>
             </span>
           )}
         </div>
@@ -465,7 +465,7 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
   const canSave = kind === "call" ? body.trim().length > 0 || noAnswer : body.trim().length > 0;
 
   return (
-    <Panel title="Call log" description="Log each call, so you know what was said and when to try again.">
+    <Panel title="Call log">
       {pending.length > 0 && (
         <ul className="mb-4 space-y-2">
           {pending.map((c) => (

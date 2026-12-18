@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { ShareButton } from "@/components/share";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { ButtonLink, Wordmark, cx } from "@/components/ui";
 import { PLAN_INCLUDES, PLANS, planPoints } from "@/lib/billing/plans";
 import { SITE } from "@/lib/site";
@@ -45,16 +44,30 @@ const FAQ = [
 ];
 
 export default function Home() {
+  const org = { "@type": "Organization", "@id": `${SITE.url}/#org`, name: SITE.name, url: SITE.url, logo: `${SITE.url}/pwa-icon/512` };
+  const site = { "@type": "WebSite", "@id": `${SITE.url}/#website`, name: SITE.name, url: SITE.url, inLanguage: "en-IN", publisher: { "@id": org["@id"] } };
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: SITE.name,
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
+    inLanguage: "en-IN",
     description: SITE.description,
     url: SITE.url,
-    offers: Object.values(PLANS).map((p) => ({ "@type": "Offer", name: p.name, price: p.pricePaise / 100, priceCurrency: "INR" })),
+    image: `${SITE.url}/opengraph-image`,
+    publisher: { "@id": org["@id"] },
+    audience: { "@type": "Audience", audienceType: "Freshers, students, freelancers and career switchers in India" },
+    offers: Object.values(PLANS).map((p) => ({
+      "@type": "Offer",
+      name: p.name,
+      price: p.pricePaise / 100,
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+      url: `${SITE.url}/sign-up`,
+    })),
   };
+  const graph = { "@context": "https://schema.org", "@graph": [org, site] };
   const faqLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -63,7 +76,7 @@ export default function Home() {
 
   return (
     <div className="flex-1 overflow-x-clip">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([jsonLd, faqLd]) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([graph, jsonLd, faqLd]) }} />
       <Nav />
       <main>
         <Hero />
@@ -83,7 +96,7 @@ export default function Home() {
 function Nav() {
   return (
     <div className="sticky top-3 z-30 px-3">
-      <header className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 rounded-full border border-line bg-sheet/80 pl-5 pr-2 shadow-[0_10px_30px_-18px_rgb(42_26_16/0.35)] backdrop-blur-md">
+      <header className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 rounded-full border border-line bg-sheet/80 pl-5 pr-2 shadow-[0_10px_30px_-18px_rgb(16_32_52/0.35)] backdrop-blur-md">
         <Link href="/" aria-label="Joblessly home">
           <Wordmark className="text-[22px]" />
         </Link>
@@ -104,7 +117,7 @@ function Nav() {
 
 function Sticker({ className, style, children }: { className: string; style: CSSProperties; children: ReactNode }) {
   return (
-    <div aria-hidden style={style} className={cx("float on-color absolute hidden rounded-[20px] px-4 py-3 text-left shadow-[0_18px_40px_-22px_rgb(42_26_16/0.55)] xl:block", className)}>
+    <div aria-hidden style={style} className={cx("float on-color absolute hidden rounded-[20px] px-4 py-3 text-left shadow-[0_18px_40px_-22px_rgb(16_32_52/0.55)] xl:block", className)}>
       {children}
     </div>
   );
@@ -135,7 +148,7 @@ function Hero() {
         <span className="sr-only">AI took your first job? Stop applying. Start calling.</span>
         <span aria-hidden className="rise block" style={at(0)}>AI took your</span>
         <span aria-hidden className="rise mt-2 block" style={at(1)}>
-          <span className="inline-block -rotate-2 rounded-[0.22em] bg-brand px-[0.2em] pb-[0.06em] text-on-brand shadow-[0_0.12em_0_rgb(42_26_16/0.9)]">
+          <span className="inline-block -rotate-2 rounded-[0.22em] bg-brand px-[0.2em] pb-[0.06em] text-on-brand shadow-[0_0.12em_0_rgb(16_32_52/0.9)]">
             <span className="rotator center">
               <span>
                 {[...words, words[0]].map((w, i) => (
@@ -199,7 +212,7 @@ function Workflow() {
           ))}
         </ol>
 
-        <div aria-hidden className="relative overflow-hidden rounded-[32px] border border-line bg-sheet shadow-[0_40px_80px_-40px_rgb(42_26_16/0.45)]">
+        <div aria-hidden className="relative overflow-hidden rounded-[32px] border border-line bg-sheet shadow-[0_40px_80px_-40px_rgb(16_32_52/0.45)]">
           <div className="flex items-center gap-1.5 border-b border-line px-5 py-3.5">
             <span className="size-3 rounded-full bg-rose" />
             <span className="size-3 rounded-full bg-sun" />
@@ -404,10 +417,10 @@ function Privacy() {
 
 function Pricing() {
   const items = [
-    { plan: PLANS.free, detail: planPoints(PLANS.free), cta: "Start free", c: "bg-sheet border border-line" },
-    { plan: PLANS.student, detail: planPoints(PLANS.student), cta: "Get Student", c: "bg-sheet border border-line" },
-    { plan: PLANS.pro, detail: planPoints(PLANS.pro), cta: "Get Pro", c: "on-color bg-sun" },
-    { plan: PLANS.power, detail: planPoints(PLANS.power), cta: "Get Power", c: "on-brand bg-brand" },
+    { plan: PLANS.free, detail: planPoints(PLANS.free), cta: "Start free" },
+    { plan: PLANS.student, detail: planPoints(PLANS.student), cta: "Get Student" },
+    { plan: PLANS.pro, detail: planPoints(PLANS.pro), cta: "Get Pro" },
+    { plan: PLANS.power, detail: planPoints(PLANS.power), cta: "Get Power" },
   ];
   return (
     <section id="pricing" className="scroll-mt-24 py-24">
@@ -415,17 +428,23 @@ function Pricing() {
         <h2 className="display reveal text-center text-[clamp(2.6rem,6vw,5.2rem)]">Start free. Pay when it works.</h2>
         <p className="reveal mx-auto mt-5 max-w-xl text-center text-[17px] text-muted">Try it free. Paid plans last 30 days and never auto-renew.</p>
         <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {items.map(({ plan, detail, cta, c }) => {
-            const brand = plan.id === "power";
+          {items.map(({ plan, detail, cta }) => {
+            const featured = plan.id === "pro";
             return (
-              <article key={plan.id} className={cx("reveal flex flex-col rounded-card p-8", c)}>
-                <h3 className="text-[18px] font-semibold">{plan.name}</h3>
-                <p className="display tabular mt-6 text-[64px]">{plan.priceLabel}</p>
-                <p className="mt-2 text-[15px] font-semibold text-muted">{plan.id === "free" ? "One time" : "For 30 days"}</p>
-                <ul className="mt-8 flex-1 space-y-3 text-[14.5px] leading-snug">
+              <article
+                key={plan.id}
+                className={cx(
+                  "reveal flex flex-col rounded-card border bg-sheet p-7",
+                  featured ? "border-brand shadow-[0_0_0_1px_var(--color-brand),0_24px_48px_-28px_rgb(10_114_232/0.5)]" : "border-line",
+                )}
+              >
+                <h3 className="text-[16px] font-medium text-muted">{plan.name}</h3>
+                <p className="display tabular mt-4 text-[52px]">{plan.priceLabel}</p>
+                <p className="mt-1 text-[14px] text-muted">{plan.id === "free" ? "One time" : "For 30 days"}</p>
+                <ul className="mt-7 flex-1 space-y-3 border-t border-line pt-6 text-[14px] leading-snug">
                   {detail.map((d) => (
                     <li key={d} className="flex gap-3">
-                      <span aria-hidden>✓</span>
+                      <span aria-hidden className="font-semibold text-brand">✓</span>
                       {d}
                     </li>
                   ))}
@@ -433,8 +452,8 @@ function Pricing() {
                 <Link
                   href={plan.id === "free" ? "/sign-up" : `/sign-up?plan=${plan.id}`}
                   className={cx(
-                    "mt-8 flex h-14 items-center justify-center rounded-full text-[16px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97]",
-                    brand ? "bg-sun text-night hover:bg-peach" : plan.id === "pro" ? "bg-night text-sun hover:opacity-90" : "border-2 border-ink hover:bg-paper",
+                    "mt-8 flex h-12 items-center justify-center rounded-full text-[15px] font-medium transition-[background-color,border-color,transform] duration-150 active:scale-[0.97]",
+                    featured ? "bg-brand text-on-brand hover:bg-brand-soft" : "border border-line-strong hover:border-ink/40 hover:bg-paper",
                   )}
                 >
                   {cta}
@@ -443,12 +462,12 @@ function Pricing() {
             );
           })}
         </div>
-        <div className="reveal mt-4 rounded-card border border-line p-8">
-          <h3 className="text-[18px] font-semibold">Free on every plan</h3>
+        <div className="reveal mt-4 rounded-card border border-line bg-paper/50 p-7">
+          <h3 className="text-[16px] font-semibold">Free on every plan</h3>
           <ul className="mt-6 grid gap-x-8 gap-y-3 text-[15px] sm:grid-cols-2 lg:grid-cols-3">
             {PLAN_INCLUDES.map((d) => (
               <li key={d} className="flex gap-3">
-                <span aria-hidden>✓</span>
+                <span aria-hidden className="text-muted">✓</span>
                 {d}
               </li>
             ))}
@@ -486,7 +505,7 @@ function Closing() {
       <div className="on-brand reveal relative mx-auto max-w-[1400px] overflow-hidden rounded-[36px] bg-brand px-6 py-24 text-center md:py-32">
         <h2 className="display relative mx-auto max-w-5xl text-[clamp(3rem,8vw,7rem)]">AI can&rsquo;t take a phone call. You can.</h2>
         <div className="relative mt-10 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/sign-up" className="flex h-14 items-center rounded-full bg-sun px-8 text-[16px] font-semibold text-night shadow-[0_5px_0_rgb(42_26_16/0.85)] transition-transform duration-150 active:translate-y-[3px] active:shadow-[0_2px_0_rgb(42_26_16/0.85)]">
+          <Link href="/sign-up" className="flex h-14 items-center rounded-full bg-sun px-8 text-[16px] font-semibold text-night shadow-[0_5px_0_rgb(16_32_52/0.85)] transition-transform duration-150 active:translate-y-[3px] active:shadow-[0_2px_0_rgb(16_32_52/0.85)]">
             Start free
           </Link>
           <ShareButton label="Send to a friend" tone="ghost" className="h-14 border-2 border-rim px-8 text-[16px] !text-on-brand hover:!bg-brand-soft" />
@@ -499,16 +518,26 @@ function Closing() {
 
 function Footer() {
   return (
-    <footer className="mx-auto grid w-full max-w-7xl gap-8 px-5 py-14 text-[14px] text-muted md:grid-cols-[1.2fr_1fr_1fr_auto]">
-      <div>
-        <Wordmark className="text-[28px] text-ink" />
-        <p className="mt-2 max-w-xs">For freshers, students, freelancers and career switchers in India. Built by AI, used by humans.</p>
-      </div>
-      <p>Joblessly only reads pages a company publishes, follows each site&rsquo;s robots.txt and waits between requests.</p>
-      <p>Emails go out from your own Gmail. Your inbox is read only after you allow it, and only to sort replies.</p>
-      <div className="flex items-start gap-3 md:justify-end">
-        <span className="pt-2 font-semibold text-ink">Theme</span>
-        <ThemeToggle />
+    <footer className="border-t border-line">
+      <div className="mx-auto w-full max-w-6xl px-5 pb-8 pt-12 text-[14px] text-muted">
+        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+          <div className="max-w-sm">
+            <Wordmark className="text-[22px] text-ink" />
+            <p className="mt-3 leading-relaxed">For freshers, students, freelancers and career switchers in India. Built by AI, used by humans.</p>
+          </div>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 sm:grid-cols-3">
+            <a href="#how" className="transition-colors hover:text-ink">How it works</a>
+            <a href="#pricing" className="transition-colors hover:text-ink">Pricing</a>
+            <a href="#privacy" className="transition-colors hover:text-ink">Privacy</a>
+            <Link href="/sign-in" className="transition-colors hover:text-ink">Sign in</Link>
+            <Link href="/sign-up" className="font-medium text-brand transition-colors hover:text-brand-soft">Start free</Link>
+          </nav>
+        </div>
+        <div className="mt-10 grid gap-4 border-t border-line pt-6 text-[13px] leading-relaxed md:grid-cols-2 md:gap-10">
+          <p>Joblessly only reads pages a company publishes, follows each site&rsquo;s robots.txt and waits between requests.</p>
+          <p>Emails go out from your own Gmail. Your inbox is read only after you allow it, and only to sort replies.</p>
+        </div>
+        <p className="mt-6 text-[13px]">&copy; Joblessly</p>
       </div>
     </footer>
   );

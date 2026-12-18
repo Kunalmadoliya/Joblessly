@@ -48,7 +48,7 @@ export function Billing() {
         name: "Joblessly",
         description: `${PLANS[plan].name}: ${PLANS[plan].blurb}`,
         prefill: { name: order.name, email: order.email },
-        theme: { color: "#ea580c" },
+        theme: { color: "#0a72e8" },
         handler: async (res: RazorpayResponse) => {
           try {
             await api("/api/billing/verify", { method: "POST", json: res });
@@ -82,7 +82,7 @@ export function Billing() {
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       <PageHeader
         title="Plan"
-        description="Seeing phone numbers, sending emails and call reminders are always free. Company searches and AI actions come with your plan."
+        description="Searches and AI actions come with your plan. The rest is free."
       />
       <Panel title="What you have left" aside={usage && <Badge variant="soft" className="capitalize">{usage.plan}</Badge>}>
         {usage ? (
@@ -105,7 +105,7 @@ export function Billing() {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className={cx("mt-5 inline-flex rounded-full px-4 py-2 text-[14px] font-semibold", msg.ok ? "bg-ink text-sheet" : "border border-ink")}
+            className={cx("mt-5 inline-flex rounded-full px-4 py-2 text-[14px] font-semibold", msg.ok ? "bg-brand-tint text-brand" : "border border-line-strong bg-sheet")}
             role="status"
           >
             {msg.text}
@@ -113,8 +113,8 @@ export function Billing() {
         )}
       </AnimatePresence>
 
-      <h2 className="mt-10 text-[17px] font-semibold">Plans</h2>
-      <p className="mt-1 text-[14px] text-muted">Each plan is a 30-day pass. It never renews on its own; buying again starts a fresh 30 days.</p>
+      <h2 className="mt-10 font-display text-[20px] font-semibold tracking-[-0.02em]">Plans</h2>
+      <p className="mt-1 text-[14px] text-muted">30-day pass. Never auto-renews.</p>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-4">
         {ids.map((id) => {
           const p = PLANS[id];
@@ -124,23 +124,23 @@ export function Billing() {
               key={id}
               aria-label={p.name}
               className={cx(
-                "relative flex flex-col rounded-card border p-6 md:p-7",
-                isCurrent ? "border-brand bg-sheet" : "border-line bg-sheet",
+                "relative flex flex-col rounded-card border bg-sheet p-6 shadow-[0_1px_2px_rgb(16_32_52/0.04)] transition-[border-color,box-shadow] duration-200",
+                isCurrent ? "border-brand shadow-[0_0_0_1px_var(--color-brand),0_12px_32px_-18px_rgb(10_114_232/0.45)]" : "border-line hover:border-line-strong",
                 highlight === id && !isCurrent && "ring-2 ring-ink ring-offset-4 ring-offset-canvas",
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[17px] font-semibold">{p.name}</h3>
+                <h3 className="text-[15px] font-medium text-muted">{p.name}</h3>
                 {isCurrent && <Badge variant="solid">Your plan</Badge>}
               </div>
-              <p className="tabular mt-5">
-                <span className="display text-[44px]">{p.priceLabel}</span>
-                {id !== "free" && <span className="text-[14px] text-muted"> for 30 days</span>}
+              <p className="tabular mt-3 flex items-baseline gap-1.5">
+                <span className="font-display text-[38px] font-semibold leading-none tracking-[-0.03em]">{p.priceLabel}</span>
+                {id !== "free" && <span className="text-[13px] text-muted">for 30 days</span>}
               </p>
-              <ul className="mt-5 flex-1 space-y-2.5 border-t border-line pt-4 text-[14px] leading-snug">
+              <ul className="mt-6 flex-1 space-y-3 border-t border-line pt-5 text-[14px] leading-snug">
                 {planPoints(p).map((t) => (
                   <li key={t} className="flex gap-2.5">
-                    <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-brand" />
+                    <Check />
                     {t}
                   </li>
                 ))}
@@ -148,7 +148,7 @@ export function Billing() {
               {id === "free" ? (
                 <p className="mt-6 text-[13px] text-muted">Given once at sign-up.</p>
               ) : forGood ? null : (
-                <Button tone={isCurrent ? "outline" : "solid"} className="mt-6 h-11 w-full" disabled={busy !== null} onClick={() => buy(id)}>
+                <Button tone={isCurrent ? "outline" : "solid"} className="mt-7 h-11 w-full" disabled={busy !== null} onClick={() => buy(id)}>
                   {busy === id ? "Opening checkout…" : isCurrent ? "Buy 30 more days" : `Get ${p.name}`}
                 </Button>
               )}
@@ -160,12 +160,21 @@ export function Billing() {
         <ul className="grid gap-x-8 gap-y-2.5 text-[14px] sm:grid-cols-2">
           {PLAN_INCLUDES.map((t) => (
             <li key={t} className="flex gap-2.5">
-              <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-ink/60" />
+              <Check muted />
               {t}
             </li>
           ))}
         </ul>
       </Panel>
     </div>
+  );
+}
+
+function Check({ muted }: { muted?: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden className={cx("mt-px size-[18px] shrink-0", muted ? "text-muted" : "text-brand")}>
+      <circle cx="10" cy="10" r="9" fill="currentColor" opacity="0.12" />
+      <path d="m6.5 10.2 2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

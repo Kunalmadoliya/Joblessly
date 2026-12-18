@@ -11,8 +11,8 @@ import { Segmented } from "./motion";
 import { Badge, Button, ButtonLink, Card, PageHeader, cx, type BadgeVariant } from "./ui";
 
 const TABS = [
-  { id: "replies", label: "Company replies" },
-  { id: "review", label: "Needs a label" },
+  { id: "replies", label: "Replies" },
+  { id: "review", label: "To label" },
   { id: "alerts", label: "Job alerts" },
   { id: "archived", label: "Archived" },
 ] as const;
@@ -64,11 +64,11 @@ function TabLabel({ id, label }: { id: Filter; label: string }) {
 
 type Filter = (typeof TABS)[number]["id"];
 
-const EMPTY: Record<Filter, string> = {
-  replies: "No company replies yet. When one arrives, it shows here and the company moves on your board.",
-  review: "Nothing to label. Emails the sorter isn't sure about wait here for you.",
-  alerts: "No job alerts from portals yet.",
-  archived: "Nothing archived. Newsletters and promotions land here, never deleted.",
+const EMPTY: Record<Filter, [string, string]> = {
+  replies: ["No replies yet", "Company replies show up here."],
+  review: ["All sorted", "Emails we're unsure about wait here."],
+  alerts: ["No job alerts", "Alerts from job portals land here."],
+  archived: ["Nothing archived", "Newsletters go here. Nothing is deleted."],
 };
 
 export function Inbox() {
@@ -79,22 +79,24 @@ export function Inbox() {
 
   if (gmail.data && !gmail.data.inboxSyncEnabled) {
     return (
-      <Card className="mx-auto max-w-3xl p-8 md:p-12">
-        <h1 className="display text-[clamp(2rem,4vw,2.75rem)]">See every company reply in one place.</h1>
-        <ul className="mt-6 space-y-3 text-[16px]">
-          {[
-            "Replies from companies get labelled: interview, assessment, rejected.",
-            "Your board moves on its own when a company replies.",
-            "Newsletters and promotions are archived. Nothing is ever deleted.",
-          ].map((t) => (
-            <li key={t} className="flex gap-3"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-brand" />{t}</li>
-          ))}
-        </ul>
-        <p className="mt-6 rounded-[16px] bg-paper p-4 text-[14px] text-muted">
-          Your emails stay in Gmail. We keep only the sender, subject and a one-line preview of the mail we sort. Disconnect any time in Profile and that goes too.
-        </p>
-        <ButtonLink href="/app/settings#gmail" size="lg" className="mt-8">Turn on inbox sorting</ButtonLink>
-      </Card>
+      <div>
+        <PageHeader title="Inbox" />
+        <Card className="max-w-2xl p-6 md:p-8">
+          <span aria-hidden className="grid size-11 place-items-center rounded-[12px] bg-brand-tint text-brand">
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 13.5 6 5.5h12l2.5 8V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" /><path d="M3.5 13.5h5l1 2h5l1-2h5" /></svg>
+          </span>
+          <h2 className="mt-4 text-[18px] font-semibold tracking-[-0.01em]">Every company reply in one place</h2>
+          <ul className="mt-4 space-y-2.5 text-[14px] text-ink-soft">
+            {["Replies labelled: interview, assessment, rejected.", "Your board updates when a company replies.", "Newsletters archived. Nothing deleted."].map((t) => (
+              <li key={t} className="flex gap-2.5">
+                <svg viewBox="0 0 20 20" aria-hidden className="mt-0.5 size-[18px] shrink-0 text-brand"><circle cx="10" cy="10" r="9" fill="currentColor" opacity="0.12" /><path d="m6.5 10.2 2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                {t}
+              </li>
+            ))}
+          </ul>
+          <ButtonLink href="/app/account#gmail" className="mt-6 h-11 px-6">Turn on inbox sorting</ButtonLink>
+        </Card>
+      </div>
     );
   }
 
@@ -102,33 +104,39 @@ export function Inbox() {
     <div>
       <PageHeader
         title="Inbox"
-        description="Replies to your job emails, sorted from the noise. Gmail is checked every 10 minutes."
+        description={gmail.data?.lastSyncedAt ? `Checked ${timeAgo(gmail.data.lastSyncedAt)}` : "Company replies, sorted from the noise."}
         actions={
           <>
-            {gmail.data?.lastSyncedAt && <span className="text-[13px] text-muted">Checked {timeAgo(gmail.data.lastSyncedAt)}</span>}
-            <Button tone="outline" disabled={sync.isPending || sync.isSuccess} onClick={() => sync.mutate()}>
+            <Button tone="outline" size="sm" disabled={sync.isPending || sync.isSuccess} onClick={() => sync.mutate()}>
               {sync.isSuccess ? "Checking now…" : "Check now"}
             </Button>
           </>
         }
       />
-      {sync.error && <p className="-mt-4 mb-4 text-[14px] font-semibold" role="alert">{sync.error.message}</p>}
+      {sync.error && <p className="-mt-3 mb-4 text-[14px] font-medium text-brand" role="alert">{sync.error.message}</p>}
 
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto border-b border-line p-2">
+        <div className="overflow-x-auto border-b border-line p-1.5 [scrollbar-width:none]">
           <Segmented
             role="tablist"
             label="Mail"
             value={tab}
             onChange={setTab}
             options={TABS.map((t) => ({ value: t.id, label: <TabLabel id={t.id} label={t.label} /> }))}
-            itemClassName="h-10"
+            className="w-max"
+            itemClassName="h-9 px-3.5 text-[13px]"
             activeClassName="text-ink"
             pillClassName="bg-paper ring-1 ring-line"
           />
         </div>
         <ul className="divide-y divide-line">
-          {list.data?.length === 0 && <li className="px-6 py-14 text-center text-[15px] text-muted">{EMPTY[tab]}</li>}
+          {list.isLoading && [0, 1, 2].map((i) => <li key={i} className="h-[76px] animate-pulse bg-paper/50 motion-reduce:animate-none" />)}
+          {list.data?.length === 0 && (
+            <li className="px-6 py-14 text-center">
+              <p className="text-[15px] font-medium">{EMPTY[tab][0]}</p>
+              <p className="mt-1 text-[13px] text-muted">{EMPTY[tab][1]}</p>
+            </li>
+          )}
           {list.data?.map((m) => <Message key={m.id} m={m} />)}
         </ul>
       </Card>
@@ -152,19 +160,23 @@ function Message({ m }: { m: Jsonify<InboxRow> }) {
   const current = `${m.category}:${m.outcome ?? ""}`;
 
   return (
-    <li className={cx("grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6", m.needsReview && "bg-paper/60")}>
+    <li className={cx("flex gap-3 px-4 py-4 transition-colors hover:bg-paper/50 sm:px-5", m.needsReview && "bg-brand-tint/40")}>
+      <span aria-hidden className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-paper text-[13px] font-semibold text-ink-soft ring-1 ring-line">
+        {(m.companyName ?? m.fromAddress).trim()[0]?.toUpperCase() ?? "?"}
+      </span>
+      <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
       <div className="min-w-0">
-        <div className="flex items-baseline gap-2 text-[14px]">
-          <span className="truncate font-semibold">{m.companyName ?? m.fromAddress}</span>
+        <div className="flex items-center gap-2 text-[14px]">
+          <span className="truncate font-medium">{m.companyName ?? m.fromAddress}</span>
           {o && <Badge variant={o.badge} className="shrink-0">{o.text}</Badge>}
-          <span className="ml-auto shrink-0 text-[12px] text-muted sm:ml-0">{timeAgo(m.receivedAt)}</span>
+          <span className="tabular ml-auto shrink-0 text-[12px] text-muted">{timeAgo(m.receivedAt)}</span>
         </div>
-        <p className="mt-0.5 truncate text-[15px] font-semibold">{m.subject || "(no subject)"}</p>
-        <p className="line-clamp-1 text-[14px] text-muted">{m.snippet}</p>
+        <p className="mt-0.5 truncate text-[14px] text-ink-soft">{m.subject || "(no subject)"}</p>
+        <p className="line-clamp-1 text-[13px] text-muted">{m.snippet}</p>
         <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
           <span>{HOW[m.decidedBy]}{m.decidedBy === "ai" && `, ${Math.round(m.confidence * 100)}% sure`}</span>
-          <a href={`https://mail.google.com/mail/u/0/#all/${m.threadId}`} target="_blank" rel="noreferrer" className="font-semibold text-ink underline underline-offset-4">Open in Gmail</a>
-          {m.companyId && <Link href={`/app/companies/${m.companyId}`} className="font-semibold text-ink underline underline-offset-4">Open company</Link>}
+          <a href={`https://mail.google.com/mail/u/0/#all/${m.threadId}`} target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">Open in Gmail</a>
+          {m.companyId && <Link href={`/app/companies/${m.companyId}`} className="font-medium text-brand hover:underline">Open company</Link>}
         </p>
       </div>
       <div>
@@ -174,13 +186,14 @@ function Message({ m }: { m: Jsonify<InboxRow> }) {
           value={LABELS.some((c) => c.v === current) ? current : ""}
           disabled={fix.isPending}
           onChange={(e) => e.target.value && fix.mutate(e.target.value)}
-          className={cx("h-9 rounded-full border bg-sheet px-3 text-[13px] font-semibold", m.needsReview ? "border-brand" : "border-line")}
+          className={cx("h-8 w-full cursor-pointer rounded-full border bg-sheet px-3 text-[12.5px] sm:w-auto", m.needsReview ? "border-brand text-brand" : "border-line text-ink-soft")}
         >
           <option value="" disabled>{m.needsReview ? "Choose a label" : "Change label"}</option>
           {LABELS.map((c) => (
             <option key={c.v} value={c.v}>{c.t}</option>
           ))}
         </select>
+      </div>
       </div>
     </li>
   );

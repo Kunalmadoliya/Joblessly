@@ -11,7 +11,6 @@ import { uploadResume } from "@/lib/client/resume-upload";
 import { timeAgo } from "./format";
 import { profileInput } from "@/lib/validators";
 import { EASE_OUT, Segmented } from "./motion";
-import { ThemeToggle } from "./theme-toggle";
 import { Button, Card, Empty, FieldError, Label, PageHeader, Panel, cx, inputCls, textareaCls } from "./ui";
 
 const SEND = "https://www.googleapis.com/auth/gmail.send";
@@ -19,21 +18,12 @@ const MODIFY = "https://www.googleapis.com/auth/gmail.modify";
 
 export function Settings() {
   const profile = useProfile();
-  return (
-    <div>
-      <PageHeader title="Profile" description="What AI drafts know about you. Check it once; every email uses it." />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
-          {profile.data ? <ProfileCard profile={profile.data} /> : <Card variant="soft" className="h-96 animate-pulse motion-reduce:animate-none" />}
-          <Memories />
-        </div>
-        <div className="flex flex-col gap-4">
-          <GmailPanel />
-          <Panel title="Appearance" description="System follows your device.">
-            <ThemeToggle showLabels />
-          </Panel>
-        </div>
-      </div>
+  return profile.data ? (
+    <ProfileCard profile={profile.data} />
+  ) : (
+    <div className="space-y-5">
+      <Card variant="soft" className="h-64 animate-pulse motion-reduce:animate-none" />
+      <Card variant="soft" className="h-80 animate-pulse motion-reduce:animate-none" />
     </div>
   );
 }
@@ -56,48 +46,51 @@ function ProfileCard({ profile }: { profile: Profile }) {
     setEditing(false);
     setNote(msg);
   });
+  const mode = editing ? "edit" : isEmpty(profile) ? "empty" : "view";
 
   return (
-    <Panel className="overflow-hidden">
+    <div>
       <input ref={inputRef} type="file" accept=".pdf,.docx,.txt,.md" className="sr-only" id="resume-file" onChange={(e) => e.target.files?.[0] && resume.read(e.target.files[0])} />
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={editing ? "edit" : isEmpty(profile) ? "empty" : "view"}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.18, ease: EASE_OUT }}
-        >
-          {editing ? (
-            <ProfileForm
-              initial={fieldsOf(profile)}
-              onDone={(saved) => {
-                setEditing(false);
-                setNote(saved ? "Profile saved." : null);
-              }}
-            />
-          ) : isEmpty(profile) ? (
-            <StartProfile resume={resume} onManual={() => setEditing(true)} />
-          ) : (
-            <ProfileView profile={profile} resume={resume} onEdit={() => { setNote(null); setEditing(true); }} />
-          )}
-        </motion.div>
-      </AnimatePresence>
       <AnimatePresence>
         {(note || resume.error) && (
           <motion.p
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: EASE_OUT }}
-            className={cx("text-[14px] font-semibold", resume.error ? "text-ink" : "text-brand")}
+            className={cx("mb-4 inline-flex rounded-full px-4 py-2 text-[13px] font-medium", resume.error ? "border border-line-strong bg-sheet" : "bg-brand-tint text-brand")}
             role={resume.error ? "alert" : "status"}
           >
-            <span className="block pt-5">{resume.error ?? note}</span>
+            {resume.error ?? note}
           </motion.p>
         )}
       </AnimatePresence>
-    </Panel>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={mode} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
+          {mode === "view" ? (
+            <ProfileView profile={profile} resume={resume} onEdit={() => { setNote(null); setEditing(true); }} />
+          ) : (
+            <div className="space-y-5">
+              <PageHeader title="Profile" description="What AI uses when it writes your emails." />
+              <Panel className="p-6 md:p-8">
+                {mode === "edit" ? (
+                  <ProfileForm
+                    initial={fieldsOf(profile)}
+                    onDone={(saved) => {
+                      setEditing(false);
+                      setNote(saved ? "Profile saved." : null);
+                    }}
+                  />
+                ) : (
+                  <StartProfile resume={resume} onManual={() => setEditing(true)} />
+                )}
+              </Panel>
+              {mode === "empty" && <Memories />}
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -144,11 +137,11 @@ function StartProfile({ resume, onManual }: { resume: ResumeUpload; onManual: ()
         const f = e.dataTransfer.files[0];
         if (f) void resume.read(f);
       }}
-      className={cx("rounded-[20px] border-2 border-dashed px-6 py-12 text-center transition-colors", over ? "border-brand bg-paper" : "border-line-strong")}
+      className={cx("rounded-[16px] border border-dashed px-6 py-10 text-center transition-colors", over ? "border-brand bg-brand-tint" : "border-line-strong")}
     >
-      <p className="display text-[26px]">Start with your resume</p>
+      <p className="font-display text-[22px] font-semibold tracking-[-0.02em]">Start with your resume</p>
       <p className="mx-auto mt-2 max-w-md text-[14px] text-muted">
-        Drop a PDF, Word or text file. AI fills in your headline, roles and signature, and saves your projects for emails. Uses 1 AI action.
+        Drop a PDF or Word file and AI fills in your profile. Uses 1 AI action.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <Button className="h-11" disabled={resume.busy} onClick={resume.pick}>
@@ -164,126 +157,185 @@ function StartProfile({ resume, onManual }: { resume: ResumeUpload; onManual: ()
 
 function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: ResumeUpload; onEdit: () => void }) {
   const { data: session } = useSession();
+  const memories = useMemories().data?.length ?? 0;
   const name = session?.user.name ?? "";
-  const roles = profile.targetRoles.split(/[,\n]/).map((r) => r.trim()).filter(Boolean);
-  const missing = [!profile.headline && "a headline", !roles.length && "the roles you want", !profile.resumeText && "your resume"].filter(Boolean) as string[];
+  const roles = splitRoles(profile.targetRoles);
+  const checks = [
+    { done: !!profile.headline, label: "Headline" },
+    { done: roles.length > 0, label: "Roles you want" },
+    { done: !!profile.resumeText, label: "Resume" },
+    { done: !!profile.signature, label: "Email sign-off" },
+    { done: memories >= 3, label: "3 facts AI remembers" },
+  ];
+  const score = Math.round((checks.filter((c) => c.done).length / checks.length) * 100);
 
   return (
-    <div>
-      <div className="flex flex-wrap items-start gap-4">
-        <span aria-hidden className="display grid size-14 shrink-0 place-items-center rounded-full bg-brand text-[24px] text-on-brand">
-          {(name.trim()[0] ?? "?").toUpperCase()}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="display text-[26px] leading-tight">{name || "You"}</p>
-          <p className={cx("mt-1 text-[15px]", !profile.headline && "text-muted")}>{profile.headline || "No headline yet"}</p>
-        </div>
-        <Button tone="outline" size="sm" onClick={onEdit}>Edit profile</Button>
-      </div>
-
-      {missing.length > 0 && (
-        <p className="mt-5 rounded-[14px] bg-paper px-4 py-3 text-[13.5px]">
-          Add {missing.join(" and ")} so drafts can say more about you.{" "}
-          <button className="font-semibold underline underline-offset-4" onClick={onEdit}>Add now</button>
-        </p>
-      )}
-
-      <Block title="Roles you want">
-        {roles.length ? (
-          <ul className="flex flex-wrap gap-2">
-            {roles.map((r) => (
-              <li key={r} className="rounded-full bg-paper px-3 py-1.5 text-[13.5px] font-semibold">{r}</li>
-            ))}
-          </ul>
-        ) : (
-          <Empty>None yet.</Empty>
-        )}
-      </Block>
-
-      <dl className="mt-6 grid gap-px overflow-hidden rounded-[16px] border border-line bg-line sm:grid-cols-3">
-        <Fact label="Resume">
-          {profile.resumeFile ? (
-            <>
-              <span className="block truncate" title={profile.resumeFile.name}>{profile.resumeFile.name}</span>
-              <span className="text-[12.5px] font-normal text-muted">Read {timeAgo(profile.resumeFile.uploadedAt)}</span>
-            </>
-          ) : profile.resumeText ? (
-            "Pasted as text"
-          ) : (
-            <span className="text-muted">Not added</span>
-          )}
-          <button className="mt-1.5 block text-[12.5px] font-semibold text-muted underline underline-offset-4 hover:text-ink disabled:no-underline" disabled={resume.busy} onClick={resume.pick}>
-            {resume.busy ? "Reading resume…" : profile.resumeFile ? "Upload a new one" : "Upload resume"}
-          </button>
-        </Fact>
-        <Fact label="Follow-up reminder">
-          After {profile.followUpDays} {profile.followUpDays === 1 ? "day" : "days"}
-          <span className="block text-[12.5px] font-normal text-muted">with no reply</span>
-        </Fact>
-        <Fact label="Last saved">
-          {profile.updatedAt ? timeAgo(profile.updatedAt) : "Never"}
-        </Fact>
-      </dl>
-
-      <Block title="How your emails end">
-        {profile.signature ? (
-          <div className="rounded-[14px] border border-line px-4 py-3">
-            <p className="text-[13px] text-muted">…looking forward to hearing from you.</p>
-            <p className="mt-2 whitespace-pre-line text-[14px]">{profile.signature}</p>
+    <div className="space-y-5">
+      {/* The profile itself: cover, face, name and what you do. */}
+      <section className="overflow-hidden rounded-card border border-line bg-sheet shadow-[0_1px_2px_rgb(16_32_52/0.04)]">
+        <div aria-hidden className="h-24 bg-[linear-gradient(120deg,var(--color-brand-tint),color-mix(in_srgb,var(--color-brand)_22%,var(--color-sheet))_55%,var(--color-brand-tint))] md:h-32" />
+        <div className="px-6 pb-6 md:px-8 md:pb-7">
+          <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 md:-mt-12">
+            <span aria-hidden className="grid size-20 place-items-center rounded-full bg-brand font-display text-[30px] font-semibold text-on-brand ring-4 ring-sheet md:size-24 md:text-[36px]">
+              {(name.trim()[0] ?? "?").toUpperCase()}
+            </span>
+            <div className="flex gap-2">
+              <Button tone="outline" size="sm" disabled={resume.busy} onClick={resume.pick}>{resume.busy ? "Reading…" : "Upload resume"}</Button>
+              <Button size="sm" onClick={onEdit}>Edit profile</Button>
+            </div>
           </div>
-        ) : (
-          <Empty>No signature yet. Emails end with your name only.</Empty>
-        )}
-      </Block>
+          <h1 className="mt-4 font-display text-[26px] font-semibold leading-tight tracking-[-0.03em]">{name || "You"}</h1>
+          <p className={cx("mt-1 max-w-[60ch] text-[15px]", profile.headline ? "text-ink-soft" : "text-muted")}>
+            {profile.headline || <button className="text-brand hover:underline" onClick={onEdit}>Add a headline</button>}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2 text-[12.5px] text-muted">
+            {session?.user.email && <Chip>{session.user.email}</Chip>}
+            <Chip>Follow up after {profile.followUpDays} {profile.followUpDays === 1 ? "day" : "days"}</Chip>
+            {profile.updatedAt && <Chip>Updated {timeAgo(profile.updatedAt)}</Chip>}
+          </div>
+        </div>
+      </section>
 
-      <Block title="Resume text drafts read">
-        {profile.resumeText ? <ResumePreview text={profile.resumeText} /> : <Empty>Nothing yet. Upload your resume or paste it in Edit profile.</Empty>}
-      </Block>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <RolesCard profile={profile} roles={roles} />
+          <Panel title="Resume" aside={<button className="font-medium text-brand hover:underline disabled:opacity-60" disabled={resume.busy} onClick={resume.pick}>{resume.busy ? "Reading…" : "Replace"}</button>}>
+            {profile.resumeText ? (
+              <>
+                <div className="flex items-center gap-3">
+                  <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-brand-tint text-[11px] font-semibold uppercase text-brand">
+                    {profile.resumeFile?.name.split(".").pop()?.slice(0, 4) ?? "txt"}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[14px] font-medium">{profile.resumeFile?.name ?? "Pasted as text"}</p>
+                    {profile.resumeFile && <p className="text-[12.5px] text-muted">Read {timeAgo(profile.resumeFile.uploadedAt)}</p>}
+                  </div>
+                </div>
+                <ResumePreview text={profile.resumeText} />
+              </>
+            ) : (
+              <Empty>No resume yet. Upload one and AI fills in your profile.</Empty>
+            )}
+          </Panel>
+          <Panel title="How your emails end" aside={<button className="font-medium text-brand hover:underline" onClick={onEdit}>Edit</button>}>
+            {profile.signature ? (
+              <p className="whitespace-pre-line border-l-2 border-brand/40 pl-4 text-[14px] leading-relaxed text-ink-soft">{profile.signature}</p>
+            ) : (
+              <Empty>Not set. Emails end with your name.</Empty>
+            )}
+          </Panel>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <Panel title="Profile strength" aside={<span className="tabular font-semibold text-ink">{score}%</span>}>
+            <div className="h-2 overflow-hidden rounded-full bg-paper">
+              <motion.div className={cx("h-full origin-left rounded-full", score === 100 ? "bg-good" : "bg-brand")} initial={{ scaleX: 0 }} animate={{ scaleX: score / 100 }} transition={{ duration: 0.7, ease: EASE_OUT }} />
+            </div>
+            {score === 100 ? (
+              <p className="mt-4 text-[14px] text-muted">Complete. Drafts have everything they need.</p>
+            ) : (
+            <ul className="mt-4 space-y-2.5 text-[14px]">
+              {checks.map((c) => (
+                <li key={c.label} className={cx("flex items-center gap-2.5", c.done ? "text-ink-soft" : "text-muted")}>
+                  <span aria-hidden className={cx("grid size-5 shrink-0 place-items-center rounded-full text-[11px]", c.done ? "bg-good/15 text-good" : "border border-dashed border-line-strong")}>{c.done ? "✓" : ""}</span>
+                  {c.label}
+                  <span className="sr-only">{c.done ? "done" : "missing"}</span>
+                </li>
+              ))}
+            </ul>
+            )}
+          </Panel>
+          <Memories />
+        </div>
+      </div>
     </div>
   );
 }
 
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-6">
-      <h3 className="mb-2.5 text-[13px] font-semibold text-muted">{title}</h3>
-      {children}
-    </section>
-  );
+const splitRoles = (s: string) => s.split(/[,\n]/).map((r) => r.trim()).filter(Boolean);
+
+function Chip({ children }: { children: React.ReactNode }) {
+  return <span className="inline-flex h-7 items-center rounded-full border border-line bg-paper/60 px-3">{children}</span>;
 }
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+/** Roles you want, edited right here: remove with ×, add with the field. */
+function RolesCard({ profile, roles }: { profile: Profile; roles: string[] }) {
+  const qc = useQueryClient();
+  const [draft, setDraft] = useState("");
+  const save = useMutation({
+    mutationFn: (next: string[]) => api("/api/profile", { method: "PUT", json: { ...fieldsOf(profile), targetRoles: next.join(", ") } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.profile }),
+  });
+  const add = () => {
+    const r = draft.trim();
+    if (!r || roles.some((x) => x.toLowerCase() === r.toLowerCase())) return setDraft("");
+    save.mutate([...roles, r], { onSuccess: () => setDraft("") });
+  };
+  const tooLong = [...roles, draft.trim()].join(", ").length > 300;
+
   return (
-    <div className="min-w-0 bg-sheet px-4 py-3.5">
-      <dt className="text-[12.5px] text-muted">{label}</dt>
-      <dd className="mt-1 text-[14.5px] font-semibold">{children}</dd>
-    </div>
+    <Panel title="Roles you want" description="Drafts are written for these roles.">
+      <ul className="flex flex-wrap gap-2">
+        <AnimatePresence initial={false}>
+          {roles.map((r) => (
+            <motion.li
+              key={r}
+              layout
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.16, ease: EASE_OUT }}
+              className="inline-flex h-9 items-center gap-1 rounded-full border border-line bg-paper pl-3.5 pr-1 text-[13.5px] font-medium"
+            >
+              {r}
+              <button
+                aria-label={`Remove ${r}`}
+                disabled={save.isPending}
+                onClick={() => save.mutate(roles.filter((x) => x !== r))}
+                className="grid size-7 place-items-center rounded-full text-muted transition-colors hover:bg-line hover:text-ink"
+              >
+                <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M7 7l10 10M17 7 7 17" /></svg>
+              </button>
+            </motion.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+      <form
+        className="mt-4 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <label htmlFor="add-role" className="sr-only">Add a role</label>
+        <input id="add-role" className={inputCls} placeholder="Add a role, like Data Analyst" value={draft} maxLength={80} onChange={(e) => setDraft(e.target.value)} />
+        <Button type="submit" tone="outline" className="h-11 shrink-0" disabled={save.isPending || !draft.trim() || tooLong}>Add</Button>
+      </form>
+      <FieldError>{tooLong ? "That's too many roles. Remove one first." : save.error?.message}</FieldError>
+    </Panel>
   );
 }
 
 function ResumePreview({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const words = text.trim().split(/\s+/).length;
-  const long = text.length > 600;
   return (
-    <div>
-      <motion.div
-        initial={false}
-        animate={{ height: open || !long ? "auto" : 168 }}
-        transition={{ duration: 0.3, ease: EASE_OUT }}
-        className="relative overflow-hidden rounded-[14px] bg-paper"
+    <div className="mt-4 rounded-[12px] border border-line">
+      <button
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[14px] transition-colors hover:bg-paper/60"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
       >
-        <p className="whitespace-pre-line px-4 py-3.5 text-[13.5px] leading-relaxed">{text}</p>
-        {long && !open && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-paper to-transparent" />}
-      </motion.div>
-      <div className="mt-2 flex items-center justify-between text-[12.5px] text-muted">
-        <span className="tabular">{words.toLocaleString("en-IN")} words</span>
-        {long && (
-          <button className="font-semibold underline underline-offset-4 hover:text-ink" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            {open ? "Show less" : "Show all"}
-          </button>
+        <span className="tabular text-muted">Text AI reads, {words.toLocaleString("en-IN")} words</span>
+        <span className="font-medium text-brand">{open ? "Hide" : "Show"}</span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE_OUT }} className="overflow-hidden">
+            <p className="max-h-96 overflow-y-auto whitespace-pre-line border-t border-line px-4 py-3 text-[13.5px] leading-relaxed">{text}</p>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
     </div>
   );
 }
@@ -334,11 +386,11 @@ function ProfileForm({ initial, onDone }: { initial: ProfileFields; onDone: (sav
         void form.handleSubmit();
       }}
     >
-      <Section title="About you" hint="One line each. Drafts open with this.">
+      <Section title="About you" hint="One line each.">
         {text("headline", "Headline", "Backend developer, 2 years, Node.js and Postgres")}
         {text("targetRoles", "Roles you want", "Backend engineer, SDE 1, platform engineer")}
       </Section>
-      <Section title="Resume" hint="Plain text is fine. AI drafts use only what you write here.">
+      <Section title="Resume" hint="Plain text is fine.">
         <form.Field name="resumeText">
           {(f) => (
             <div>
@@ -350,7 +402,7 @@ function ProfileForm({ initial, onDone }: { initial: ProfileFields; onDone: (sav
           )}
         </form.Field>
       </Section>
-      <Section title="Emails" hint="Added to the end of every email, and when to nudge.">
+      <Section title="Emails" hint="Your sign-off, and when to follow up.">
         <form.Field name="signature">
           {(f) => (
             <div>
@@ -410,10 +462,12 @@ function Memories() {
       .filter((s) => counts.has(s))
       .map((s) => ({ value: s as Filter, label: <>{SOURCE[s]} <span className="tabular opacity-60">{counts.get(s)}</span></> })),
   ];
-  const shown = (data ?? []).filter((m) => filter === "all" || m.source === filter);
+  const [all, setAll] = useState(false);
+  const matching = (data ?? []).filter((m) => filter === "all" || m.source === filter);
+  const shown = all ? matching : matching.slice(0, 5);
 
   return (
-    <Panel title="What drafts remember" description="Facts from your resume, your notes and company replies. Each email uses only what fits that company. Forget anything that's wrong.">
+    <Panel title="What AI remembers" description="Facts used in your emails. Remove anything wrong.">
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -422,17 +476,17 @@ function Memories() {
         }}
       >
         <label htmlFor="mem" className="sr-only">Add something to remember</label>
-        <input id="mem" className={inputCls} placeholder="I can join in 2 weeks, and I am open to relocating to Pune" value={text} onChange={(e) => setText(e.target.value)} />
-        <Button type="submit" tone="outline" className="h-11 shrink-0" disabled={add.isPending || text.trim().length < 4}>Remember</Button>
+        <input id="mem" className={inputCls} placeholder="I can join in 2 weeks" value={text} onChange={(e) => setText(e.target.value)} />
+        <Button type="submit" tone="outline" className="h-11 shrink-0" disabled={add.isPending || text.trim().length < 4}>Add</Button>
       </form>
       <FieldError>{add.error?.message}</FieldError>
 
       {options.length > 2 && (
-        <Segmented label="Filter memories" role="tablist" options={options} value={filter} onChange={setFilter} className="mt-5 flex-wrap" pillClassName="bg-paper" activeClassName="text-ink" />
+        <Segmented label="Filter memories" role="tablist" options={options} value={filter} onChange={setFilter} className="mt-4 flex-wrap" itemClassName="h-8 px-3 text-[13px]" pillClassName="bg-paper" activeClassName="text-ink" />
       )}
 
-      <ul className="mt-4 divide-y divide-line border-y border-line">
-        {data?.length === 0 && <li className="py-6"><Empty>Nothing yet. Upload your resume above to start.</Empty></li>}
+      <ul className="mt-4 divide-y divide-line border-t border-line">
+        {data?.length === 0 && <li className="py-5"><Empty>Nothing yet. Upload your resume to start.</Empty></li>}
         <AnimatePresence initial={false}>
           {shown.map((m) => (
             <motion.li
@@ -442,19 +496,24 @@ function Memories() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
               transition={{ duration: 0.2, ease: EASE_OUT }}
-              className="flex items-start gap-3 overflow-hidden py-3"
+              className="group flex items-start gap-3 overflow-hidden py-3.5"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-[14.5px]">{m.content}</p>
+                <p className="text-[14px] leading-snug">{m.content}</p>
                 <p className="mt-0.5 text-[12px] text-muted">{SOURCE[m.source]}, {timeAgo(m.createdAt)}</p>
               </div>
-              <button className="shrink-0 text-[13px] font-semibold text-muted hover:text-ink" disabled={del.isPending} onClick={() => del.mutate(m.id)} aria-label={`Forget: ${m.content}`}>
+              <button className="shrink-0 rounded-full px-2 py-1 text-[12.5px] font-medium text-muted transition-colors hover:bg-paper hover:text-ink lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" disabled={del.isPending} onClick={() => del.mutate(m.id)} aria-label={`Forget: ${m.content}`}>
                 Forget
               </button>
             </motion.li>
           ))}
         </AnimatePresence>
       </ul>
+      {matching.length > 5 && (
+        <button className="mt-2 w-full rounded-full py-2 text-[13px] font-medium text-brand transition-colors hover:bg-brand-tint" onClick={() => setAll((a) => !a)}>
+          {all ? "Show less" : `Show all ${matching.length}`}
+        </button>
+      )}
     </Panel>
   );
 }
@@ -472,7 +531,7 @@ function Row({ on, title, hint, action }: { on: boolean; title: string; hint: st
   );
 }
 
-function GmailPanel() {
+export function GmailPanel() {
   const { data: g } = useGmail();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
@@ -480,7 +539,7 @@ function GmailPanel() {
 
   const link = async (scopes: string[]) => {
     setError(null);
-    const res = await authClient.linkSocial({ provider: "google", scopes, callbackURL: "/app/settings#gmail" });
+    const res = await authClient.linkSocial({ provider: "google", scopes, callbackURL: "/app/account#gmail" });
     if (res.error) setError(res.error.message ?? "Google didn't connect. Try again.");
   };
   const toggle = useMutation({
@@ -499,7 +558,7 @@ function GmailPanel() {
   });
 
   return (
-    <Panel id="gmail" className="scroll-mt-24" title="Gmail" description="Joblessly only does what you turn on here.">
+    <Panel id="gmail" className="scroll-mt-24" title="Gmail" description="Turn on only what you need.">
       {!g ? null : !g.googleConfigured ? (
         <Empty>Google sign-in isn&rsquo;t set up on this server yet.</Empty>
       ) : (
@@ -508,13 +567,13 @@ function GmailPanel() {
             <Row
               on={g.canSend}
               title="Send emails you approve"
-              hint="Sends only when you press Send. Can't read your mail."
+              hint="Only when you press Send."
               action={g.canSend ? <span className="text-[13px] font-semibold text-brand">Connected</span> : <Button tone="outline" size="sm" onClick={() => link([SEND])}>Connect Gmail</Button>}
             />
             <Row
               on={g.inboxSyncEnabled}
               title="Sort company replies"
-              hint="Checks the last 2 days every 10 minutes. Labels replies, archives newsletters. Never deletes."
+              hint="Labels company replies. Never deletes mail."
               action={
                 !g.canRead ? (
                   <Button tone="outline" size="sm" onClick={() => link([SEND, MODIFY])}>Allow inbox access</Button>
@@ -527,13 +586,10 @@ function GmailPanel() {
               }
             />
           </ul>
-          <div className="mt-6 rounded-[16px] bg-paper p-4 text-[13px] text-muted">
-            <p className="font-semibold text-ink">What we keep</p>
-            <p className="mt-1">Full emails stay in Gmail. For mail we sort, we keep only the sender, subject and Gmail&rsquo;s one-line preview. We never store attachments or your password.</p>
-          </div>
+          <p className="mt-5 text-[13px] text-muted">We keep only sender, subject and preview. Never attachments or passwords.</p>
           {(g.canSend || g.canRead) &&
             (confirm ? (
-              <div className="mt-4 rounded-[16px] border border-brand p-4 text-[13px]">
+              <div className="mt-4 rounded-[14px] border border-line-strong p-4 text-[13px]">
                 <p className="font-semibold">Disconnect Gmail and delete the sorted mail data we keep?</p>
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>{disconnect.isPending ? "Removing…" : "Disconnect and delete"}</Button>

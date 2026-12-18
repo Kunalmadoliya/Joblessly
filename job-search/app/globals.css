@@ -4,56 +4,69 @@
 
 @theme {
   --color-canvas: #ffffff;
-  --color-paper: #f5f5f4;
+  --color-paper: #f2f5f8;
   --color-sheet: #ffffff;
-  --color-line: #e7e5e4;
-  --color-line-strong: #d6d3d1;
-  --color-ink: #1c1917;
-  --color-ink-soft: #44403c;
-  --color-ink-raise: #f5f5f4;
-  --color-text: #1c1917;
-  --color-muted: #6f6a66;
-  --color-veil: #6f6a66;
-  --color-veil-soft: #44403c;
-  --color-rim: #d6d3d1;
+  --color-line: #e2e8ee;
+  --color-line-strong: #cbd5df;
+  --color-ink: #1d1d1d;
+  --color-ink-soft: #3a3f44;
+  --color-ink-raise: #f2f5f8;
+  --color-text: #1d1d1d;
+  --color-muted: #59656f;
+  --color-veil: #59656f;
+  --color-veil-soft: #3a3f44;
+  --color-rim: #cbd5df;
+  --color-rail: #f7f9fb;
 
-  --color-brand: #ea580c;
-  --color-brand-soft: #c2410c;
+  --color-brand: #0a72e8;
+  --color-brand-soft: #075fc4;
+  --color-brand-tint: #e6f2ff;
   --color-on-brand: #ffffff;
-  --color-night: #1c1917;
-  --color-sun: #fed7aa;
-  --color-rose: #fecdd3;
-  --color-mint: #bbf7d0;
-  --color-peach: #ffedd5;
-  --color-sage: #ecfccb;
+  --color-good: #0f9f6e;
+  --color-night: #1d1d1d;
+  --color-sun: #dcebff;
+  --color-rose: #fde4e7;
+  --color-mint: #d6f5e7;
+  --color-peach: #e9f3ff;
+  --color-sage: #eaf6dc;
 
-  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 
-  --radius-card: 28px;
-  --radius-field: 14px;
+  --radius-card: 20px;
+  --radius-field: 12px;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 html.dark {
-  --color-canvas: #19110b;
-  --color-paper: #2b1f16;
-  --color-sheet: #221810;
-  --color-line: #3a2b1f;
-  --color-line-strong: #5c4633;
-  --color-ink: #f6ecdd;
-  --color-ink-soft: #e2d2bc;
-  --color-ink-raise: #2b1f16;
-  --color-text: #f6ecdd;
-  --color-muted: #bea78e;
-  --color-veil: #bea78e;
-  --color-veil-soft: #e2d2bc;
-  --color-rim: #5c4633;
-  --color-brand: #ef7a3a;
-  --color-brand-soft: #f39158;
-  --color-on-brand: #1c0f06;
+  --color-canvas: #0d1013;
+  --color-paper: #171b20;
+  --color-sheet: #12161a;
+  --color-line: #232a31;
+  --color-line-strong: #353e48;
+  --color-ink: #eef2f5;
+  --color-ink-soft: #c9d1d8;
+  --color-ink-raise: #1c2127;
+  --color-text: #eef2f5;
+  --color-muted: #94a0ab;
+  --color-veil: #94a0ab;
+  --color-veil-soft: #c9d1d8;
+  --color-rim: #353e48;
+  --color-rail: #101418;
+  --color-brand: #3d9bff;
+  --color-brand-soft: #66b0ff;
+  --color-brand-tint: #10263d;
+  --color-on-brand: #04121f;
+  --color-good: #34d399;
+  /* "night" is the text and button colour on pastel blocks; in dark mode the pastels go deep, so it turns light. */
+  --color-night: #eef2f5;
+  --color-sun: #15304f;
+  --color-rose: #3a1d24;
+  --color-mint: #12352a;
+  --color-peach: #142a40;
+  --color-sage: #1f2d17;
   color-scheme: dark;
 }
 
@@ -66,13 +79,13 @@ html {
 }
 body {
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 14.5px;
+  line-height: 1.6;
 }
 
 ::selection {
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  background: color-mix(in srgb, var(--color-brand) 24%, transparent);
+  color: inherit;
 }
 
 :where(a, button, select, summary, [tabindex]):focus-visible {
@@ -95,10 +108,9 @@ body {
 
 .display {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  word-spacing: 0.06em;
-  line-height: 0.92;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   text-wrap: balance;
 }
 
@@ -284,22 +296,22 @@ dialog::backdrop {
 }
 
 .on-color {
-  --color-ink: #1c1917;
-  --color-ink-soft: #44403c;
-  --color-text: #1c1917;
-  --color-muted: #57534e;
-  --color-veil: #57534e;
-  --color-veil-soft: #44403c;
-  --color-line: rgb(28 25 23 / 0.12);
-  --color-line-strong: rgb(28 25 23 / 0.28);
-  --color-rim: rgb(28 25 23 / 0.28);
+  --color-ink: #1d1d1d;
+  --color-ink-soft: #3a3f44;
+  --color-text: #1d1d1d;
+  --color-muted: #4d585f;
+  --color-veil: #4d585f;
+  --color-veil-soft: #3a3f44;
+  --color-line: rgb(29 29 29 / 0.12);
+  --color-line-strong: rgb(29 29 29 / 0.28);
+  --color-rim: rgb(29 29 29 / 0.28);
   --color-sheet: #ffffff;
   --color-paper: rgb(255 255 255 / 0.6);
-  --color-ink-raise: rgb(28 25 23 / 0.1);
-  --color-brand: #c2410c;
-  --color-brand-soft: #9a3412;
+  --color-ink-raise: rgb(29 29 29 / 0.08);
+  --color-brand: #075fc4;
+  --color-brand-soft: #054c9d;
   --color-on-brand: #ffffff;
-  color: #1c1917;
+  color: #1d1d1d;
 }
 .on-brand {
   --color-ink: var(--color-on-brand);
@@ -375,7 +387,7 @@ dialog::backdrop {
 
 .on-brand {
   --logo-body: #ffffff;
-  --logo-person: #ea580c;
+  --logo-person: #0a72e8;
 }
 
 .who-word {
@@ -423,16 +435,44 @@ dialog::backdrop {
 }
 
 html.dark .auth-panel {
-  --color-ink: #f6ecdd;
-  --color-text: #f6ecdd;
-  --color-muted: #bea78e;
-  --color-veil: #bea78e;
+  --color-ink: #eef2f5;
+  --color-text: #eef2f5;
+  --color-muted: #94a0ab;
+  --color-veil: #94a0ab;
   --logo-body: var(--color-brand);
-  --logo-person: #1c0f06;
+  --logo-person: #04121f;
   background: var(--color-sheet);
   border-right: 1px solid var(--color-line);
-  color: #f6ecdd;
+  color: #eef2f5;
 }
 html.dark .auth-panel .rotator {
   color: var(--color-brand);
+}
+
+/* Pastel blocks go deep in dark mode, so the text on them turns light. */
+html.dark .on-color {
+  --color-ink: #eef2f5;
+  --color-ink-soft: #c9d1d8;
+  --color-text: #eef2f5;
+  --color-muted: #b3bfca;
+  --color-veil: #b3bfca;
+  --color-veil-soft: #c9d1d8;
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-line-strong: rgb(255 255 255 / 0.26);
+  --color-rim: rgb(255 255 255 / 0.26);
+  --color-sheet: #12161a;
+  --color-paper: rgb(255 255 255 / 0.06);
+  --color-ink-raise: rgb(255 255 255 / 0.08);
+  --color-brand: #66b0ff;
+  --color-brand-soft: #8cc3ff;
+  --color-on-brand: #04121f;
+  color: #eef2f5;
+}
+
+/* Big blue blocks: a deeper blue with white text in dark mode, so they don't glare. */
+html.dark .on-brand:not(.auth-panel) {
+  --color-brand: #1a5fc2;
+  --color-on-brand: #ffffff;
+  --logo-body: #ffffff;
+  --logo-person: #1a5fc2;
 }

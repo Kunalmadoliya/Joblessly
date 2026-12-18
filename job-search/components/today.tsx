@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useSession } from "@/lib/auth-client";
 import { api, ApiError } from "@/lib/client/api";
 import { runAndWait } from "@/lib/client/runs";
 import { keys, useCallbackAction, useCallbacks, useFeed, useGmail, useInbox, useJobs, usePipeline, useSearch, useUsage } from "@/lib/client/queries";
@@ -18,17 +19,41 @@ import { AnchorButton, Badge, Button, ButtonLink, Empty, FieldError, Panel, STAT
 
 export function Today() {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
-      <SearchPanel />
-      <CallsPanel />
-      <div className="flex min-w-0 flex-col gap-4">
-        <CreditsPanel />
-        <NextUpPanel />
+    <div>
+      <Greeting />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <SearchPanel />
+          <div className="grid gap-5 md:grid-cols-2">
+            <CallsPanel />
+            <NextUpPanel />
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <BoardStrip />
+          <CreditsPanel />
+        </div>
       </div>
-      <BoardStrip />
     </div>
   );
 }
+
+function Greeting() {
+  const name = useSession().data?.user.name?.trim().split(/\s+/)[0];
+  const hour = useSyncExternalStore(() => () => undefined, () => new Date().getHours(), () => 12);
+  const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  return (
+    <header className="mb-7">
+      <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em]">
+        {part}{name ? `, ${name}` : ""}
+      </h1>
+      <p className="mt-1 text-[14px] text-muted">Find a company, then call or email.</p>
+    </header>
+  );
+}
+
+/** "https://www.acme.in/" reads as "acme.in". */
+const prettyQuery = (q: string) => q.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
 
 const JOB_LABEL: Record<string, string> = {
   queued: "Waiting",
@@ -40,9 +65,9 @@ const JOB_LABEL: Record<string, string> = {
 };
 
 const STEPS = [
-  ["Search a company", "We read its website and the web for phone numbers and HR emails."],
-  ["Call or email", "Ring the number, or send an email AI drafts for you, from your own Gmail."],
-  ["Keep track", "Every company lands on your board, and we remind you when to follow up."],
+  ["Search a company", "Get its phone numbers and HR emails."],
+  ["Call or email", "Call, or send an AI-drafted email from Gmail."],
+  ["Keep track", "Your board reminds you when to follow up."],
 ] as const;
 
 function SearchPanel() {
@@ -68,17 +93,13 @@ function SearchPanel() {
     },
   });
 
-  const list = jobs.data?.slice(0, 6) ?? [];
+  const list = jobs.data?.slice(0, 4) ?? [];
 
   return (
-    <Panel className="px-6 py-9 md:px-10 md:py-12 lg:col-span-3">
-      <div className="mx-auto max-w-3xl">
-        <h1 className="display text-center text-[clamp(2rem,4.4vw,3.25rem)]">Who do you want to work for?</h1>
-        <p className="mx-auto mt-3 max-w-[54ch] text-center text-[15px] text-muted">
-          Type a company name or its website. We find phone numbers and HR emails, and search the web when the site lists none.
-        </p>
+    <Panel title="Search a company" description="We find its phone numbers and HR emails.">
+      <div>
         <form
-          className="pill-field mt-7 flex items-center gap-2 rounded-full border-2 border-ink bg-sheet p-1.5 pl-5"
+          className="pill-field flex items-center gap-2 rounded-full border border-line-strong bg-sheet p-1.5 pl-5 transition-colors focus-within:border-brand"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -89,13 +110,13 @@ function SearchPanel() {
             {(f) => (
               <>
                 <label htmlFor="q" className="sr-only">Company name or website</label>
-                <input id="q" autoFocus className="h-12 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted" placeholder="Company or website, like zomato.com" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
+                <input id="q" autoFocus className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted/80" placeholder="Company or website, like zomato.com" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
               </>
             )}
           </form.Field>
           <form.Subscribe selector={(s) => s.isSubmitting}>
             {(busy) => (
-              <Button type="submit" className="h-12 px-5 sm:px-6" disabled={busy}>
+              <Button type="submit" className="h-11 px-5 sm:px-6" disabled={busy}>
                 {busy ? "Searching…" : <><span className="sm:hidden">Search</span><span className="hidden sm:inline">Find contacts</span></>}
               </Button>
             )}
@@ -104,16 +125,17 @@ function SearchPanel() {
         <form.Subscribe selector={(s) => s.fieldMeta.query?.errors?.[0]}>
           {(err) => <FieldError>{(err as { message?: string } | undefined)?.message ?? search.error?.message}</FieldError>}
         </form.Subscribe>
-        <p className="mt-3 text-center text-[13px] text-muted">Each search uses 1 company search from your plan.</p>
-        <Import />
+                <Import />
 
         {jobs.data && list.length === 0 && (
-          <ol className="mt-10 grid gap-3 sm:grid-cols-3">
+          <ol className="mt-6 hidden gap-4 border-t border-line pt-5 sm:grid sm:grid-cols-3">
             {STEPS.map(([t, d], i) => (
-              <li key={t} className="rounded-[20px] bg-paper p-5">
-                <span className="tabular flex size-7 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-sheet">{i + 1}</span>
-                <p className="mt-3 font-semibold">{t}</p>
-                <p className="mt-1 text-[14px] text-muted">{d}</p>
+              <li key={t} className="flex gap-3">
+                <span className="tabular grid size-6 shrink-0 place-items-center rounded-full bg-brand-tint text-[12px] font-semibold text-brand">{i + 1}</span>
+                <div>
+                  <p className="text-[14px] font-medium">{t}</p>
+                  <p className="mt-0.5 text-[13px] leading-snug text-muted">{d}</p>
+                </div>
               </li>
             ))}
           </ol>
@@ -121,8 +143,8 @@ function SearchPanel() {
 
         {list.length > 0 && (
           <>
-            <h2 className="mt-10 text-[14px] font-semibold text-muted">Recent searches</h2>
-            <ul className="mt-2 divide-y divide-line border-y border-line">
+            <h2 className="mt-7 text-[13px] font-medium text-muted">Recent searches</h2>
+            <ul className="mt-3 space-y-2">
               <AnimatePresence initial={false}>
                 {list.map((j) => {
                   const busy = !["done", "failed"].includes(j.status);
@@ -134,14 +156,17 @@ function SearchPanel() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.28, ease: EASE_OUT }}
-                      className="py-4"
+                      className={cx("rounded-[14px] border px-4 py-3.5 transition-colors", j.status === "failed" ? "border-dashed border-line-strong" : "border-line hover:border-line-strong")}
                     >
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-3.5">
+                        <span aria-hidden className={cx("grid size-10 shrink-0 place-items-center rounded-[12px] text-[15px] font-semibold uppercase", j.status === "failed" ? "bg-paper text-muted" : "bg-brand-tint text-brand")}>
+                          {prettyQuery(j.query)[0] ?? "?"}
+                        </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[16px] font-semibold">{j.query}</p>
+                          <p className="truncate text-[15px] font-medium">{prettyQuery(j.query)}</p>
                           <p className={cx("text-[13px] text-muted", j.status !== "failed" && "truncate")}>
                             {j.status === "failed"
-                              ? "No website found for this name. Try its website address, or search Google below."
+                              ? "We couldn't find this site. Try the exact web address."
                               : busy
                                 ? (lastMessage.get(j.id) ?? "Starting…")
                                 : `${j.phones} phone${j.phones === 1 ? "" : "s"}, ${j.emails} email${j.emails === 1 ? "" : "s"}, searched ${timeAgo(j.createdAt)}`}
@@ -149,16 +174,21 @@ function SearchPanel() {
                         </div>
                         {j.companyId && j.status === "done" ? (
                           <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                            {j.phone && <AnchorButton href={`tel:${j.phone}`}>Call {formatPhone(j.phone)}</AnchorButton>}
-                            <ButtonLink tone="outline" href={`/app/companies/${j.companyId}`}>Open</ButtonLink>
+                            {j.phone && (
+                              <AnchorButton size="sm" href={`tel:${j.phone}`} aria-label={`Call ${formatPhone(j.phone)}`}>
+                                <span className="hidden sm:inline">Call {formatPhone(j.phone)}</span>
+                                <span className="sm:hidden">Call</span>
+                              </AnchorButton>
+                            )}
+                            <ButtonLink size="sm" tone="outline" href={`/app/companies/${j.companyId}`}>Open</ButtonLink>
                           </div>
                         ) : (
-                          <Badge variant={j.status === "failed" ? "strike" : "soft"} className={cx(busy && "animate-pulse motion-reduce:animate-none")}>
+                          <Badge variant="soft" className={cx("shrink-0", busy && "animate-pulse motion-reduce:animate-none")}>
                             {JOB_LABEL[j.status]}
                           </Badge>
                         )}
                       </div>
-                      {j.status === "failed" && <GoogleLinks company={j.query} className="mt-3" />}
+                      {j.status === "failed" && <GoogleLinks company={prettyQuery(j.query)} className="mt-3 sm:pl-[54px]" />}
                     </motion.li>
                   );
                 })}
@@ -195,13 +225,13 @@ function Import() {
   }
 
   return (
-    <div className="mt-1 text-center text-[13px] text-muted">
+    <div className="mt-3 text-[13px] text-muted">
       <input ref={input} type="file" accept=".xlsx,.csv" className="sr-only" id="import-file" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-      Have a list already?{" "}
-      <button className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink disabled:opacity-60" disabled={state.busy} onClick={() => input.current?.click()}>
+      Have a list?{" "}
+      <button className="font-medium text-brand underline decoration-transparent underline-offset-4 hover:decoration-current disabled:opacity-60" disabled={state.busy} onClick={() => input.current?.click()}>
         {state.busy ? "Importing…" : "Import a spreadsheet"}
       </button>{" "}
-      (.xlsx or .csv with a Company column, up to {rows} rows)
+      <span className="text-muted/80">(.xlsx or .csv, up to {rows} rows)</span>
       <FieldError>{state.error}</FieldError>
       {state.report && (
         <p className="mt-2 text-ink" role="status">
@@ -225,14 +255,12 @@ function CallsPanel() {
   const count = data?.length ?? 0;
   return (
     <Panel
-      className="lg:col-span-2"
       title="Calls to make"
-      description="Companies that didn't pick up, at the time you asked us to remind you."
-      aside={count > 0 ? <span className="tabular font-semibold text-brand">{count} waiting</span> : null}
+      aside={count > 0 ? <Badge variant="solid" className="tabular">{count} waiting</Badge> : null}
     >
       {count === 0 ? (
-        <Empty className="max-w-[56ch] rounded-[16px] bg-paper px-5 py-6">
-          No calls waiting. When a company doesn&rsquo;t pick up, tick &ldquo;They didn&rsquo;t pick up&rdquo; on its page and we&rsquo;ll bring it back here.
+        <Empty>
+          No calls waiting. Missed calls come back here.
         </Empty>
       ) : (
         <ul className="divide-y divide-line border-t border-line">
@@ -241,9 +269,9 @@ function CallsPanel() {
               const due = new Date(c.dueAt) <= new Date();
               return (
                 <motion.li key={c.id} layout="position" exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.22, ease: EASE_OUT }} className="flex items-center gap-3 py-3.5">
-                  <span aria-hidden className={cx("size-2 shrink-0 rounded-full", due ? "bg-brand" : "bg-line-strong")} />
+                  <span aria-hidden className={cx("size-2 shrink-0 rounded-full", due ? "ping bg-brand text-brand" : "bg-line-strong")} />
                   <div className="min-w-0 flex-1">
-                    <Link href={`/app/companies/${c.company.id}`} className="block truncate font-semibold hover:underline">{c.company.name}</Link>
+                    <Link href={`/app/companies/${c.company.id}`} className="block truncate font-medium hover:text-brand">{c.company.name}</Link>
                     <p className="tabular truncate text-[13px] text-muted">
                       {due ? "Due now" : `${timeUntil(c.dueAt)}, at ${clock(c.dueAt)}`}. Attempt {c.attempt + 1}.
                     </p>
@@ -263,13 +291,13 @@ function CallsPanel() {
       )}
       {permission === "default" && !asked && (
         <button
-          className="mt-4 text-left text-[13px] font-semibold text-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
+          className="mt-4 text-left text-[13px] font-medium text-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
           onClick={async () => {
             await Notification.requestPermission();
             setAsked(true);
           }}
         >
-          Remind me even when this tab is in the background
+          Turn on call reminders
         </button>
       )}
     </Panel>
@@ -281,18 +309,18 @@ function CreditsPanel() {
   // Buying a plan adds searches and AI actions; the email limit is daily, so it doesn't count here.
   const empty = u ? [u.meters.site, u.meters.ai].some((m) => m.used >= m.limit) : false;
   return (
-    <Panel title="What you have left" aside={u && <Badge variant="soft" className="capitalize">{u.plan}</Badge>}>
+    <Panel title="Credits" aside={u && <Badge variant="soft" className="capitalize">{u.plan}</Badge>}>
       {u ? (
-        <div className="space-y-5">
+        <div className="space-y-4">
           <CreditMeter compact meter="site" {...u.meters.site} />
           <CreditMeter compact meter="ai" {...u.meters.ai} />
           <CreditMeter compact meter="email" {...u.meters.email} />
         </div>
       ) : (
-        <div className="h-48 animate-pulse rounded-[16px] bg-paper motion-reduce:animate-none" />
+        <div className="h-36 animate-pulse rounded-[14px] bg-paper motion-reduce:animate-none" />
       )}
       {u && (
-        <p className="mt-5 border-t border-line pt-4 text-[13px] text-muted">
+        <p className="mt-4 border-t border-line pt-3 text-[12.5px] text-muted">
           {creditsNote(u)}{" "}
           {u.window !== "month" && (
             <TextLink href="/app/billing" className={cx(empty && "text-brand")}>
@@ -316,26 +344,26 @@ function NextUpPanel() {
   const n = replies.data?.length ?? 0;
 
   return (
-    <Panel title="Follow up" description="Companies you emailed that haven't replied yet.">
+    <Panel title="Follow up">
       {followUps.length === 0 ? (
-        <Empty>After you email a company, we tell you here when to nudge them.</Empty>
+        <Empty>Nothing to follow up yet.</Empty>
       ) : (
         <ul className="space-y-2.5 text-[14px]">
           {followUps.map((r) => {
             const overdue = new Date(r.nextFollowUpAt!) < new Date();
             return (
               <li key={r.id} className="flex justify-between gap-3">
-                <Link href={`/app/companies/${r.company.id}`} className="truncate font-semibold hover:underline">{r.company.name}</Link>
-                <span className={cx("tabular shrink-0", overdue ? "font-semibold text-brand" : "text-muted")}>{overdue ? "Today" : shortDate(r.nextFollowUpAt!)}</span>
+                <Link href={`/app/companies/${r.company.id}`} className="truncate font-medium hover:text-brand">{r.company.name}</Link>
+                <span className={cx("tabular shrink-0", overdue ? "font-medium text-brand" : "text-muted")}>{overdue ? "Today" : shortDate(r.nextFollowUpAt!)}</span>
               </li>
             );
           })}
         </ul>
       )}
-      <div className="mt-5 border-t border-line pt-4 text-[14px]">
+      <div className="mt-4 border-t border-line pt-3 text-[13px]">
         {gmail.data && !gmail.data.inboxSyncEnabled ? (
           <p className="text-muted">
-            <TextLink href="/app/settings#gmail">Connect Gmail</TextLink> to see company replies here.
+            <TextLink href="/app/account#gmail">Connect Gmail</TextLink> to see company replies here.
           </p>
         ) : (
           <TextLink href="/app/inbox">
@@ -351,19 +379,27 @@ const COLS = ["to_call", "called", "awaiting", "selected", "rejected"] as const;
 
 function BoardStrip() {
   const { data } = usePipeline();
+  const total = data?.length ?? 0;
   return (
-    <Panel className="lg:col-span-3" title="Your companies" description="Where every company you've found stands." aside={<TextLink href="/app/board">Open board</TextLink>}>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {COLS.map((s) => (
-          <li key={s}>
-            <Link href="/app/board" className="block rounded-[16px] bg-paper px-4 py-4 transition-colors hover:bg-line">
-              <span className={cx("display tabular block text-[34px] leading-none", s === "selected" && "text-brand", s === "rejected" && "text-muted")}>
-                {data?.filter((r) => r.status === s).length ?? 0}
-              </span>
-              <span className="mt-2 block truncate text-[13px] font-semibold text-muted">{STATUS_UI[s].label}</span>
-            </Link>
-          </li>
-        ))}
+    <Panel title="Your companies" aside={<TextLink href="/app/board">Board</TextLink>}>
+      <ul className="space-y-1">
+        {COLS.map((s) => {
+          const n = data?.filter((r) => r.status === s).length ?? 0;
+          return (
+            <li key={s}>
+              <Link href="/app/board" className="group flex items-center gap-3 rounded-[10px] py-1.5 text-[14px]">
+                <span className="w-20 shrink-0 text-muted transition-colors group-hover:text-ink">{STATUS_UI[s].label}</span>
+                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-paper">
+                  <span
+                    className={cx("block h-full rounded-full", s === "selected" ? "bg-good" : s === "rejected" ? "bg-line-strong" : "bg-brand")}
+                    style={{ width: total ? `${(n / total) * 100}%` : 0 }}
+                  />
+                </span>
+                <span className="tabular w-6 shrink-0 text-right font-medium">{n}</span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </Panel>
   );

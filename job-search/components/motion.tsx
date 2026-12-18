@@ -119,7 +119,7 @@ export function CreditMeter({ meter, used, limit, compact = false }: { meter: Me
           transition={{ duration: 0.7, ease: EASE_OUT }}
         />
       </div>
-      <p className="mt-2 text-[13px] leading-snug text-muted">{label.hint}</p>
+      {!compact && <p className="mt-2 text-[13px] leading-snug text-muted">{label.hint}</p>}
     </div>
   );
 }

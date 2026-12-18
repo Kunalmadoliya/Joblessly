@@ -89,7 +89,7 @@ export function ThemeToggle({ className, showLabels }: { className?: string; sho
             className={cx(
               "flex h-8 items-center gap-1.5 rounded-full text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-150",
               showLabels ? "px-3" : "w-8 justify-center",
-              on ? "bg-sheet text-ink shadow-[0_1px_3px_rgb(28_25_23/0.18)]" : "text-muted hover:text-ink",
+              on ? "bg-sheet text-ink shadow-[0_1px_3px_rgb(16_32_52/0.18)]" : "text-muted hover:text-ink",
             )}
           >
             <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
