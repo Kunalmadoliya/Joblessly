@@ -89,14 +89,15 @@ Shape of the body, each part its own short paragraph:
 2. Who they are in one line: first name, what they do, city if known. Then why they're writing: interest in a role at this company.
 3. Proof in 1 or 2 lines: the strongest one or two things from their resume or remembered facts, like a project by name with what it does, or a current job or internship.
 4. What they can bring to this company in 1 line, tied to what the company actually does (use the company summary). Example: "I can help your team ship AI features in your product faster."
-5. One link if there is one: portfolio first, otherwise LinkedIn or GitHub. Never more than two links.
+5. One link only, on its own line as "Portfolio: https://...". Use the portfolio or personal website; only if there is none, use LinkedIn. Never add GitHub, X, LinkedIn or other profiles next to it: they're on the portfolio. Always write the full address with https://.
 6. If the resume is attached: "I've attached my resume for your reference." If not, don't mention an attachment.
-7. "Thank you for your time." Then "Best regards," and the signature exactly as given.
+7. "Thank you for your time." Then "Best regards," and from the signature only the full name and the phone number, each on its own line. No email address (the email comes from it) and no links in the sign-off.
 
 Rules:
 - 80 to 140 words in the body. Plain text, no markdown, no bullet points, no placeholders like [Name].
 - Use the sender's real facts only. Never invent projects, numbers, companies, skills or links.
-- At most two numbers in the whole email. No long lists of skills or tools.
+- At most two numbers in the whole email, not counting the phone number. No long lists of skills or tools.
+- Exactly one link in the whole email.
 - No buzzwords or filler: not "passionate", "synergy", "leverage", "I hope this email finds you well", "esteemed organization". No exclamation marks.
 - Subject: short and plain, like "Application for <role> opportunity at <company>". Add "Referred by <name>" only if the sender says they were referred.
 - If the sender's extra instructions mention a referral, a joining date or anything else, include it naturally in the right paragraph.
@@ -241,7 +242,7 @@ export async function profileFromResume(resumeText: string) {
 - Leave a field empty ("" or []) when the resume doesn't state it. Don't guess roles, numbers, links or contact details.
 - headline: one line, like "Final-year B.Tech CSE, React and Node.js, 2 internships". Under 120 characters.
 - targetRoles: 2 to 4 roles this person fits, comma separated.
-- signature: name, then phone, email and LinkedIn or portfolio on separate lines, only those present in the resume.
+- signature: the full name, then the phone number on the next line, only if present in the resume. No email, no links.
 - facts: 8 to 15 short, specific facts useful in a cold email (projects with numbers, internships, skills with context, awards, availability). Third person, no name, one fact each.`,
     `Resume:\n${resumeText.slice(0, 12000)}\n\nReturn {"isResume": true, "name": "...", "headline": "...", "targetRoles": "...", "signature": "...", "facts": ["..."]}`,
     1500,

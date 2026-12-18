@@ -14,6 +14,7 @@ import { findProfile } from "@/server/modules/profile/profile.repository";
 import { findLatestParsedResume } from "@/server/modules/resume/resume.repository";
 import { createRun, findRun, markRunDone, markRunRunning } from "@/server/modules/runs/runs.repository";
 import { findEmail, findUserName, markEmailSending, upsertDraft } from "./emails.repository";
+import { tidyDraftBody } from "./tidy-draft";
 
 type DraftInput = z.infer<typeof draftInput>;
 type SendInput = z.infer<typeof sendInput>;
@@ -63,7 +64,7 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
     memories,
     resumeAttached: (input.attachResume ?? true) && Boolean(resumeFile?.filePath),
   });
-  return { subject: draft.subject, body: draft.body, needsProfile: !profile?.resumeText, remembered: memories.length };
+  return { subject: draft.subject, body: tidyDraftBody(draft.body), needsProfile: !profile?.resumeText, remembered: memories.length };
 }
 
 /** Step 2: save the draft and finish the run. Safe to repeat: the draft row is upserted. */
