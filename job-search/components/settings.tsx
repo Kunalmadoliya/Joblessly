@@ -72,7 +72,7 @@ function ProfileCard({ profile }: { profile: Profile }) {
           ) : (
             <div className="space-y-5">
               <PageHeader title="Profile" description="What AI uses when it writes your emails." />
-              <Panel className="p-6 md:p-8">
+              <Panel>
                 {mode === "edit" ? (
                   <ProfileForm
                     initial={fieldsOf(profile)}
@@ -174,7 +174,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
       {/* The profile itself: cover, face, name and what you do. */}
       <section className="overflow-hidden rounded-card border border-line bg-sheet shadow-[0_1px_2px_rgb(16_32_52/0.04)]">
         <div aria-hidden className="h-24 bg-[linear-gradient(120deg,var(--color-brand-tint),color-mix(in_srgb,var(--color-brand)_22%,var(--color-sheet))_55%,var(--color-brand-tint))] md:h-32" />
-        <div className="px-6 pb-6 md:px-8 md:pb-7">
+        <div className="px-6 pb-6 md:px-7 md:pb-7">
           <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 md:-mt-12">
             <span aria-hidden className="grid size-20 place-items-center rounded-full bg-brand font-display text-[30px] font-semibold text-on-brand ring-4 ring-sheet md:size-24 md:text-[36px]">
               {(name.trim()[0] ?? "?").toUpperCase()}
@@ -188,16 +188,30 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
           <p className={cx("mt-1 max-w-[60ch] text-[15px]", profile.headline ? "text-ink-soft" : "text-muted")}>
             {profile.headline || <button className="text-brand hover:underline" onClick={onEdit}>Add a headline</button>}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2 text-[12.5px] text-muted">
-            {session?.user.email && <Chip>{session.user.email}</Chip>}
-            <Chip>Follow up after {profile.followUpDays} {profile.followUpDays === 1 ? "day" : "days"}</Chip>
-            {profile.updatedAt && <Chip>Updated {timeAgo(profile.updatedAt)}</Chip>}
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 border-t border-line pt-5">
+            <div className="flex flex-wrap gap-2 text-[12.5px] text-muted">
+              {session?.user.email && <Chip>{session.user.email}</Chip>}
+              <Chip>Follow up after {profile.followUpDays} {profile.followUpDays === 1 ? "day" : "days"}</Chip>
+              {profile.updatedAt && <Chip>Updated {timeAgo(profile.updatedAt)}</Chip>}
+            </div>
+            <div className="w-full sm:w-64">
+              <div className="flex items-baseline justify-between text-[13px]">
+                <span className="font-medium">Profile strength</span>
+                <span className="tabular font-semibold">{score}%</span>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper">
+                <motion.div className={cx("h-full origin-left rounded-full", score === 100 ? "bg-good" : "bg-brand")} initial={{ scaleX: 0 }} animate={{ scaleX: score / 100 }} transition={{ duration: 0.7, ease: EASE_OUT }} />
+              </div>
+              <p className="mt-2 truncate text-[12.5px] text-muted">
+                {score === 100 ? "All set for great drafts." : `Add: ${checks.filter((c) => !c.done).map((c) => c.label.toLowerCase()).join(", ")}`}
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex min-w-0 flex-col gap-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-2 [&>*:last-child]:flex-1">
           <RolesCard profile={profile} roles={roles} />
           <Panel title="Resume" aside={<button className="font-medium text-brand hover:underline disabled:opacity-60" disabled={resume.busy} onClick={resume.pick}>{resume.busy ? "Reading…" : "Replace"}</button>}>
             {profile.resumeText ? (
@@ -226,25 +240,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
           </Panel>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-5">
-          <Panel title="Profile strength" aside={<span className="tabular font-semibold text-ink">{score}%</span>}>
-            <div className="h-2 overflow-hidden rounded-full bg-paper">
-              <motion.div className={cx("h-full origin-left rounded-full", score === 100 ? "bg-good" : "bg-brand")} initial={{ scaleX: 0 }} animate={{ scaleX: score / 100 }} transition={{ duration: 0.7, ease: EASE_OUT }} />
-            </div>
-            {score === 100 ? (
-              <p className="mt-4 text-[14px] text-muted">Complete. Drafts have everything they need.</p>
-            ) : (
-            <ul className="mt-4 space-y-2.5 text-[14px]">
-              {checks.map((c) => (
-                <li key={c.label} className={cx("flex items-center gap-2.5", c.done ? "text-ink-soft" : "text-muted")}>
-                  <span aria-hidden className={cx("grid size-5 shrink-0 place-items-center rounded-full text-[11px]", c.done ? "bg-good/15 text-good" : "border border-dashed border-line-strong")}>{c.done ? "✓" : ""}</span>
-                  {c.label}
-                  <span className="sr-only">{c.done ? "done" : "missing"}</span>
-                </li>
-              ))}
-            </ul>
-            )}
-          </Panel>
+        <div className="flex min-w-0 flex-col [&>*]:flex-1">
           <Memories />
         </div>
       </div>

@@ -30,9 +30,9 @@ export function AdminPanel() {
       <h1 className="display text-[clamp(2rem,4vw,2.75rem)]">Overview</h1>
       {overview.error && <p className="font-semibold">{overview.error.message}</p>}
 
-      <div className="stagger grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stagger grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {(o ? stats : Array.from({ length: 4 }, () => null)).map((s, i) => (
-          <Card key={i} variant={i === 0 ? "inverse" : "soft"} className="min-h-40 p-6">
+          <Card key={i} variant={i === 0 ? "inverse" : "soft"} className="min-h-40 p-6 md:p-7">
             {s && (
               <>
                 <p className={cx("text-[14px] font-semibold", i === 0 ? "text-veil" : "text-muted")}>{s.l}</p>
@@ -47,7 +47,7 @@ export function AdminPanel() {
       <UsageCharts />
 
       {o && (
-        <Card className="p-6">
+        <Card className="p-6 md:p-7">
           <h2 className="text-[15px] font-semibold text-muted">Queues</h2>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[480px] text-left text-[14px]">
@@ -86,7 +86,7 @@ function UsageCharts() {
   const stats = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api<DayPoint[]>("/api/admin/stats"), refetchInterval: 60_000 });
   const d = stats.data ?? [];
   return (
-    <Card className="p-6">
+    <Card className="p-6 md:p-7">
       <h2 className="text-[17px] font-semibold">Usage</h2>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 sm:grid-cols-2 xl:grid-cols-4">
         <DailyBars title="Signups" data={pick(d, "signups")} />
@@ -105,7 +105,7 @@ function Users() {
   const users = useQuery({ queryKey: ["admin", "users", query], queryFn: () => api<AdminUser[]>(`/api/admin/users?q=${encodeURIComponent(query)}`) });
 
   return (
-    <Card className="p-6">
+    <Card className="p-6 md:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[17px] font-semibold">Users</h2>
         <label className="sr-only" htmlFor="user-q">Search users</label>
@@ -263,7 +263,7 @@ function UserBody({ d, busy, act }: { d: Jsonify<UserDetail>; busy: boolean; act
 function Payments() {
   const payments = useQuery({ queryKey: ["admin", "payments"], queryFn: () => api<AdminPayment[]>("/api/admin/payments") });
   return (
-    <Card className="p-6">
+    <Card className="p-6 md:p-7">
       <h2 className="text-[17px] font-semibold">Payments</h2>
       <div className="mt-5 overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-[14px]">

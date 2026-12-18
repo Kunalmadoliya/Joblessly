@@ -15,24 +15,18 @@ import { clock, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
 import { creditsNote } from "./billing";
 import { GoogleLinks } from "./google-links";
 import { CreditMeter, EASE_OUT } from "./motion";
-import { AnchorButton, Badge, Button, ButtonLink, Empty, FieldError, Panel, STATUS_UI, TextLink, cx } from "./ui";
+import { AnchorButton, Badge, Button, ButtonLink, FieldError, Panel, STATUS_UI, TextLink, cx } from "./ui";
 
 export function Today() {
   return (
     <div>
       <Greeting />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <SearchPanel />
-          <div className="grid gap-5 md:grid-cols-2">
-            <CallsPanel />
-            <NextUpPanel />
-          </div>
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <BoardStrip />
-          <CreditsPanel />
-        </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="min-w-0 md:col-span-2 [&>*]:h-full"><SearchPanel /></div>
+        <div className="min-w-0 md:col-span-2 xl:col-span-1 [&>*]:h-full"><BoardStrip /></div>
+        <div className="min-w-0 [&>*]:h-full"><CallsPanel /></div>
+        <div className="min-w-0 [&>*]:h-full"><NextUpPanel /></div>
+        <div className="min-w-0 md:col-span-2 xl:col-span-1 [&>*]:h-full"><CreditsPanel /></div>
       </div>
     </div>
   );
@@ -49,6 +43,18 @@ function Greeting() {
       </h1>
       <p className="mt-1 text-[14px] text-muted">Find a company, then call or email.</p>
     </header>
+  );
+}
+
+/** An empty card's message, centred in the space the row gives it. */
+function EmptyState({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-[14px] bg-paper/60 px-5 py-8 text-center">
+      <span aria-hidden className="grid size-10 place-items-center rounded-full bg-sheet text-muted ring-1 ring-line">
+        <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
+      </span>
+      <p className="max-w-[28ch] text-[13.5px] text-muted">{children}</p>
+    </div>
   );
 }
 
@@ -255,13 +261,14 @@ function CallsPanel() {
   const count = data?.length ?? 0;
   return (
     <Panel
+      className="flex flex-col"
       title="Calls to make"
       aside={count > 0 ? <Badge variant="solid" className="tabular">{count} waiting</Badge> : null}
     >
       {count === 0 ? (
-        <Empty>
+        <EmptyState icon={<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />}>
           No calls waiting. Missed calls come back here.
-        </Empty>
+        </EmptyState>
       ) : (
         <ul className="divide-y divide-line border-t border-line">
           <AnimatePresence initial={false}>
@@ -320,7 +327,7 @@ function CreditsPanel() {
         <div className="h-36 animate-pulse rounded-[14px] bg-paper motion-reduce:animate-none" />
       )}
       {u && (
-        <p className="mt-4 border-t border-line pt-3 text-[12.5px] text-muted">
+        <p className="mt-5 border-t border-line pt-4 text-[13px] text-muted">
           {creditsNote(u)}{" "}
           {u.window !== "month" && (
             <TextLink href="/app/billing" className={cx(empty && "text-brand")}>
@@ -344,9 +351,9 @@ function NextUpPanel() {
   const n = replies.data?.length ?? 0;
 
   return (
-    <Panel title="Follow up">
+    <Panel title="Follow up" className="flex flex-col">
       {followUps.length === 0 ? (
-        <Empty>Nothing to follow up yet.</Empty>
+        <EmptyState icon={<><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>}>Nothing to follow up yet.</EmptyState>
       ) : (
         <ul className="space-y-2.5 text-[14px]">
           {followUps.map((r) => {

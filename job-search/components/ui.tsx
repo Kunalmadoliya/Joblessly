@@ -113,7 +113,7 @@ export function Kicker({ children, className }: { children: ReactNode; className
 /** The top of every signed-in page: one title, one line on what it's for, and the page's actions. */
 export function PageHeader({ title, description, actions, className }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <header className={cx("mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4", className)}>
+    <header className={cx("mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4", className)}>
       <div className="min-w-0">
         <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] text-balance">{title}</h1>
         {description && <p className="mt-1 max-w-[62ch] text-[14px] text-muted">{description}</p>}

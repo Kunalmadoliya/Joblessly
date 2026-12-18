@@ -81,11 +81,11 @@ export function Inbox() {
     return (
       <div>
         <PageHeader title="Inbox" />
-        <Card className="max-w-2xl p-6 md:p-8">
+        <Card className="p-6 md:p-7">
           <span aria-hidden className="grid size-11 place-items-center rounded-[12px] bg-brand-tint text-brand">
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 13.5 6 5.5h12l2.5 8V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" /><path d="M3.5 13.5h5l1 2h5l1-2h5" /></svg>
           </span>
-          <h2 className="mt-4 text-[18px] font-semibold tracking-[-0.01em]">Every company reply in one place</h2>
+          <h2 className="mt-4 max-w-xl text-[18px] font-semibold tracking-[-0.01em]">Every company reply in one place</h2>
           <ul className="mt-4 space-y-2.5 text-[14px] text-ink-soft">
             {["Replies labelled: interview, assessment, rejected.", "Your board updates when a company replies.", "Newsletters archived. Nothing deleted."].map((t) => (
               <li key={t} className="flex gap-2.5">

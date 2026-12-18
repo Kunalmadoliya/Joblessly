@@ -37,7 +37,7 @@ export function CompanyView() {
 
   if (isLoading)
     return (
-      <div aria-busy className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div aria-busy className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="h-72 animate-pulse rounded-card bg-paper motion-reduce:animate-none" />
         <div className="h-72 animate-pulse rounded-card bg-paper motion-reduce:animate-none" />
       </div>
@@ -70,8 +70,8 @@ export function CompanyView() {
           </>
         }
       />
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <div className="flex min-w-0 flex-col gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-5">
       <Panel title="About">
         {reading ? (
           <Empty className="animate-pulse motion-reduce:animate-none">Reading the website now. Contacts and a short brief appear here as soon as they&rsquo;re ready.</Empty>
@@ -130,7 +130,7 @@ export function CompanyView() {
         </Panel>
       )}
       </div>
-      <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+      <div className="flex flex-col gap-5 lg:sticky lg:top-10">
         {entry && <StatusTile entryId={entry.id} status={entry.status} companyId={company.id} />}
         {entry && <CallLog entryId={entry.id} companyId={company.id} history={history} />}
       </div>

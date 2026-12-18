@@ -115,7 +115,7 @@ export function Billing() {
 
       <h2 className="mt-10 font-display text-[20px] font-semibold tracking-[-0.02em]">Plans</h2>
       <p className="mt-1 text-[14px] text-muted">30-day pass. Never auto-renews.</p>
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-4">
         {ids.map((id) => {
           const p = PLANS[id];
           const isCurrent = current === id;
@@ -124,7 +124,7 @@ export function Billing() {
               key={id}
               aria-label={p.name}
               className={cx(
-                "relative flex flex-col rounded-card border bg-sheet p-6 shadow-[0_1px_2px_rgb(16_32_52/0.04)] transition-[border-color,box-shadow] duration-200",
+                "relative flex flex-col rounded-card border bg-sheet p-6 md:p-7 shadow-[0_1px_2px_rgb(16_32_52/0.04)] transition-[border-color,box-shadow] duration-200",
                 isCurrent ? "border-brand shadow-[0_0_0_1px_var(--color-brand),0_12px_32px_-18px_rgb(10_114_232/0.45)]" : "border-line hover:border-line-strong",
                 highlight === id && !isCurrent && "ring-2 ring-ink ring-offset-4 ring-offset-canvas",
               )}
@@ -156,7 +156,7 @@ export function Billing() {
           );
         })}
       </div>
-      <Panel tone="soft" className="mt-4" title="Free on every plan">
+      <Panel tone="soft" className="mt-5" title="Free on every plan">
         <ul className="grid gap-x-8 gap-y-2.5 text-[14px] sm:grid-cols-2">
           {PLAN_INCLUDES.map((t) => (
             <li key={t} className="flex gap-2.5">

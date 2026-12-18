@@ -13,14 +13,13 @@ export function AccountSettings() {
   const user = useSession().data?.user;
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Settings" />
-      <div className="flex flex-col gap-4">
-        <Panel title="Appearance" aside={<ThemeToggle showLabels />}>
-          <p className="text-[13px] text-muted">System matches your device.</p>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5 [&>*:last-child]:flex-1">
+        <Panel title="Appearance" description="System matches your device.">
+          <ThemeToggle showLabels />
         </Panel>
-
-        <GmailPanel />
 
         <Panel title="Account">
           <dl className="divide-y divide-line border-y border-line text-[14px]">
@@ -50,6 +49,10 @@ export function AccountSettings() {
             </Button>
           </div>
         </Panel>
+        </div>
+        <div className="min-w-0 [&>*]:h-full">
+          <GmailPanel />
+        </div>
       </div>
     </div>
   );
