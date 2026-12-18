@@ -17,7 +17,7 @@ export function AccountSettings() {
       <PageHeader title="Settings" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-5 [&>*:last-child]:flex-1">
-        <Panel title="Appearance" description="System matches your device.">
+        <Panel title="Appearance" description="Light by default. System matches your device.">
           <ThemeToggle showLabels />
         </Panel>
 

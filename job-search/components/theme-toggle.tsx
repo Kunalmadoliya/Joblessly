@@ -28,7 +28,8 @@ function subscribe(onChange: () => void) {
     query.removeEventListener("change", follow);
   };
 }
-const read = () => (document.documentElement.dataset.theme as ThemeMode | undefined) ?? "system";
+// Light until someone picks otherwise.
+const read = () => (document.documentElement.dataset.theme as ThemeMode | undefined) ?? "light";
 
 function choose(mode: ThemeMode, e: MouseEvent<HTMLButtonElement>) {
   const apply = () => applyMode(mode);
@@ -72,7 +73,7 @@ const OPTIONS: { mode: ThemeMode; label: string; icon: React.ReactNode }[] = [
 ];
 
 export function ThemeToggle({ className, showLabels }: { className?: string; showLabels?: boolean }) {
-  const current = useSyncExternalStore(subscribe, read, () => "system" as ThemeMode);
+  const current = useSyncExternalStore(subscribe, read, () => "light" as ThemeMode);
   return (
     <div role="radiogroup" aria-label="Theme" className={cx("inline-flex shrink-0 items-center gap-0.5 rounded-full border border-line bg-paper p-1", className)}>
       {OPTIONS.map((o) => {
