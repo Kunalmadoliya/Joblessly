@@ -524,7 +524,7 @@ a.tile:hover, .tile-hover:hover {
   box-shadow: 0 0 0 1px var(--color-line);
   transition: box-shadow 150ms var(--ease-out);
 }
-.well:focus-within {
+.well:has(input:focus, textarea:focus) {
   box-shadow: 0 0 0 1px var(--color-brand), 0 0 0 4px color-mix(in srgb, var(--color-brand) 16%, transparent);
 }
 

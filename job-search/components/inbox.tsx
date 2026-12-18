@@ -6,7 +6,7 @@ import { useState } from "react";
 import { api, type Jsonify } from "@/lib/client/api";
 import { keys, useGmail, useInbox } from "@/lib/client/queries";
 import type { InboxRow } from "@/lib/data";
-import { timeAgo } from "./format";
+import { decodeEntities, timeAgo } from "./format";
 import { Segmented } from "./motion";
 import { Badge, Button, ButtonLink, Card, PageHeader, cx, type BadgeVariant } from "./ui";
 
@@ -116,7 +116,7 @@ export function Inbox() {
       {sync.error && <p className="-mt-3 mb-4 text-[14px] font-medium text-brand" role="alert">{sync.error.message}</p>}
 
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto px-2.5 pt-2.5 [scrollbar-width:none]">
+        <div className="overflow-x-auto p-3 [scrollbar-width:none]">
           <Segmented
             role="tablist"
             label="Mail"
@@ -127,7 +127,7 @@ export function Inbox() {
             itemClassName="h-9 px-3.5 text-[13px]"
           />
         </div>
-        <ul className="space-y-2.5 p-2.5">
+        <ul className="space-y-2.5 px-3 pb-3">
           {list.isLoading && [0, 1, 2].map((i) => <li key={i} className="tile h-[76px] animate-pulse rounded-xl motion-reduce:animate-none" />)}
           {list.data?.length === 0 && (
             <li className="px-6 py-14 text-center">
@@ -169,8 +169,8 @@ function Message({ m }: { m: Jsonify<InboxRow> }) {
           {o && <Badge variant={o.badge} className="shrink-0">{o.text}</Badge>}
           <span className="tabular ml-auto shrink-0 text-[12px] text-muted">{timeAgo(m.receivedAt)}</span>
         </div>
-        <p className="mt-0.5 truncate text-[14px] text-ink-soft">{m.subject || "(no subject)"}</p>
-        <p className="line-clamp-1 text-[13px] text-muted">{m.snippet}</p>
+        <p className="mt-0.5 truncate text-[14px] text-ink-soft">{m.subject ? decodeEntities(m.subject) : "(no subject)"}</p>
+        <p className="line-clamp-1 text-[13px] text-muted">{decodeEntities(m.snippet)}</p>
         <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
           <span>{HOW[m.decidedBy]}{m.decidedBy === "ai" && `, ${Math.round(m.confidence * 100)}% sure`}</span>
           <a href={`https://mail.google.com/mail/u/0/#all/${m.threadId}`} target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">Open in Gmail</a>
@@ -184,7 +184,7 @@ function Message({ m }: { m: Jsonify<InboxRow> }) {
           value={LABELS.some((c) => c.v === current) ? current : ""}
           disabled={fix.isPending}
           onChange={(e) => e.target.value && fix.mutate(e.target.value)}
-          className={cx("h-8 w-full cursor-pointer rounded-lg border bg-sheet px-3 text-[12.5px] sm:w-auto", m.needsReview ? "border-brand text-brand" : "border-line text-ink-soft")}
+          className={cx("h-9 w-full cursor-pointer rounded-[10px] border bg-sheet px-3 text-[13px] sm:w-40", m.needsReview ? "border-brand text-brand" : "border-line text-ink-soft")}
         >
           <option value="" disabled>{m.needsReview ? "Choose a label" : "Change label"}</option>
           {LABELS.map((c) => (

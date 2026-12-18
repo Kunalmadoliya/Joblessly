@@ -48,3 +48,14 @@ export const CALLBACK_CHOICES = [
   { label: "In 3 hours", minutes: () => 180 },
   { label: "Tomorrow, 10 am", minutes: minutesUntilTomorrow10 },
 ];
+
+/** Gmail snippets arrive HTML-escaped ("&amp;", "&#39;"); show the plain characters. */
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+export const decodeEntities = (s: string) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === "#") {
+      const n = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+    }
+    return NAMED[e.toLowerCase()] ?? m;
+  });
