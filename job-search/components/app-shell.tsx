@@ -40,7 +40,7 @@ export function AppShell({ user, isAdmin, children }: { user: User; isAdmin: boo
     <MotionRoot>
       <div className="app-canvas flex flex-1 lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
         <aside className="sticky top-0 hidden h-svh p-3 pr-0 lg:block">
-          <div className="surface flex h-full flex-col rounded-[28px] px-3 pb-3 pt-6">
+          <div className="surface flex h-full flex-col rounded-2xl px-3 pb-3 pt-6">
             <Link href="/app" aria-label="Joblessly, home" className="mb-7 px-3">
               <Wordmark className="text-[19px]" />
             </Link>
@@ -78,7 +78,7 @@ export function AppShell({ user, isAdmin, children }: { user: User; isAdmin: boo
 /** The page list in the rail. A soft highlight glides to the page you're on. */
 function SideNav({ items, isActive, pillId = "side-pill" }: { items: Item[]; isActive: (href: string) => boolean; pillId?: string }) {
   return (
-    <nav aria-label="Main" className="flex flex-col gap-1">
+    <nav aria-label="Main" className="flex flex-col gap-0.5">
       {items.map((n) => {
         const active = isActive(n.href);
         return (
@@ -87,18 +87,18 @@ function SideNav({ items, isActive, pillId = "side-pill" }: { items: Item[]; isA
             href={n.href}
             aria-current={active ? "page" : undefined}
             className={cx(
-              "group relative isolate flex h-12 items-center gap-3 rounded-full pl-1.5 pr-3 text-[14px] font-medium transition-colors duration-150",
+              "group relative isolate flex h-10 items-center gap-3 rounded-[10px] px-3 text-[14px] font-medium transition-colors duration-150",
               active ? "text-ink" : "text-muted hover:bg-ink/[0.04] hover:text-ink",
             )}
           >
             {active && (
               <motion.span
                 layoutId={pillId}
-                className="chip-on absolute inset-0 -z-10 rounded-full"
+                className="chip-on absolute inset-0 -z-10 rounded-[10px]"
                 transition={SPRING}
               />
             )}
-            <span className={cx("grid size-9 place-items-center rounded-full transition-[color,box-shadow,transform] duration-200", active ? "gloss gloss-sky" : "chip group-hover:text-ink")}>{n.icon}</span>
+            <span className={cx("transition-colors", active && "text-brand")}>{n.icon}</span>
             {n.label}
           </Link>
         );
@@ -142,7 +142,7 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
         aria-label="Open menu"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="chip grid size-10 place-items-center rounded-full"
+        className="chip grid size-10 place-items-center rounded-[10px]"
       >
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
           <path d="M4 7h16M4 12h16M4 17h16" />
@@ -165,7 +165,7 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              className="surface absolute inset-y-2 left-2 flex w-[min(82vw,300px)] flex-col rounded-[28px] px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4"
+              className="surface absolute inset-y-2 left-2 flex w-[min(82vw,300px)] flex-col rounded-2xl px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
@@ -173,7 +173,7 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
             >
               <div className="mb-6 flex items-center justify-between px-3">
                 <Wordmark className="text-[18px]" />
-                <button aria-label="Close menu" onClick={() => setOpen(false)} className="chip grid size-9 place-items-center rounded-full text-muted hover:text-ink">
+                <button aria-label="Close menu" onClick={() => setOpen(false)} className="chip grid size-9 place-items-center rounded-[10px] text-muted hover:text-ink">
                   <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
                     <path d="M6 6l12 12M18 6 6 18" />
                   </svg>
@@ -204,10 +204,10 @@ function useSearchesLeft() {
 /** Company searches left: the credit people run out of first. */
 function Credits() {
   const s = useSearchesLeft();
-  if (!s) return <div className="tile h-[86px] rounded-[20px]" />;
+  if (!s) return <div className="tile h-[86px] rounded-xl" />;
   const out = s.left === 0;
   return (
-    <Link href="/app/billing" className="tile block rounded-[20px] p-4">
+    <Link href="/app/billing" className="tile block rounded-xl p-4">
       <div className="flex items-baseline justify-between">
         <span className="text-[13px] font-medium">Company searches</span>
         <span className="tabular text-[13px] text-muted">
@@ -231,7 +231,7 @@ function CreditsChip() {
   const s = useSearchesLeft();
   if (!s) return null;
   return (
-    <Link href="/app/billing" className="chip tabular flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium text-muted hover:text-ink">
+    <Link href="/app/billing" className="chip tabular flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-[12px] font-medium text-muted hover:text-ink">
       <span aria-hidden className={cx("size-1.5 rounded-full", s.left === 0 ? "bg-line-strong" : "bg-brand")} />
       {s.left === 0 ? "No searches left" : <>{s.left}<span className="hidden min-[380px]:inline"> search{s.left === 1 ? "" : "es"}</span> left</>}
     </Link>
@@ -264,7 +264,7 @@ function AccountMenu({ user, placement }: { user: User; placement: "up" | "down"
   }, [open]);
 
   const item = "flex h-9 w-full items-center rounded-[12px] px-3 text-left text-[14px] font-medium text-ink transition-colors hover:bg-ink/[0.05]";
-  const avatar = <span className="gloss gloss-violet grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold">{initial}</span>;
+  const avatar = <span className="grid size-9 bg-brand-tint text-brand shrink-0 place-items-center rounded-full text-[13px] font-semibold">{initial}</span>;
 
   return (
     <div ref={root} className="relative">
@@ -275,7 +275,7 @@ function AccountMenu({ user, placement }: { user: User; placement: "up" | "down"
         onClick={() => setOpen((o) => !o)}
         className={cx(
           "flex items-center rounded-full transition-colors",
-          up ? "w-full gap-3 rounded-full p-1.5 pr-3 text-left hover:bg-ink/[0.04]" : "ring-1 ring-line hover:ring-line-strong",
+          up ? "w-full gap-3 rounded-[10px] p-1.5 pr-3 text-left hover:bg-ink/[0.04]" : "ring-1 ring-line hover:ring-line-strong",
           up && open && "chip-on",
         )}
       >
@@ -296,7 +296,7 @@ function AccountMenu({ user, placement }: { user: User; placement: "up" | "down"
         style={{ transformOrigin: up ? "bottom left" : "top right" }}
         inert={!open}
         className={cx(
-          "surface absolute z-40 w-64 rounded-[20px] p-1.5",
+          "surface absolute z-40 w-64 rounded-xl p-1.5",
           up ? "bottom-full left-0 mb-2" : "right-0 top-11",
           !open && "pointer-events-none",
         )}

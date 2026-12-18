@@ -65,12 +65,12 @@ export function Segmented<T extends string>({
               aria-selected={itemRole === "tab" ? on : undefined}
               onClick={() => onChange(o.value)}
               className={cx(
-                "relative isolate flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-colors duration-150",
+                "relative isolate flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-[8px] px-4 text-[14px] font-semibold transition-colors duration-150",
                 on ? activeClassName : "text-muted hover:text-ink",
                 itemClassName,
               )}
             >
-              {on && <motion.span layoutId="pill" className={cx("absolute inset-0 -z-10 rounded-full", pillClassName)} transition={SPRING} />}
+              {on && <motion.span layoutId="pill" className={cx("absolute inset-0 -z-10 rounded-[8px]", pillClassName)} transition={SPRING} />}
               {o.label}
             </button>
           );

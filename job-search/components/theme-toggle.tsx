@@ -75,7 +75,7 @@ const OPTIONS: { mode: ThemeMode; label: string; icon: React.ReactNode }[] = [
 export function ThemeToggle({ className, showLabels }: { className?: string; showLabels?: boolean }) {
   const current = useSyncExternalStore(subscribe, read, () => "light" as ThemeMode);
   return (
-    <div role="radiogroup" aria-label="Theme" className={cx("inline-flex shrink-0 items-center gap-0.5 rounded-full border border-line bg-paper p-1", className)}>
+    <div role="radiogroup" aria-label="Theme" className={cx("inline-flex shrink-0 items-center gap-0.5 rounded-[10px] border border-line bg-paper p-1", className)}>
       {OPTIONS.map((o) => {
         const on = current === o.mode;
         return (
@@ -88,7 +88,7 @@ export function ThemeToggle({ className, showLabels }: { className?: string; sho
             title={o.mode === "system" ? "Match my device" : o.label}
             onClick={(e) => choose(o.mode, e)}
             className={cx(
-              "flex h-8 items-center gap-1.5 rounded-full text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-150",
+              "flex h-8 items-center gap-1.5 rounded-[8px] text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-150",
               showLabels ? "px-3" : "w-8 justify-center",
               on ? "bg-sheet text-ink shadow-[0_1px_3px_rgb(16_32_52/0.18)]" : "text-muted hover:text-ink",
             )}

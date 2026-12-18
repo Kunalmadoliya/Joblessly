@@ -58,7 +58,7 @@ function ProfileCard({ profile }: { profile: Profile }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: EASE_OUT }}
-            className={cx("mb-4 inline-flex rounded-full px-4 py-2 text-[13px] font-medium", resume.error ? "border border-line-strong bg-sheet" : "bg-brand-tint text-brand")}
+            className={cx("mb-4 inline-flex rounded-[10px] px-4 py-2 text-[13px] font-medium", resume.error ? "border border-line-strong bg-sheet" : "bg-brand-tint text-brand")}
             role={resume.error ? "alert" : "status"}
           >
             {resume.error ?? note}
@@ -137,7 +137,7 @@ function StartProfile({ resume, onManual }: { resume: ResumeUpload; onManual: ()
         const f = e.dataTransfer.files[0];
         if (f) void resume.read(f);
       }}
-      className={cx("well rounded-[20px] px-6 py-10 text-center outline-2 outline-offset-2 transition-[outline-color]", over ? "outline outline-brand/60" : "outline-transparent")}
+      className={cx("well rounded-xl px-6 py-10 text-center outline-2 outline-offset-2 transition-[outline-color]", over ? "outline outline-brand/60" : "outline-transparent")}
     >
       <p className="font-display text-[22px] font-semibold tracking-[-0.02em]">Start with your resume</p>
       <p className="mx-auto mt-2 max-w-md text-[14px] text-muted">
@@ -173,7 +173,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
     <div className="space-y-5">
       {/* The profile itself: cover, face, name and what you do. */}
       <section className="surface overflow-hidden rounded-card p-2">
-        <div aria-hidden className="aurora h-24 rounded-[20px] md:h-32" />
+        <div aria-hidden className="aurora h-24 rounded-xl md:h-32" />
         <div className="px-4 pb-4 md:px-5 md:pb-5">
           <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 md:-mt-12">
             <span aria-hidden className="gloss gloss-sky grid size-20 place-items-center rounded-full font-display text-[30px] font-semibold ring-4 ring-sheet md:size-24 md:text-[36px]">
@@ -188,7 +188,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
           <p className={cx("mt-1 max-w-[60ch] text-[15px]", profile.headline ? "text-ink-soft" : "text-muted")}>
             {profile.headline || <button className="text-brand hover:underline" onClick={onEdit}>Add a headline</button>}
           </p>
-          <div className="tile mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 rounded-[20px] p-4 md:p-5">
+          <div className="tile mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 rounded-xl p-4 md:p-5">
             <div className="flex flex-wrap gap-2 text-[12.5px] text-muted">
               {session?.user.email && <Chip>{session.user.email}</Chip>}
               <Chip>Follow up after {profile.followUpDays} {profile.followUpDays === 1 ? "day" : "days"}</Chip>
@@ -216,7 +216,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
             {profile.resumeText ? (
               <>
                 <div className="flex items-center gap-3">
-                  <span aria-hidden className="gloss gloss-violet grid size-10 shrink-0 place-items-center rounded-[14px] text-[11px] font-semibold uppercase">
+                  <span aria-hidden className="gloss gloss-violet grid size-10 shrink-0 place-items-center rounded-xl text-[11px] font-semibold uppercase">
                     {profile.resumeFile?.name.split(".").pop()?.slice(0, 4) ?? "txt"}
                   </span>
                   <div className="min-w-0">
@@ -246,7 +246,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
 const splitRoles = (s: string) => s.split(/[,\n]/).map((r) => r.trim()).filter(Boolean);
 
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="chip inline-flex h-8 items-center rounded-full px-3.5 text-muted">{children}</span>;
+  return <span className="chip inline-flex h-8 items-center rounded-[10px] px-3.5 text-muted">{children}</span>;
 }
 
 /** Roles you want, edited right here: remove with ×, add with the field. */
@@ -276,7 +276,7 @@ function RolesCard({ profile, roles }: { profile: Profile; roles: string[] }) {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.16, ease: EASE_OUT }}
-              className="chip inline-flex h-9 items-center gap-1 rounded-full pl-3.5 pr-1 text-[13.5px] font-medium"
+              className="chip inline-flex h-9 items-center gap-1 rounded-[10px] pl-3.5 pr-1 text-[13.5px] font-medium"
             >
               {r}
               <button
@@ -311,7 +311,7 @@ function ResumePreview({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const words = text.trim().split(/\s+/).length;
   return (
-    <div className="tile mt-4 overflow-hidden rounded-[18px]">
+    <div className="tile mt-4 overflow-hidden rounded-xl">
       <button
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[14px] transition-colors hover:bg-ink/[0.03]"
         aria-expanded={open}
@@ -473,7 +473,7 @@ function Memories() {
       <FieldError>{add.error?.message}</FieldError>
 
       {options.length > 2 && (
-        <Segmented label="Filter memories" role="tablist" options={options} value={filter} onChange={setFilter} className="well mt-4 w-fit max-w-full flex-wrap rounded-[20px] p-1" itemClassName="h-8 px-3 text-[13px]" />
+        <Segmented label="Filter memories" role="tablist" options={options} value={filter} onChange={setFilter} className="well mt-4 w-fit max-w-full flex-wrap rounded-xl p-1" itemClassName="h-8 px-3 text-[13px]" />
       )}
 
       <ul className="mt-5 grid gap-3 md:grid-cols-2">
@@ -487,14 +487,14 @@ function Memories() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, scale: 0.97 }}
               transition={{ duration: 0.2, ease: EASE_OUT }}
-              className="tile tile-hover flex items-start gap-3 rounded-[18px] p-4"
+              className="tile tile-hover flex items-start gap-3 rounded-xl p-4"
             >
               <div className="min-w-0 flex-1">
                 <p className="text-[14px] leading-relaxed">{m.content}</p>
                 <p className="mt-1.5 text-[12px] text-muted">{SOURCE[m.source]}, {timeAgo(m.createdAt)}</p>
               </div>
               <button
-                className="chip -mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:text-ink"
+                className="chip -mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-[10px] text-muted hover:text-ink"
                 disabled={del.isPending}
                 onClick={() => del.mutate(m.id)}
                 aria-label={`Forget: ${m.content}`}
@@ -507,7 +507,7 @@ function Memories() {
         </AnimatePresence>
       </ul>
       {matching.length > 6 && (
-        <button className="mt-4 w-full rounded-full border border-line py-2.5 text-[13px] font-medium text-brand transition-colors hover:bg-brand-tint" onClick={() => setAll((a) => !a)}>
+        <button className="mt-4 w-full rounded-[10px] border border-line py-2.5 text-[13px] font-medium text-brand transition-colors hover:bg-brand-tint" onClick={() => setAll((a) => !a)}>
           {all ? "Show less" : `Show all ${matching.length}`}
         </button>
       )}
@@ -586,7 +586,7 @@ export function GmailPanel() {
           <p className="mt-5 text-[13px] text-muted">We keep only sender, subject and preview. Never attachments or passwords.</p>
           {(g.canSend || g.canRead) &&
             (confirm ? (
-              <div className="tile mt-4 rounded-[18px] p-4 text-[13px]">
+              <div className="tile mt-4 rounded-xl p-4 text-[13px]">
                 <p className="font-semibold">Disconnect Gmail and delete the sorted mail data we keep?</p>
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>{disconnect.isPending ? "Removing…" : "Disconnect and delete"}</Button>

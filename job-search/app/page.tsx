@@ -516,28 +516,42 @@ function Closing() {
   );
 }
 
+const FOOTER = [
+  { title: "Product", links: [["How it works", "#how"], ["Who it’s for", "#who"], ["Pricing", "#pricing"]] },
+  { title: "Account", links: [["Sign in", "/sign-in"], ["Start free", "/sign-up"]] },
+  { title: "Trust", links: [["Privacy", "#privacy"]] },
+] as const;
+
 function Footer() {
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto w-full max-w-6xl px-5 pb-8 pt-12 text-[14px] text-muted">
-        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-          <div className="max-w-sm">
+    <footer>
+      <div className="mx-auto w-full max-w-6xl px-5 pb-10 pt-20 text-[14px] text-muted">
+        <div className="grid gap-10 sm:grid-cols-3 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+          <div className="sm:col-span-3 md:col-span-1">
             <Wordmark className="text-[22px] text-ink" />
-            <p className="mt-3 leading-relaxed">For freshers, students, freelancers and career switchers in India. Built by AI, used by humans.</p>
+            <p className="mt-3 max-w-[34ch] leading-relaxed">Phone numbers and HR emails for freshers, students and career switchers in India.</p>
           </div>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 sm:grid-cols-3">
-            <a href="#how" className="transition-colors hover:text-ink">How it works</a>
-            <a href="#pricing" className="transition-colors hover:text-ink">Pricing</a>
-            <a href="#privacy" className="transition-colors hover:text-ink">Privacy</a>
-            <Link href="/sign-in" className="transition-colors hover:text-ink">Sign in</Link>
-            <Link href="/sign-up" className="font-medium text-brand transition-colors hover:text-brand-soft">Start free</Link>
-          </nav>
+          {FOOTER.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <p className="text-[13px] font-semibold text-ink">{col.title}</p>
+              <ul className="mt-4 space-y-3">
+                {col.links.map(([label, href]) => (
+                  <li key={label}>
+                    {href.startsWith("/") ? (
+                      <Link href={href} className="transition-colors hover:text-ink">{label}</Link>
+                    ) : (
+                      <a href={href} className="transition-colors hover:text-ink">{label}</a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
-        <div className="mt-10 grid gap-4 border-t border-line pt-6 text-[13px] leading-relaxed md:grid-cols-2 md:gap-10">
-          <p>Joblessly only reads pages a company publishes, follows each site&rsquo;s robots.txt and waits between requests.</p>
-          <p>Emails go out from your own Gmail. Your inbox is read only after you allow it, and only to sort replies.</p>
+        <div className="mt-14 flex flex-col gap-2 border-t border-line pt-6 text-[13px] md:flex-row md:items-center md:justify-between md:gap-8">
+          <p>&copy; Joblessly</p>
+          <p>Reads only public company pages. Emails go out from your own Gmail.</p>
         </div>
-        <p className="mt-6 text-[13px]">&copy; Joblessly</p>
       </div>
     </footer>
   );

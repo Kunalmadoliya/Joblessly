@@ -46,7 +46,7 @@ function Greeting() {
         <p className="mt-1 text-[14px] text-muted">Find a company, then call or email.</p>
       </div>
       {today && (
-        <span className="chip hidden h-10 items-center gap-2 rounded-full px-4 text-[13px] font-medium sm:inline-flex">
+        <span className="chip hidden h-10 items-center gap-2 rounded-[10px] px-4 text-[13px] font-medium sm:inline-flex">
           <svg viewBox="0 0 24 24" className="size-4 text-muted" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
             <rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" />
           </svg>
@@ -60,8 +60,8 @@ function Greeting() {
 /** An empty card's message, centred in the space the row gives it. */
 function EmptyState({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="tile flex flex-1 flex-col items-center justify-center gap-3 rounded-[20px] px-5 py-8 text-center">
-      <span aria-hidden className="chip grid size-11 place-items-center rounded-full text-muted">
+    <div className="tile flex flex-1 flex-col items-center justify-center gap-3 rounded-xl px-5 py-8 text-center">
+      <span aria-hidden className="chip grid size-11 place-items-center rounded-[10px] text-muted">
         <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
       </span>
       <p className="max-w-[28ch] text-[13.5px] text-muted">{children}</p>
@@ -113,10 +113,10 @@ function SearchPanel() {
   const list = jobs.data?.slice(0, 4) ?? [];
 
   return (
-    <Panel title="Search a company" description="We find its phone numbers and HR emails." className="relative" aside={<span aria-hidden className="orb -my-2 hidden size-14 sm:block" />}>
+    <Panel title="Search a company" description="We find its phone numbers and HR emails.">
       <div>
         <form
-          className="well flex items-center gap-2 rounded-full p-1.5 pl-5"
+          className="well flex items-center gap-2 rounded-[10px] p-1.5 pl-5"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -147,7 +147,7 @@ function SearchPanel() {
         {jobs.data && list.length === 0 && (
           <ol className="mt-6 hidden gap-3 sm:grid sm:grid-cols-3">
             {STEPS.map(([t, d], i) => (
-              <li key={t} className="tile flex gap-3 rounded-[20px] p-4">
+              <li key={t} className="tile flex gap-3 rounded-xl p-4">
                 <span className={cx("gloss tabular grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold", ["gloss-sky", "gloss-violet", "gloss-mint"][i])}>{i + 1}</span>
                 <div>
                   <p className="text-[14px] font-medium">{t}</p>
@@ -173,7 +173,7 @@ function SearchPanel() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.28, ease: EASE_OUT }}
-                      className={cx("tile rounded-[20px] px-4 py-3.5", j.status !== "failed" && "tile-hover")}
+                      className={cx("tile rounded-xl px-4 py-3.5", j.status !== "failed" && "tile-hover")}
                     >
                       <div className="flex items-center gap-3.5">
                         <span aria-hidden className={cx("gloss grid size-10 shrink-0 place-items-center rounded-full text-[15px] font-semibold uppercase", j.status === "failed" ? "gloss-slate" : "gloss-sky")}>
@@ -286,7 +286,7 @@ function CallsPanel() {
             {data!.slice(0, 6).map((c) => {
               const due = new Date(c.dueAt) <= new Date();
               return (
-                <motion.li key={c.id} layout="position" exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.22, ease: EASE_OUT }} className={cx("flex items-center gap-3 rounded-[20px] p-4", due ? "gloss gloss-sun" : "tile")}>
+                <motion.li key={c.id} layout="position" exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.22, ease: EASE_OUT }} className={cx("flex items-center gap-3 rounded-xl p-4", due ? "gloss gloss-sun" : "tile")}>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <Link href={`/app/companies/${c.company.id}`} className="truncate font-medium hover:underline">{c.company.name}</Link>
@@ -337,10 +337,10 @@ function CreditsPanel() {
           <CreditMeter compact meter="email" {...u.meters.email} />
         </div>
       ) : (
-        <div className="tile h-36 animate-pulse rounded-[20px] motion-reduce:animate-none" />
+        <div className="tile h-36 animate-pulse rounded-xl motion-reduce:animate-none" />
       )}
       {u && (
-        <p className="tile mt-5 rounded-[16px] px-4 py-3 text-[13px] text-muted">
+        <p className="tile mt-5 rounded-xl px-4 py-3 text-[13px] text-muted">
           {creditsNote(u)}{" "}
           {u.window !== "month" && (
             <TextLink href="/app/billing" className={cx(empty && "text-brand")}>
@@ -373,10 +373,10 @@ function NextUpPanel() {
             const overdue = new Date(r.nextFollowUpAt!) < new Date();
             return (
               <li key={r.id}>
-                <Link href={`/app/companies/${r.company.id}`} className="tile flex items-center gap-3 rounded-[18px] px-3.5 py-3">
+                <Link href={`/app/companies/${r.company.id}`} className="tile flex items-center gap-3 rounded-xl px-3.5 py-3">
                   <span aria-hidden className="gloss gloss-violet grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold uppercase">{r.company.name[0]}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{r.company.name}</span>
-                  <span className={cx("tabular inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[12px] font-medium", overdue ? "gloss gloss-sky" : "chip text-muted")}>{overdue ? "Today" : shortDate(r.nextFollowUpAt!)}</span>
+                  <span className={cx("tabular inline-flex h-7 shrink-0 items-center rounded-[10px] px-3 text-[12px] font-medium", overdue ? "gloss gloss-sky" : "chip text-muted")}>{overdue ? "Today" : shortDate(r.nextFollowUpAt!)}</span>
                 </Link>
               </li>
             );

@@ -57,19 +57,19 @@ export function Board() {
                   if (id) move.mutate({ id, status: col.status });
                 }}
                 className={cx(
-                  "surface flex min-h-[340px] w-[78vw] max-w-[300px] shrink-0 snap-start flex-col rounded-[24px] p-2.5 xl:min-h-[calc(100svh-220px)] outline-2 outline-offset-2 transition-[outline-color] duration-150 xl:w-auto xl:max-w-none",
+                  "surface flex min-h-[340px] w-[78vw] max-w-[300px] shrink-0 snap-start flex-col rounded-xl p-2.5 xl:min-h-[calc(100svh-220px)] outline-2 outline-offset-2 transition-[outline-color] duration-150 xl:w-auto xl:max-w-none",
                   over === col.status ? "outline outline-brand/60" : "outline-transparent",
                 )}
               >
                 <h2 className="flex items-center gap-2.5 px-2 pb-3 pt-2 font-display text-[15px] font-medium">
                   <span aria-hidden className={cx("gloss size-3 rounded-full", STATUS_UI[col.status].gloss)} />
                   {STATUS_UI[col.status].label}
-                  <span className="chip tabular ml-auto grid h-7 min-w-7 place-items-center rounded-full px-2 text-[12px] text-muted">{items.length}</span>
+                  <span className="chip tabular ml-auto grid h-7 min-w-7 place-items-center rounded-[10px] px-2 text-[12px] text-muted">{items.length}</span>
                 </h2>
                 <ul className="flex flex-col gap-2.5">
-                  {isLoading && <li className="tile h-24 animate-pulse rounded-[18px] motion-reduce:animate-none" />}
+                  {isLoading && <li className="tile h-24 animate-pulse rounded-xl motion-reduce:animate-none" />}
                   {!isLoading && items.length === 0 && (
-                    <li className="well rounded-[18px] px-3 py-5 text-center text-[12.5px] text-muted">{col.empty}</li>
+                    <li className="well rounded-xl px-3 py-5 text-center text-[12.5px] text-muted">{col.empty}</li>
                   )}
                   {items.map((r) => (
                     <Card key={r.id} row={r} onMove={(status) => move.mutate({ id: r.id, status })} />
@@ -94,7 +94,7 @@ function Card({ row, onMove }: { row: Row; onMove: (s: Status) => void }) {
       <div
         draggable
         onDragStart={(e) => e.dataTransfer.setData("text/entry", row.id)}
-        className="tile tile-hover cursor-grab rounded-[18px] p-3.5 active:cursor-grabbing"
+        className="tile tile-hover cursor-grab rounded-xl p-3.5 active:cursor-grabbing"
       >
         <div className="flex items-center gap-2.5">
           <span aria-hidden className={cx("gloss grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold uppercase", STATUS_UI[row.status].gloss)}>{row.company.name[0]}</span>
@@ -122,7 +122,7 @@ function Card({ row, onMove }: { row: Row; onMove: (s: Status) => void }) {
             id={`mv-${row.id}`}
             value={row.status}
             onChange={(e) => onMove(e.target.value as Status)}
-            className="chip h-7 shrink-0 cursor-pointer rounded-full px-2.5 text-[12px] text-ink-soft"
+            className="chip h-7 shrink-0 cursor-pointer rounded-[10px] px-2.5 text-[12px] text-ink-soft"
           >
             {COLUMNS.map((c) => (
               <option key={c.status} value={c.status}>{STATUS_UI[c.status].label}</option>

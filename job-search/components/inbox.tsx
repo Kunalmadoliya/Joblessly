@@ -123,12 +123,12 @@ export function Inbox() {
             value={tab}
             onChange={setTab}
             options={TABS.map((t) => ({ value: t.id, label: <TabLabel id={t.id} label={t.label} /> }))}
-            className="well w-max rounded-full p-1"
+            className="well w-max rounded-[10px] p-1"
             itemClassName="h-9 px-3.5 text-[13px]"
           />
         </div>
         <ul className="space-y-2.5 p-2.5">
-          {list.isLoading && [0, 1, 2].map((i) => <li key={i} className="tile h-[76px] animate-pulse rounded-[18px] motion-reduce:animate-none" />)}
+          {list.isLoading && [0, 1, 2].map((i) => <li key={i} className="tile h-[76px] animate-pulse rounded-xl motion-reduce:animate-none" />)}
           {list.data?.length === 0 && (
             <li className="px-6 py-14 text-center">
               <p className="text-[15px] font-medium">{EMPTY[tab][0]}</p>
@@ -158,7 +158,7 @@ function Message({ m }: { m: Jsonify<InboxRow> }) {
   const current = `${m.category}:${m.outcome ?? ""}`;
 
   return (
-    <li className={cx("tile tile-hover flex gap-3 rounded-[20px] px-4 py-4 sm:px-5", m.needsReview && "outline outline-1 outline-brand/40")}>
+    <li className={cx("tile tile-hover flex gap-3 rounded-xl px-4 py-4 sm:px-5", m.needsReview && "outline outline-1 outline-brand/40")}>
       <span aria-hidden className={cx("gloss mt-0.5 grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold", ["gloss-sky", "gloss-violet", "gloss-mint", "gloss-sun"][(m.companyName ?? m.fromAddress).charCodeAt(0) % 4])}>
         {(m.companyName ?? m.fromAddress).trim()[0]?.toUpperCase() ?? "?"}
       </span>
@@ -184,7 +184,7 @@ function Message({ m }: { m: Jsonify<InboxRow> }) {
           value={LABELS.some((c) => c.v === current) ? current : ""}
           disabled={fix.isPending}
           onChange={(e) => e.target.value && fix.mutate(e.target.value)}
-          className={cx("h-8 w-full cursor-pointer rounded-full border bg-sheet px-3 text-[12.5px] sm:w-auto", m.needsReview ? "border-brand text-brand" : "border-line text-ink-soft")}
+          className={cx("h-8 w-full cursor-pointer rounded-lg border bg-sheet px-3 text-[12.5px] sm:w-auto", m.needsReview ? "border-brand text-brand" : "border-line text-ink-soft")}
         >
           <option value="" disabled>{m.needsReview ? "Choose a label" : "Change label"}</option>
           {LABELS.map((c) => (

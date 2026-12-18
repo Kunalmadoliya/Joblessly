@@ -175,7 +175,7 @@ function PhoneList({ rows, reading }: { rows: Contact[]; reading: boolean }) {
 function MoreContacts({ companyId, name, domain }: { companyId: string; name: string; domain: string }) {
   const web = useWebSearch(companyId);
   return (
-    <div className="tile mt-6 rounded-[20px] p-5">
+    <div className="tile mt-6 rounded-xl p-5">
       <p className="font-semibold">Need more contacts?</p>
       <p className="mt-0.5 text-[13px] text-muted">A web search uses 1 AI action.</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -200,7 +200,7 @@ function StatusTile({ entryId, status, companyId }: { entryId: string; status: S
   return (
     <Panel title="Status">
       <LayoutGroup id={`status-${entryId}`}>
-        <div className="well grid grid-cols-2 gap-1.5 rounded-[22px] p-1.5" role="radiogroup" aria-label="Status">
+        <div className="well grid grid-cols-2 gap-1.5 rounded-xl p-1.5" role="radiogroup" aria-label="Status">
           {(Object.keys(STATUS_UI) as Status[]).map((s) => {
             const on = status === s;
             return (
@@ -209,9 +209,9 @@ function StatusTile({ entryId, status, companyId }: { entryId: string; status: S
                 role="radio"
                 aria-checked={on}
                 onClick={() => move.mutate({ id: entryId, status: s }, { onSettled: () => qc.invalidateQueries({ queryKey: keys.company(companyId) }) })}
-                className={cx("relative isolate h-10 rounded-full text-[14px] font-semibold transition-colors duration-150", on ? (s === "awaiting" ? "text-[#2a2205]" : "text-white") : "text-muted hover:text-ink")}
+                className={cx("relative isolate h-10 rounded-[8px] text-[14px] font-semibold transition-colors duration-150", on ? (s === "awaiting" ? "text-[#2a2205]" : "text-white") : "text-muted hover:text-ink")}
               >
-                {on && <motion.span layoutId="status-pill" className={cx("gloss absolute inset-0 -z-10 rounded-full", STATUS_UI[s].gloss)} transition={SPRING} />}
+                {on && <motion.span layoutId="status-pill" className={cx("gloss absolute inset-0 -z-10 rounded-[8px]", STATUS_UI[s].gloss)} transition={SPRING} />}
                 {STATUS_UI[s].label}
               </button>
             );
@@ -469,7 +469,7 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
       {pending.length > 0 && (
         <ul className="mb-4 space-y-2">
           {pending.map((c) => (
-            <li key={c.id} className="tile flex items-center justify-between gap-2 rounded-[18px] px-4 py-3 outline outline-1 outline-brand/40">
+            <li key={c.id} className="tile flex items-center justify-between gap-2 rounded-xl px-4 py-3 outline outline-1 outline-brand/40">
               <span className="tabular text-[13.5px]">
                 Call back {new Date(c.dueAt) <= new Date() ? "now" : `${timeUntil(c.dueAt)}, ${clock(c.dueAt)}`}
               </span>
@@ -494,12 +494,12 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
           value={kind}
           onChange={setKind}
           options={[{ value: "call", label: "I called" }, { value: "note", label: "Note" }]}
-          className="well rounded-full p-1"
+          className="well rounded-[10px] p-1"
           itemClassName="flex-1"
         />
 
         {kind === "call" && (
-          <label className="tile flex cursor-pointer items-center gap-3 rounded-[18px] px-4 py-3 text-[14px] font-semibold">
+          <label className="tile flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-[14px] font-semibold">
             <input type="checkbox" className="size-4 accent-[var(--color-brand)]" checked={noAnswer} onChange={(e) => setNoAnswer(e.target.checked)} />
             They didn&rsquo;t pick up
           </label>
@@ -522,7 +522,7 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
                   key={c.label}
                   aria-pressed={callBack === i}
                   onClick={() => setCallBack(i)}
-                  className={cx("h-9 rounded-full px-3.5 text-[13px] font-semibold transition-colors", callBack === i ? "bg-ink text-sheet" : "border border-line-strong hover:border-ink")}
+                  className={cx("h-9 rounded-[10px] px-3.5 text-[13px] font-semibold transition-colors", callBack === i ? "bg-ink text-sheet" : "border border-line-strong hover:border-ink")}
                 >
                   {c.label}
                 </button>
