@@ -95,7 +95,7 @@ export function Billing() {
             <p className="mt-6 border-t border-line pt-4 text-[13px] text-muted">{creditsNote(usage)}</p>
           </>
         ) : (
-          <div className="h-32 animate-pulse rounded-[16px] bg-paper motion-reduce:animate-none" />
+          <div className="tile h-32 animate-pulse rounded-[20px] motion-reduce:animate-none" />
         )}
       </Panel>
 
@@ -124,8 +124,8 @@ export function Billing() {
               key={id}
               aria-label={p.name}
               className={cx(
-                "relative flex flex-col rounded-card border bg-sheet p-6 md:p-7 shadow-[0_1px_2px_rgb(16_32_52/0.04)] transition-[border-color,box-shadow] duration-200",
-                isCurrent ? "border-brand shadow-[0_0_0_1px_var(--color-brand),0_12px_32px_-18px_rgb(10_114_232/0.45)]" : "border-line hover:border-line-strong",
+                "surface relative flex flex-col rounded-card p-6 md:p-7 transition-[box-shadow,transform] duration-200",
+                isCurrent ? "outline-2 outline-offset-0 outline-brand [outline-style:solid]" : "hover:-translate-y-0.5",
                 highlight === id && !isCurrent && "ring-2 ring-ink ring-offset-4 ring-offset-canvas",
               )}
             >

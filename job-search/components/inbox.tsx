@@ -82,7 +82,7 @@ export function Inbox() {
       <div>
         <PageHeader title="Inbox" />
         <Card className="p-6 md:p-7">
-          <span aria-hidden className="grid size-11 place-items-center rounded-[12px] bg-brand-tint text-brand">
+          <span aria-hidden className="gloss gloss-sky grid size-11 place-items-center rounded-full">
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 13.5 6 5.5h12l2.5 8V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" /><path d="M3.5 13.5h5l1 2h5l1-2h5" /></svg>
           </span>
           <h2 className="mt-4 max-w-xl text-[18px] font-semibold tracking-[-0.01em]">Every company reply in one place</h2>
@@ -116,21 +116,19 @@ export function Inbox() {
       {sync.error && <p className="-mt-3 mb-4 text-[14px] font-medium text-brand" role="alert">{sync.error.message}</p>}
 
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto border-b border-line p-1.5 [scrollbar-width:none]">
+        <div className="overflow-x-auto px-2.5 pt-2.5 [scrollbar-width:none]">
           <Segmented
             role="tablist"
             label="Mail"
             value={tab}
             onChange={setTab}
             options={TABS.map((t) => ({ value: t.id, label: <TabLabel id={t.id} label={t.label} /> }))}
-            className="w-max"
+            className="well w-max rounded-full p-1"
             itemClassName="h-9 px-3.5 text-[13px]"
-            activeClassName="text-ink"
-            pillClassName="bg-paper ring-1 ring-line"
           />
         </div>
-        <ul className="divide-y divide-line">
-          {list.isLoading && [0, 1, 2].map((i) => <li key={i} className="h-[76px] animate-pulse bg-paper/50 motion-reduce:animate-none" />)}
+        <ul className="space-y-2.5 p-2.5">
+          {list.isLoading && [0, 1, 2].map((i) => <li key={i} className="tile h-[76px] animate-pulse rounded-[18px] motion-reduce:animate-none" />)}
           {list.data?.length === 0 && (
             <li className="px-6 py-14 text-center">
               <p className="text-[15px] font-medium">{EMPTY[tab][0]}</p>
@@ -160,8 +158,8 @@ function Message({ m }: { m: Jsonify<InboxRow> }) {
   const current = `${m.category}:${m.outcome ?? ""}`;
 
   return (
-    <li className={cx("flex gap-3 px-4 py-4 transition-colors hover:bg-paper/50 sm:px-5", m.needsReview && "bg-brand-tint/40")}>
-      <span aria-hidden className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-paper text-[13px] font-semibold text-ink-soft ring-1 ring-line">
+    <li className={cx("tile tile-hover flex gap-3 rounded-[20px] px-4 py-4 sm:px-5", m.needsReview && "outline outline-1 outline-brand/40")}>
+      <span aria-hidden className={cx("gloss mt-0.5 grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold", ["gloss-sky", "gloss-violet", "gloss-mint", "gloss-sun"][(m.companyName ?? m.fromAddress).charCodeAt(0) % 4])}>
         {(m.companyName ?? m.fromAddress).trim()[0]?.toUpperCase() ?? "?"}
       </span>
       <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">

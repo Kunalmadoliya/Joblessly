@@ -38,22 +38,23 @@ export function AppShell({ user, isAdmin, children }: { user: User; isAdmin: boo
 
   return (
     <MotionRoot>
-      <div className="flex flex-1 lg:grid lg:grid-cols-[252px_minmax(0,1fr)]">
-        <aside className="sticky top-0 hidden h-svh flex-col border-r border-line bg-rail px-3 pb-4 pt-5 lg:flex">
-          <Link href="/app" aria-label="Joblessly, home" className="mb-7 px-3">
-            <Wordmark className="text-[19px]" />
-          </Link>
-          <SideNav items={nav} isActive={isActive} />
-          <div className="mt-auto space-y-3">
-            <Credits />
-            <div className="h-px bg-line" />
-            <AccountMenu user={user} placement="up" />
+      <div className="app-canvas flex flex-1 lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+        <aside className="sticky top-0 hidden h-svh p-3 pr-0 lg:block">
+          <div className="surface flex h-full flex-col rounded-[28px] px-3 pb-3 pt-6">
+            <Link href="/app" aria-label="Joblessly, home" className="mb-7 px-3">
+              <Wordmark className="text-[19px]" />
+            </Link>
+            <SideNav items={nav} isActive={isActive} />
+            <div className="mt-auto space-y-3">
+              <Credits />
+              <AccountMenu user={user} placement="up" />
+            </div>
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Phones and tablets: a slim bar, and the same pages as tabs on their own row. */}
-          <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-xl lg:hidden">
+          <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/75 backdrop-blur-xl lg:hidden">
             <div className="flex h-14 items-center gap-3 px-5">
               <Link href="/app" aria-label="Joblessly, home">
                 <Wordmark className="text-[18px]" />
@@ -64,7 +65,7 @@ export function AppShell({ user, isAdmin, children }: { user: User; isAdmin: boo
               </div>
             </div>
           </header>
-          <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-5 pb-16 pt-6 md:px-8 lg:px-10 lg:pt-10">
+          <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-4 pb-16 pt-6 md:px-8 lg:px-8 lg:pt-9">
             <PageTransition>{children}</PageTransition>
           </main>
         </div>
@@ -77,7 +78,7 @@ export function AppShell({ user, isAdmin, children }: { user: User; isAdmin: boo
 /** The page list in the rail. A soft highlight glides to the page you're on. */
 function SideNav({ items, isActive, pillId = "side-pill" }: { items: Item[]; isActive: (href: string) => boolean; pillId?: string }) {
   return (
-    <nav aria-label="Main" className="flex flex-col gap-0.5">
+    <nav aria-label="Main" className="flex flex-col gap-1">
       {items.map((n) => {
         const active = isActive(n.href);
         return (
@@ -86,18 +87,18 @@ function SideNav({ items, isActive, pillId = "side-pill" }: { items: Item[]; isA
             href={n.href}
             aria-current={active ? "page" : undefined}
             className={cx(
-              "relative isolate flex h-10 items-center gap-3 rounded-[12px] px-3 text-[14px] font-medium transition-colors duration-150",
-              active ? "text-ink" : "text-muted hover:bg-paper hover:text-ink",
+              "group relative isolate flex h-12 items-center gap-3 rounded-full pl-1.5 pr-3 text-[14px] font-medium transition-colors duration-150",
+              active ? "text-ink" : "text-muted hover:bg-ink/[0.04] hover:text-ink",
             )}
           >
             {active && (
               <motion.span
                 layoutId={pillId}
-                className="absolute inset-0 -z-10 rounded-[12px] border border-line bg-sheet shadow-[0_1px_2px_rgb(16_32_52/0.06)]"
+                className="chip-on absolute inset-0 -z-10 rounded-full"
                 transition={SPRING}
               />
             )}
-            <span className={cx("transition-colors", active && "text-brand")}>{n.icon}</span>
+            <span className={cx("grid size-9 place-items-center rounded-full transition-[color,box-shadow,transform] duration-200", active ? "gloss gloss-sky" : "chip group-hover:text-ink")}>{n.icon}</span>
             {n.label}
           </Link>
         );
@@ -141,7 +142,7 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
         aria-label="Open menu"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="grid size-9 place-items-center rounded-full text-ink ring-1 ring-line transition-colors hover:bg-paper"
+        className="chip grid size-10 place-items-center rounded-full"
       >
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
           <path d="M4 7h16M4 12h16M4 17h16" />
@@ -164,7 +165,7 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              className="absolute inset-y-0 left-0 flex w-[min(82vw,300px)] flex-col border-r border-line bg-rail px-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-4 shadow-[24px_0_48px_-24px_rgb(16_32_52/0.35)]"
+              className="surface absolute inset-y-2 left-2 flex w-[min(82vw,300px)] flex-col rounded-[28px] px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
@@ -172,7 +173,7 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
             >
               <div className="mb-6 flex items-center justify-between px-3">
                 <Wordmark className="text-[18px]" />
-                <button aria-label="Close menu" onClick={() => setOpen(false)} className="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-paper hover:text-ink">
+                <button aria-label="Close menu" onClick={() => setOpen(false)} className="chip grid size-9 place-items-center rounded-full text-muted hover:text-ink">
                   <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
                     <path d="M6 6l12 12M18 6 6 18" />
                   </svg>
@@ -203,19 +204,19 @@ function useSearchesLeft() {
 /** Company searches left: the credit people run out of first. */
 function Credits() {
   const s = useSearchesLeft();
-  if (!s) return <div className="h-[86px] rounded-[14px] bg-paper" />;
+  if (!s) return <div className="tile h-[86px] rounded-[20px]" />;
   const out = s.left === 0;
   return (
-    <Link href="/app/billing" className="block rounded-[14px] border border-line bg-sheet p-3.5 transition-colors hover:border-line-strong">
+    <Link href="/app/billing" className="tile block rounded-[20px] p-4">
       <div className="flex items-baseline justify-between">
         <span className="text-[13px] font-medium">Company searches</span>
         <span className="tabular text-[13px] text-muted">
           <span className={cx("font-semibold", out ? "text-brand" : "text-ink")}>{s.left}</span> / {s.limit}
         </span>
       </div>
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-paper">
+      <div className="well mt-3 h-2 overflow-hidden rounded-full">
         <motion.div
-          className="h-full origin-left rounded-full bg-brand"
+          className="gloss gloss-sky h-full origin-left rounded-full"
           initial={{ scaleX: 0 }}
           animate={{ scaleX: s.limit ? s.left / s.limit : 0 }}
           transition={{ duration: 0.8, ease: EASE_OUT }}
@@ -230,7 +231,7 @@ function CreditsChip() {
   const s = useSearchesLeft();
   if (!s) return null;
   return (
-    <Link href="/app/billing" className="tabular flex h-8 items-center gap-1.5 rounded-full bg-paper px-3 text-[12px] font-medium text-muted transition-colors hover:text-ink">
+    <Link href="/app/billing" className="chip tabular flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium text-muted hover:text-ink">
       <span aria-hidden className={cx("size-1.5 rounded-full", s.left === 0 ? "bg-line-strong" : "bg-brand")} />
       {s.left === 0 ? "No searches left" : <>{s.left}<span className="hidden min-[380px]:inline"> search{s.left === 1 ? "" : "es"}</span> left</>}
     </Link>
@@ -262,8 +263,8 @@ function AccountMenu({ user, placement }: { user: User; placement: "up" | "down"
     };
   }, [open]);
 
-  const item = "flex h-9 w-full items-center rounded-[10px] px-3 text-left text-[14px] font-medium text-ink transition-colors hover:bg-paper";
-  const avatar = <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-tint text-[13px] font-semibold text-brand">{initial}</span>;
+  const item = "flex h-9 w-full items-center rounded-[12px] px-3 text-left text-[14px] font-medium text-ink transition-colors hover:bg-ink/[0.05]";
+  const avatar = <span className="gloss gloss-violet grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold">{initial}</span>;
 
   return (
     <div ref={root} className="relative">
@@ -274,8 +275,8 @@ function AccountMenu({ user, placement }: { user: User; placement: "up" | "down"
         onClick={() => setOpen((o) => !o)}
         className={cx(
           "flex items-center rounded-full transition-colors",
-          up ? "w-full gap-3 rounded-[12px] p-2 text-left hover:bg-paper" : "ring-1 ring-line hover:ring-line-strong",
-          up && open && "bg-paper",
+          up ? "w-full gap-3 rounded-full p-1.5 pr-3 text-left hover:bg-ink/[0.04]" : "ring-1 ring-line hover:ring-line-strong",
+          up && open && "chip-on",
         )}
       >
         {avatar}
@@ -295,7 +296,7 @@ function AccountMenu({ user, placement }: { user: User; placement: "up" | "down"
         style={{ transformOrigin: up ? "bottom left" : "top right" }}
         inert={!open}
         className={cx(
-          "absolute z-40 w-64 rounded-[16px] border border-line bg-sheet p-1.5 shadow-[0_18px_40px_-16px_rgb(16_32_52/0.28)]",
+          "surface absolute z-40 w-64 rounded-[20px] p-1.5",
           up ? "bottom-full left-0 mb-2" : "right-0 top-11",
           !open && "pointer-events-none",
         )}

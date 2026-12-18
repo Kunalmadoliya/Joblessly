@@ -36,8 +36,8 @@ export function Segmented<T extends string>({
   role = "radiogroup",
   className,
   itemClassName,
-  activeClassName = "text-sheet",
-  pillClassName = "bg-ink",
+  activeClassName = "text-ink",
+  pillClassName = "chip",
 }: {
   options: readonly { value: T; label: ReactNode }[];
   value: T;
@@ -105,7 +105,7 @@ export function CreditMeter({ meter, used, limit, compact = false }: { meter: Me
         </>
       )}
       <div
-        className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"
+        className="well mt-2.5 h-2 overflow-hidden rounded-full"
         role="meter"
         aria-label={`${label.title} left`}
         aria-valuemin={0}
@@ -113,7 +113,7 @@ export function CreditMeter({ meter, used, limit, compact = false }: { meter: Me
         aria-valuenow={left}
       >
         <motion.div
-          className={cx("h-full origin-left rounded-full", out ? "bg-line-strong" : "bg-brand")}
+          className={cx("gloss h-full origin-left rounded-full", out ? "gloss-slate" : "gloss-sky")}
           initial={{ scaleX: 0 }}
           animate={{ scaleX: share }}
           transition={{ duration: 0.7, ease: EASE_OUT }}

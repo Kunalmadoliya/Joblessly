@@ -15,7 +15,7 @@ import { clock, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
 import { creditsNote } from "./billing";
 import { GoogleLinks } from "./google-links";
 import { CreditMeter, EASE_OUT } from "./motion";
-import { AnchorButton, Badge, Button, ButtonLink, FieldError, Panel, STATUS_UI, TextLink, cx } from "./ui";
+import { AnchorButton, Badge, Button, ButtonLink, ChipLink, FieldError, Panel, STATUS_UI, TextLink, cx } from "./ui";
 
 export function Today() {
   return (
@@ -36,12 +36,23 @@ function Greeting() {
   const name = useSession().data?.user.name?.trim().split(/\s+/)[0];
   const hour = useSyncExternalStore(() => () => undefined, () => new Date().getHours(), () => 12);
   const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const today = useSyncExternalStore(() => () => undefined, () => new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "long" }), () => "");
   return (
-    <header className="mb-7">
-      <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em]">
-        {part}{name ? `, ${name}` : ""}
-      </h1>
-      <p className="mt-1 text-[14px] text-muted">Find a company, then call or email.</p>
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="font-display text-[28px] font-medium leading-tight tracking-[-0.03em]">
+          {part}{name ? `, ${name}` : ""}
+        </h1>
+        <p className="mt-1 text-[14px] text-muted">Find a company, then call or email.</p>
+      </div>
+      {today && (
+        <span className="chip hidden h-10 items-center gap-2 rounded-full px-4 text-[13px] font-medium sm:inline-flex">
+          <svg viewBox="0 0 24 24" className="size-4 text-muted" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+            <rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" />
+          </svg>
+          {today}
+        </span>
+      )}
     </header>
   );
 }
@@ -49,8 +60,8 @@ function Greeting() {
 /** An empty card's message, centred in the space the row gives it. */
 function EmptyState({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-[14px] bg-paper/60 px-5 py-8 text-center">
-      <span aria-hidden className="grid size-10 place-items-center rounded-full bg-sheet text-muted ring-1 ring-line">
+    <div className="tile flex flex-1 flex-col items-center justify-center gap-3 rounded-[20px] px-5 py-8 text-center">
+      <span aria-hidden className="chip grid size-11 place-items-center rounded-full text-muted">
         <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
       </span>
       <p className="max-w-[28ch] text-[13.5px] text-muted">{children}</p>
@@ -102,10 +113,10 @@ function SearchPanel() {
   const list = jobs.data?.slice(0, 4) ?? [];
 
   return (
-    <Panel title="Search a company" description="We find its phone numbers and HR emails.">
+    <Panel title="Search a company" description="We find its phone numbers and HR emails." className="relative" aside={<span aria-hidden className="orb -my-2 hidden size-14 sm:block" />}>
       <div>
         <form
-          className="pill-field flex items-center gap-2 rounded-full border border-line-strong bg-sheet p-1.5 pl-5 transition-colors focus-within:border-brand"
+          className="well flex items-center gap-2 rounded-full p-1.5 pl-5"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -134,10 +145,10 @@ function SearchPanel() {
                 <Import />
 
         {jobs.data && list.length === 0 && (
-          <ol className="mt-6 hidden gap-4 border-t border-line pt-5 sm:grid sm:grid-cols-3">
+          <ol className="mt-6 hidden gap-3 sm:grid sm:grid-cols-3">
             {STEPS.map(([t, d], i) => (
-              <li key={t} className="flex gap-3">
-                <span className="tabular grid size-6 shrink-0 place-items-center rounded-full bg-brand-tint text-[12px] font-semibold text-brand">{i + 1}</span>
+              <li key={t} className="tile flex gap-3 rounded-[20px] p-4">
+                <span className={cx("gloss tabular grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold", ["gloss-sky", "gloss-violet", "gloss-mint"][i])}>{i + 1}</span>
                 <div>
                   <p className="text-[14px] font-medium">{t}</p>
                   <p className="mt-0.5 text-[13px] leading-snug text-muted">{d}</p>
@@ -150,7 +161,7 @@ function SearchPanel() {
         {list.length > 0 && (
           <>
             <h2 className="mt-7 text-[13px] font-medium text-muted">Recent searches</h2>
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-3 space-y-2.5">
               <AnimatePresence initial={false}>
                 {list.map((j) => {
                   const busy = !["done", "failed"].includes(j.status);
@@ -162,10 +173,10 @@ function SearchPanel() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.28, ease: EASE_OUT }}
-                      className={cx("rounded-[14px] border px-4 py-3.5 transition-colors", j.status === "failed" ? "border-dashed border-line-strong" : "border-line hover:border-line-strong")}
+                      className={cx("tile rounded-[20px] px-4 py-3.5", j.status !== "failed" && "tile-hover")}
                     >
                       <div className="flex items-center gap-3.5">
-                        <span aria-hidden className={cx("grid size-10 shrink-0 place-items-center rounded-[12px] text-[15px] font-semibold uppercase", j.status === "failed" ? "bg-paper text-muted" : "bg-brand-tint text-brand")}>
+                        <span aria-hidden className={cx("gloss grid size-10 shrink-0 place-items-center rounded-full text-[15px] font-semibold uppercase", j.status === "failed" ? "gloss-slate" : "gloss-sky")}>
                           {prettyQuery(j.query)[0] ?? "?"}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -263,32 +274,34 @@ function CallsPanel() {
     <Panel
       className="flex flex-col"
       title="Calls to make"
-      aside={count > 0 ? <Badge variant="solid" className="tabular">{count} waiting</Badge> : null}
+      aside={count > 0 ? <Badge variant="soft" className="tabular h-8 px-3.5">{count} waiting</Badge> : null}
     >
       {count === 0 ? (
         <EmptyState icon={<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />}>
           No calls waiting. Missed calls come back here.
         </EmptyState>
       ) : (
-        <ul className="divide-y divide-line border-t border-line">
+        <ul className="space-y-2.5">
           <AnimatePresence initial={false}>
             {data!.slice(0, 6).map((c) => {
               const due = new Date(c.dueAt) <= new Date();
               return (
-                <motion.li key={c.id} layout="position" exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.22, ease: EASE_OUT }} className="flex items-center gap-3 py-3.5">
-                  <span aria-hidden className={cx("size-2 shrink-0 rounded-full", due ? "ping bg-brand text-brand" : "bg-line-strong")} />
+                <motion.li key={c.id} layout="position" exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.22, ease: EASE_OUT }} className={cx("flex items-center gap-3 rounded-[20px] p-4", due ? "gloss gloss-sun" : "tile")}>
                   <div className="min-w-0 flex-1">
-                    <Link href={`/app/companies/${c.company.id}`} className="block truncate font-medium hover:text-brand">{c.company.name}</Link>
-                    <p className="tabular truncate text-[13px] text-muted">
-                      {due ? "Due now" : `${timeUntil(c.dueAt)}, at ${clock(c.dueAt)}`}. Attempt {c.attempt + 1}.
+                    <div className="flex items-center gap-2">
+                      <Link href={`/app/companies/${c.company.id}`} className="truncate font-medium hover:underline">{c.company.name}</Link>
+                      {due && <span className="tag inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium"><span aria-hidden className="ping size-1.5 rounded-full bg-current" />Due now</span>}
+                    </div>
+                    <p className={cx("tabular truncate text-[13px]", due ? "opacity-75" : "text-muted")}>
+                      {due ? `Attempt ${c.attempt + 1}` : `${timeUntil(c.dueAt)}, at ${clock(c.dueAt)}. Attempt ${c.attempt + 1}.`}
                     </p>
                   </div>
                   {c.phone ? (
-                    <AnchorButton href={`tel:${c.phone}`} tone={due ? "solid" : "outline"} onClick={() => act.mutate({ id: c.id, action: "done" })}>
+                    <AnchorButton size="sm" href={`tel:${c.phone}`} tone={due ? "solid" : "outline"} onClick={() => act.mutate({ id: c.id, action: "done" })}>
                       Call {formatPhone(c.phone)}
                     </AnchorButton>
                   ) : (
-                    <Button tone="outline" onClick={() => act.mutate({ id: c.id, action: "done" })}>Mark done</Button>
+                    <Button size="sm" tone="outline" onClick={() => act.mutate({ id: c.id, action: "done" })}>Mark done</Button>
                   )}
                 </motion.li>
               );
@@ -316,7 +329,7 @@ function CreditsPanel() {
   // Buying a plan adds searches and AI actions; the email limit is daily, so it doesn't count here.
   const empty = u ? [u.meters.site, u.meters.ai].some((m) => m.used >= m.limit) : false;
   return (
-    <Panel title="Credits" aside={u && <Badge variant="soft" className="capitalize">{u.plan}</Badge>}>
+    <Panel title="Credits" aside={u && <Badge variant="soft" className="h-8 px-3.5 capitalize">{u.plan} plan</Badge>}>
       {u ? (
         <div className="space-y-4">
           <CreditMeter compact meter="site" {...u.meters.site} />
@@ -324,10 +337,10 @@ function CreditsPanel() {
           <CreditMeter compact meter="email" {...u.meters.email} />
         </div>
       ) : (
-        <div className="h-36 animate-pulse rounded-[14px] bg-paper motion-reduce:animate-none" />
+        <div className="tile h-36 animate-pulse rounded-[20px] motion-reduce:animate-none" />
       )}
       {u && (
-        <p className="mt-5 border-t border-line pt-4 text-[13px] text-muted">
+        <p className="tile mt-5 rounded-[16px] px-4 py-3 text-[13px] text-muted">
           {creditsNote(u)}{" "}
           {u.window !== "month" && (
             <TextLink href="/app/billing" className={cx(empty && "text-brand")}>
@@ -359,15 +372,18 @@ function NextUpPanel() {
           {followUps.map((r) => {
             const overdue = new Date(r.nextFollowUpAt!) < new Date();
             return (
-              <li key={r.id} className="flex justify-between gap-3">
-                <Link href={`/app/companies/${r.company.id}`} className="truncate font-medium hover:text-brand">{r.company.name}</Link>
-                <span className={cx("tabular shrink-0", overdue ? "font-medium text-brand" : "text-muted")}>{overdue ? "Today" : shortDate(r.nextFollowUpAt!)}</span>
+              <li key={r.id}>
+                <Link href={`/app/companies/${r.company.id}`} className="tile flex items-center gap-3 rounded-[18px] px-3.5 py-3">
+                  <span aria-hidden className="gloss gloss-violet grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold uppercase">{r.company.name[0]}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium">{r.company.name}</span>
+                  <span className={cx("tabular inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[12px] font-medium", overdue ? "gloss gloss-sky" : "chip text-muted")}>{overdue ? "Today" : shortDate(r.nextFollowUpAt!)}</span>
+                </Link>
               </li>
             );
           })}
         </ul>
       )}
-      <div className="mt-4 border-t border-line pt-3 text-[13px]">
+      <div className="mt-4 pt-1 text-[13px]">
         {gmail.data && !gmail.data.inboxSyncEnabled ? (
           <p className="text-muted">
             <TextLink href="/app/account#gmail">Connect Gmail</TextLink> to see company replies here.
@@ -388,18 +404,21 @@ function BoardStrip() {
   const { data } = usePipeline();
   const total = data?.length ?? 0;
   return (
-    <Panel title="Your companies" aside={<TextLink href="/app/board">Board</TextLink>}>
-      <ul className="space-y-1">
+    <Panel title="Your companies" aside={<ChipLink href="/app/board">View board</ChipLink>}>
+      <ul className="space-y-2">
         {COLS.map((s) => {
           const n = data?.filter((r) => r.status === s).length ?? 0;
           return (
             <li key={s}>
-              <Link href="/app/board" className="group flex items-center gap-3 rounded-[10px] py-1.5 text-[14px]">
-                <span className="w-20 shrink-0 text-muted transition-colors group-hover:text-ink">{STATUS_UI[s].label}</span>
-                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-paper">
-                  <span
-                    className={cx("block h-full rounded-full", s === "selected" ? "bg-good" : s === "rejected" ? "bg-line-strong" : "bg-brand")}
-                    style={{ width: total ? `${(n / total) * 100}%` : 0 }}
+              <Link href="/app/board" className="group flex items-center gap-3 rounded-[12px] py-1 text-[14px]">
+                <span aria-hidden className={cx("gloss size-2.5 shrink-0 rounded-full", STATUS_UI[s].gloss)} />
+                <span className="w-[72px] shrink-0 text-muted transition-colors group-hover:text-ink">{STATUS_UI[s].label}</span>
+                <span className="well h-2.5 flex-1 overflow-hidden rounded-full">
+                  <motion.span
+                    className={cx("gloss block h-full rounded-full", STATUS_UI[s].gloss)}
+                    initial={{ width: 0 }}
+                    animate={{ width: total ? `${(n / total) * 100}%` : 0 }}
+                    transition={{ duration: 0.7, ease: EASE_OUT }}
                   />
                 </span>
                 <span className="tabular w-6 shrink-0 text-right font-medium">{n}</span>

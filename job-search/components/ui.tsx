@@ -6,14 +6,14 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 type Tone = "solid" | "outline" | "ghost" | "inverse";
 type Size = "sm" | "md" | "lg";
 const tones: Record<Tone, string> = {
-  solid: "bg-brand text-on-brand shadow-[0_1px_2px_rgb(10_114_232/0.25),inset_0_1px_0_rgb(255_255_255/0.14)] hover:bg-brand-soft disabled:bg-line-strong disabled:shadow-none",
-  outline: "border border-line-strong bg-sheet text-ink hover:border-ink/40 hover:bg-paper disabled:border-line disabled:text-muted disabled:hover:bg-sheet",
-  ghost: "text-ink hover:bg-paper disabled:text-muted",
+  solid: "bg-brand bg-[linear-gradient(180deg,rgb(255_255_255/0.16),transparent)] text-on-brand shadow-[0_0_0_1px_rgb(10_90_200/0.5),0_6px_16px_-8px_rgb(10_114_232/0.7),inset_0_1px_0_rgb(255_255_255/0.3)] hover:bg-brand-soft hover:shadow-[0_0_0_1px_rgb(10_90_200/0.55),0_10px_22px_-8px_rgb(10_114_232/0.75),inset_0_1px_0_rgb(255_255_255/0.3)] disabled:bg-line-strong disabled:bg-none disabled:shadow-none",
+  outline: "chip disabled:text-muted disabled:opacity-70",
+  ghost: "text-ink hover:bg-ink/[0.05] disabled:text-muted",
   inverse: "bg-ink text-sheet hover:bg-ink-soft disabled:bg-line-strong",
 };
 const sizes: Record<Size, string> = { sm: "h-8 px-3.5 text-[13px]", md: "h-10 px-4.5 text-[14px]", lg: "h-13 px-7 text-[15px]" };
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 select-none";
+  "inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 select-none";
 
 export function Button({ tone = "solid", size = "md", className, ...p }: ComponentProps<"button"> & { tone?: Tone; size?: Size }) {
   return <button className={cx(base, tones[tone], sizes[size], className)} {...p} />;
@@ -29,8 +29,8 @@ export function AnchorButton({ tone = "solid", size = "md", className, ...p }: C
 
 export type CardVariant = "plain" | "soft" | "inverse" | "dashed";
 const cards: Record<CardVariant, string> = {
-  plain: "bg-sheet border border-line shadow-[0_1px_2px_rgb(16_32_52/0.04)]",
-  soft: "bg-paper",
+  plain: "surface",
+  soft: "tile",
   inverse: "bg-brand-tint text-ink",
   dashed: "border border-dashed border-line-strong",
 };
@@ -42,8 +42,8 @@ export function Card({ variant = "plain", className, ...p }: ComponentProps<"sec
 export type BadgeVariant = "solid" | "outline" | "soft" | "dashed" | "strike";
 const badges: Record<BadgeVariant, string> = {
   solid: "bg-brand-tint text-brand",
-  outline: "border border-line-strong text-ink",
-  soft: "bg-paper text-ink-soft",
+  outline: "chip text-ink",
+  soft: "chip text-ink-soft",
   dashed: "border border-dashed border-line-strong text-muted",
   strike: "border border-line text-muted line-through",
 };
@@ -55,13 +55,14 @@ export function Badge({ variant = "outline", children, className }: { variant?: 
   );
 }
 
+/** Each stage of the board has its own colour, used for its dot, bar and pill. */
 export const STATUS_UI = {
-  to_call: { label: "To call", badge: "dashed" },
-  called: { label: "Called", badge: "outline" },
-  awaiting: { label: "Awaiting", badge: "soft" },
-  selected: { label: "Selected", badge: "solid" },
-  rejected: { label: "Rejected", badge: "strike" },
-} as const satisfies Record<string, { label: string; badge: BadgeVariant }>;
+  to_call: { label: "To call", badge: "dashed", gloss: "gloss-sky" },
+  called: { label: "Called", badge: "outline", gloss: "gloss-violet" },
+  awaiting: { label: "Awaiting", badge: "soft", gloss: "gloss-sun" },
+  selected: { label: "Selected", badge: "solid", gloss: "gloss-mint" },
+  rejected: { label: "Rejected", badge: "strike", gloss: "gloss-slate" },
+} as const satisfies Record<string, { label: string; badge: BadgeVariant; gloss: string }>;
 
 export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   return (
@@ -72,9 +73,9 @@ export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: st
 }
 
 export const inputCls =
-  "w-full rounded-field border border-line bg-sheet px-4 h-11 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] hover:border-line-strong focus:border-brand focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_16%,transparent)]";
+  "w-full rounded-[14px] border border-line bg-sheet px-4 h-11 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] hover:border-line-strong focus:border-brand focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_16%,transparent)]";
 export const textareaCls =
-  "w-full rounded-field border border-line bg-sheet px-4 py-3 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] hover:border-line-strong focus:border-brand focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_16%,transparent)]";
+  "w-full rounded-[14px] border border-line bg-sheet px-4 py-3 text-[15px] text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] hover:border-line-strong focus:border-brand focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_16%,transparent)]";
 
 export function FieldError({ children }: { children?: ReactNode }) {
   if (!children) return null;
@@ -134,11 +135,11 @@ export function Panel({
   ...p
 }: Omit<ComponentProps<"section">, "title"> & { title?: ReactNode; description?: ReactNode; aside?: ReactNode; tone?: "plain" | "soft" }) {
   return (
-    <section className={cx("rounded-card p-6 md:p-7", tone === "plain" ? "border border-line bg-sheet shadow-[0_1px_2px_rgb(16_32_52/0.04)]" : "bg-paper", className)} {...p}>
+    <section className={cx("rounded-card p-6 md:p-7", tone === "plain" ? "surface" : "tile", className)} {...p}>
       {(title || aside) && (
-        <div className="mb-5 flex items-baseline justify-between gap-3">
+        <div className="mb-5 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            {title && <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>}
+            {title && <h2 className="font-display text-[19px] font-medium tracking-[-0.02em]">{title}</h2>}
             {description && <p className="mt-1 text-[14px] text-muted">{description}</p>}
           </div>
           {aside && <div className="shrink-0 text-[13px]">{aside}</div>}
@@ -152,6 +153,18 @@ export function Panel({
 /** Quiet text for an empty list: what goes here, and how to fill it. */
 export function Empty({ children, className }: { children: ReactNode; className?: string }) {
   return <p className={cx("text-[14px] text-muted", className)}>{children}</p>;
+}
+
+/** A small raised pill link with an arrow, for "View all" style actions at the top of a panel. */
+export function ChipLink({ className, children, ...p }: ComponentProps<typeof Link>) {
+  return (
+    <Link className={cx("chip inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium", className)} {...p}>
+      <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M7 17 17 7M8 7h9v9" />
+      </svg>
+      {children}
+    </Link>
+  );
 }
 
 /** A link styled as inline text action, used for small "see all" style links. */

@@ -12,7 +12,7 @@ export function CallbackToasts() {
   return (
     <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px]" role="region" aria-label="Call-back reminders">
       {toasts.map((t) => (
-        <div key={t.callbackId} role="alert" className="rise rounded-card border border-line bg-sheet p-5 text-ink shadow-[0_24px_60px_-20px_rgb(16_32_52/0.35)]">
+        <div key={t.callbackId} role="alert" className="surface rise rounded-card p-5 text-ink">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[13px] font-semibold text-veil">Call-back, attempt {t.attempt + 1}</p>

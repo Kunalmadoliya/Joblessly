@@ -13,12 +13,12 @@ import { ButtonLink, PageHeader, STATUS_UI, cx } from "./ui";
 type Row = Jsonify<PipelineRow>;
 type Status = Row["status"];
 
-const COLUMNS: { status: Status; empty: string; dot: string }[] = [
-  { status: "to_call", empty: "Search a company to add it.", dot: "bg-line-strong" },
-  { status: "called", empty: "Called companies.", dot: "bg-brand" },
-  { status: "awaiting", empty: "Waiting on a reply.", dot: "bg-brand/50" },
-  { status: "selected", empty: "Offers and next rounds.", dot: "bg-good" },
-  { status: "rejected", empty: "Closed ones.", dot: "bg-muted/50" },
+const COLUMNS: { status: Status; empty: string }[] = [
+  { status: "to_call", empty: "Search a company to add it." },
+  { status: "called", empty: "Called companies." },
+  { status: "awaiting", empty: "Waiting on a reply." },
+  { status: "selected", empty: "Offers and next rounds." },
+  { status: "rejected", empty: "Closed ones." },
 ];
 
 export function Board() {
@@ -57,19 +57,19 @@ export function Board() {
                   if (id) move.mutate({ id, status: col.status });
                 }}
                 className={cx(
-                  "flex w-[78vw] max-w-[300px] shrink-0 snap-start flex-col rounded-[18px] border p-2 transition-[background-color,border-color] duration-150 xl:w-auto xl:max-w-none",
-                  over === col.status ? "border-brand/50 bg-brand-tint" : "border-line bg-paper/70",
+                  "surface flex min-h-[340px] w-[78vw] max-w-[300px] shrink-0 snap-start flex-col rounded-[24px] p-2.5 xl:min-h-[calc(100svh-220px)] outline-2 outline-offset-2 transition-[outline-color] duration-150 xl:w-auto xl:max-w-none",
+                  over === col.status ? "outline outline-brand/60" : "outline-transparent",
                 )}
               >
-                <h2 className="flex items-center gap-2 px-2 pb-2.5 pt-1.5 text-[13px] font-medium">
-                  <span aria-hidden className={cx("size-2 rounded-full", col.dot)} />
+                <h2 className="flex items-center gap-2.5 px-2 pb-3 pt-2 font-display text-[15px] font-medium">
+                  <span aria-hidden className={cx("gloss size-3 rounded-full", STATUS_UI[col.status].gloss)} />
                   {STATUS_UI[col.status].label}
-                  <span className="tabular ml-auto rounded-full bg-sheet px-2 py-0.5 text-[12px] text-muted ring-1 ring-line">{items.length}</span>
+                  <span className="chip tabular ml-auto grid h-7 min-w-7 place-items-center rounded-full px-2 text-[12px] text-muted">{items.length}</span>
                 </h2>
-                <ul className="flex flex-col gap-2">
-                  {isLoading && <li className="h-24 animate-pulse rounded-[14px] bg-sheet motion-reduce:animate-none" />}
+                <ul className="flex flex-col gap-2.5">
+                  {isLoading && <li className="tile h-24 animate-pulse rounded-[18px] motion-reduce:animate-none" />}
                   {!isLoading && items.length === 0 && (
-                    <li className="rounded-[14px] border border-dashed border-line-strong/70 px-3 py-5 text-center text-[12.5px] text-muted">{col.empty}</li>
+                    <li className="well rounded-[18px] px-3 py-5 text-center text-[12.5px] text-muted">{col.empty}</li>
                   )}
                   {items.map((r) => (
                     <Card key={r.id} row={r} onMove={(status) => move.mutate({ id: r.id, status })} />
@@ -94,12 +94,17 @@ function Card({ row, onMove }: { row: Row; onMove: (s: Status) => void }) {
       <div
         draggable
         onDragStart={(e) => e.dataTransfer.setData("text/entry", row.id)}
-        className="cursor-grab rounded-[14px] border border-line bg-sheet p-3.5 shadow-[0_1px_2px_rgb(16_32_52/0.04)] transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-[0_4px_14px_-6px_rgb(16_32_52/0.16)] active:cursor-grabbing"
+        className="tile tile-hover cursor-grab rounded-[18px] p-3.5 active:cursor-grabbing"
       >
-        <Link href={`/app/companies/${row.company.id}`} className={cx("block text-[14px] font-medium leading-snug hover:text-brand", rejected && "text-muted line-through")}>
-          {row.company.name}
-        </Link>
-        <p className="truncate text-[12px] text-muted">{row.company.industry ?? row.company.domain}</p>
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden className={cx("gloss grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold uppercase", STATUS_UI[row.status].gloss)}>{row.company.name[0]}</span>
+          <div className="min-w-0">
+            <Link href={`/app/companies/${row.company.id}`} className={cx("block truncate text-[14px] font-medium leading-snug hover:text-brand", rejected && "text-muted line-through")}>
+              {row.company.name}
+            </Link>
+            <p className="truncate text-[12px] text-muted">{row.company.industry ?? row.company.domain}</p>
+          </div>
+        </div>
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="tabular min-w-0 truncate text-[13px]">
             {row.contact?.value ? (
@@ -117,7 +122,7 @@ function Card({ row, onMove }: { row: Row; onMove: (s: Status) => void }) {
             id={`mv-${row.id}`}
             value={row.status}
             onChange={(e) => onMove(e.target.value as Status)}
-            className="h-7 shrink-0 cursor-pointer rounded-full border border-line bg-sheet px-2 text-[12px] text-ink-soft transition-colors hover:border-line-strong"
+            className="chip h-7 shrink-0 cursor-pointer rounded-full px-2.5 text-[12px] text-ink-soft"
           >
             {COLUMNS.map((c) => (
               <option key={c.status} value={c.status}>{STATUS_UI[c.status].label}</option>
