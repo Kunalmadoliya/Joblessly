@@ -81,25 +81,31 @@ export function Segmented<T extends string>({
 }
 
 /** How much of one credit is left, what it pays for, and a bar that eases to its new length. */
-export function CreditMeter({ meter, used, limit, compact = false }: { meter: MeterId; used: number; limit: number; compact?: boolean }) {
+export function CreditMeter({ meter, used, limit, unlimited = false, compact = false }: { meter: MeterId; used: number; limit: number; unlimited?: boolean; compact?: boolean }) {
   const left = Math.max(0, limit - used);
-  const share = limit > 0 ? left / limit : 0;
+  const share = unlimited ? 1 : limit > 0 ? left / limit : 0;
   const label = METER_LABEL[meter];
-  const out = left === 0;
+  const out = !unlimited && left === 0;
   return (
     <div>
       {compact ? (
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-[14px] font-semibold">{label.title}</p>
           <p className={cx("tabular text-[14px]", out ? "font-semibold text-brand" : "text-ink")}>
-            {left} <span className="font-normal text-muted">of {limit}</span>
+            {unlimited ? "Unlimited" : <>{left} <span className="font-normal text-muted">of {limit}</span></>}
           </p>
         </div>
       ) : (
         <>
           <p className="tabular">
-            <span className={cx("display text-[44px]", out && "text-brand")}>{left}</span>
-            <span className="text-[15px] text-muted"> of {limit} left</span>
+            {unlimited ? (
+              <span className="display text-[44px]">Unlimited</span>
+            ) : (
+              <>
+                <span className={cx("display text-[44px]", out && "text-brand")}>{left}</span>
+                <span className="text-[15px] text-muted"> of {limit} left</span>
+              </>
+            )}
           </p>
           <p className="mt-1 text-[14px] font-semibold">{label.title}</p>
         </>
@@ -109,8 +115,9 @@ export function CreditMeter({ meter, used, limit, compact = false }: { meter: Me
         role="meter"
         aria-label={`${label.title} left`}
         aria-valuemin={0}
-        aria-valuemax={limit}
-        aria-valuenow={left}
+        aria-valuemax={unlimited ? 1 : limit}
+        aria-valuenow={unlimited ? 1 : left}
+        aria-valuetext={unlimited ? "Unlimited" : undefined}
       >
         <motion.div
           className={cx("gloss h-full origin-left rounded-full", out ? "gloss-slate" : "gloss-sky")}

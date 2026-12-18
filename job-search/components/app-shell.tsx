@@ -199,27 +199,27 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
 function useSearchesLeft() {
   const site = useUsage().data?.meters.site;
   if (!site) return null;
-  return { left: Math.max(0, site.limit - site.used), limit: site.limit };
+  return { left: Math.max(0, site.limit - site.used), limit: site.limit, unlimited: site.unlimited === true };
 }
 
 /** Company searches left: the credit people run out of first. */
 function Credits() {
   const s = useSearchesLeft();
   if (!s) return <div className="tile h-[86px] rounded-xl" />;
-  const out = s.left === 0;
+  const out = !s.unlimited && s.left === 0;
   return (
     <Link href="/app/billing" className="tile block rounded-xl p-4">
       <div className="flex items-baseline justify-between">
         <span className="text-[13px] font-medium">Company searches</span>
         <span className="tabular text-[13px] text-muted">
-          <span className={cx("font-semibold", out ? "text-brand" : "text-ink")}>{s.left}</span> / {s.limit}
+          {s.unlimited ? <span className="font-semibold text-ink">Unlimited</span> : <><span className={cx("font-semibold", out ? "text-brand" : "text-ink")}>{s.left}</span> / {s.limit}</>}
         </span>
       </div>
       <div className="well mt-3 h-2 overflow-hidden rounded-full">
         <motion.div
           className="gloss gloss-sky h-full origin-left rounded-full"
           initial={{ scaleX: 0 }}
-          animate={{ scaleX: s.limit ? s.left / s.limit : 0 }}
+          animate={{ scaleX: s.unlimited ? 1 : s.limit ? s.left / s.limit : 0 }}
           transition={{ duration: 0.8, ease: EASE_OUT }}
         />
       </div>
@@ -233,8 +233,8 @@ function CreditsChip() {
   if (!s) return null;
   return (
     <Link href="/app/billing" className="chip tabular flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-[12px] font-medium text-muted hover:text-ink">
-      <span aria-hidden className={cx("size-1.5 rounded-full", s.left === 0 ? "bg-line-strong" : "bg-brand")} />
-      {s.left === 0 ? "No searches left" : <>{s.left}<span className="hidden min-[380px]:inline"> search{s.left === 1 ? "" : "es"}</span> left</>}
+      <span aria-hidden className={cx("size-1.5 rounded-full", !s.unlimited && s.left === 0 ? "bg-line-strong" : "bg-brand")} />
+      {s.unlimited ? "Unlimited searches" : s.left === 0 ? "No searches left" : <>{s.left}<span className="hidden min-[380px]:inline"> search{s.left === 1 ? "" : "es"}</span> left</>}
     </Link>
   );
 }

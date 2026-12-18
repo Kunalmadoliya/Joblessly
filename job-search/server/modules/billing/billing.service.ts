@@ -1,4 +1,5 @@
 import { HttpError } from "@/lib/api";
+import { isAdminUser } from "@/lib/admins";
 import { METER_LABEL, PLANS, type Meter, type PlanId } from "@/lib/billing/plans";
 import {
   commitReservation,
@@ -16,7 +17,12 @@ import { billingPeriod, effectivePlan, meterOfCounterKey, METERS, periodCounterK
 // reservations existed were bare period keys; refund() still accepts those.
 
 /** resetsAt: when this meter refills; null for Free credits, which never do. */
-export type MeterUsage = { used: number; limit: number; resetsAt: string | null };
+export type MeterUsage = { used: number; limit: number; resetsAt: string | null; unlimited?: boolean };
+
+// Admins have no cap on searches and AI. Email keeps its daily cap: it protects their Gmail.
+const ADMIN_LIMIT = 1_000_000;
+const UNCAPPED_FOR_ADMINS: Meter[] = ["site", "ai"];
+const limitFor = (meter: Meter, planLimit: number, admin: boolean) => (admin && UNCAPPED_FOR_ADMINS.includes(meter) ? ADMIN_LIMIT : planLimit);
 export type Usage = {
   plan: PlanId;
   /** once: Free, never refills. pass: ends at resetsAt. month: refills at resetsAt. */
@@ -43,13 +49,18 @@ async function periodFor(userId: string, now = new Date()) {
 }
 
 export async function usage(userId: string): Promise<Usage> {
-  const p = await periodFor(userId);
+  const [p, admin] = await Promise.all([periodFor(userId), isAdminUser(userId)]);
   const rows = await findCounters(userId, METERS.map((m) => periodCounterKey(p, m)));
   const resets = { email: p.emailResetsAt, ai: p.resetsAt, site: p.resetsAt };
   const meters = Object.fromEntries(
     METERS.map((m) => [
       m,
-      { used: rows.find((r) => r.periodKey === periodCounterKey(p, m))?.count ?? 0, limit: p.spec.limits[m], resetsAt: resets[m]?.toISOString() ?? null },
+      {
+        used: rows.find((r) => r.periodKey === periodCounterKey(p, m))?.count ?? 0,
+        limit: limitFor(m, p.spec.limits[m], admin),
+        resetsAt: resets[m]?.toISOString() ?? null,
+        ...(admin && UNCAPPED_FOR_ADMINS.includes(m) ? { unlimited: true } : {}),
+      },
     ]),
   ) as Record<Meter, MeterUsage>;
   return {
@@ -65,8 +76,9 @@ export async function usage(userId: string): Promise<Usage> {
 
 /** Take credits if the plan allows. Returns a credit key, or null when the user is out of credits. */
 export async function reserve(userId: string, meter: Meter, amount = 1): Promise<string | null> {
-  const p = await periodFor(userId);
-  return reserveCredits(userId, meter, periodCounterKey(p, meter), amount, p.spec.limits[meter]);
+  const [p, admin] = await Promise.all([periodFor(userId), isAdminUser(userId)]);
+  // Still recorded for admins, so usage stats stay true; only the cap is lifted.
+  return reserveCredits(userId, meter, periodCounterKey(p, meter), amount, limitFor(meter, p.spec.limits[meter], admin));
 }
 
 /** Like reserve(), but throws a 402 with a message that says what's left and when it resets. */

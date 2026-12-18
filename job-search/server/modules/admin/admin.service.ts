@@ -1,7 +1,7 @@
 import "server-only";
 import { HttpError } from "@/lib/api";
 import { planFromDb, type PlanId } from "@/lib/billing/plans";
-import { env } from "@/lib/env";
+import { isAdminEmail } from "@/lib/admins";
 import { getSessionUser, type SessionUser } from "@/lib/session";
 import { usage } from "@/server/modules/billing/billing.service";
 import {
@@ -21,13 +21,7 @@ export type { AdminPayment, AdminUser, DayPoint, Overview } from "./admin.reposi
 
 // ---- Access -------------------------------------------------------------------
 
-export function isAdminEmail(email: string) {
-  return env()
-    .ADMIN_EMAILS.split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(email.toLowerCase());
-}
+export { isAdminEmail };
 
 /** The signed-in admin. Anyone else gets 404, so the admin area doesn't reveal itself. */
 export async function requireAdmin() {
