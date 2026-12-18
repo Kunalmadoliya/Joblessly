@@ -108,7 +108,7 @@ function Nav() {
         </nav>
         <div className="flex items-center gap-1">
           <Link href="/sign-in" className="rounded-full px-3.5 py-2 text-[14px] font-semibold">Sign in</Link>
-          <ButtonLink href="/sign-up">Start free</ButtonLink>
+          <ButtonLink href="/sign-up" className="rounded-full">Start free</ButtonLink>
         </div>
       </header>
     </div>
@@ -508,7 +508,7 @@ function Closing() {
           <Link href="/sign-up" className="flex h-14 items-center rounded-full bg-sun px-8 text-[16px] font-semibold text-night shadow-[0_5px_0_rgb(16_32_52/0.85)] transition-transform duration-150 active:translate-y-[3px] active:shadow-[0_2px_0_rgb(16_32_52/0.85)]">
             Start free
           </Link>
-          <ShareButton label="Send to a friend" tone="ghost" className="h-14 border-2 border-rim px-8 text-[16px] !text-on-brand hover:!bg-brand-soft" />
+          <ShareButton label="Send to a friend" tone="ghost" className="h-14 rounded-full border-2 border-rim px-8 text-[16px] !text-on-brand hover:!bg-brand-soft" />
         </div>
         <p className="relative mt-5 text-[14px] text-muted">Free credits to start. No card needed.</p>
       </div>
