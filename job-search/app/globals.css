@@ -544,3 +544,50 @@ a.tile:hover, .tile-hover:hover {
 .aurora {
   background: var(--color-brand-tint);
 }
+
+/* Loading screen: the bag fills, the person appears, the bag comes close, then it starts again. */
+.bl-bag {
+  overflow: visible;
+  animation: bl-zoom 2.4s var(--ease-in-out) infinite;
+  transform-origin: center;
+}
+.bl-fill {
+  transform-box: fill-box;
+  animation: bl-fill 2.4s var(--ease-in-out) infinite;
+}
+.bl-rim { animation: bl-rim 2.4s ease infinite; }
+.bl-person {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: bl-person 2.4s var(--ease-out) infinite;
+}
+.bl-word { animation: bl-blink 1.2s ease-in-out infinite alternate; }
+
+@keyframes bl-fill {
+  0%, 6% { transform: translateY(100%); }
+  50%, 100% { transform: translateY(0); }
+}
+@keyframes bl-rim {
+  0%, 45% { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
+@keyframes bl-person {
+  0%, 44% { opacity: 0; transform: translateY(3px) scale(0.85); }
+  58%, 100% { opacity: 1; transform: none; }
+}
+@keyframes bl-zoom {
+  0% { opacity: 0; transform: scale(0.92); }
+  8%, 52% { opacity: 1; transform: scale(1); }
+  66% { transform: scale(1.22); }
+  76%, 88% { opacity: 1; transform: scale(1.14); }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+@keyframes bl-blink {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bl-bag, .bl-rim, .bl-person { animation: none; }
+  .bl-fill { animation: none; transform: none; }
+  .bl-rim { opacity: 0; }
+}
