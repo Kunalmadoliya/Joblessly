@@ -41,12 +41,15 @@ export const draftInput = z.object({
   companyId: z.uuid(),
   toAddress: z.email("Enter a valid email address."),
   instructions: z.string().max(500).optional(),
+  // The draft says a resume is attached only when one will be.
+  attachResume: z.boolean().optional(),
 });
 
 export const sendInput = z.object({
   toAddress: z.email("Enter a valid email address."),
   subject: z.string().trim().min(3, "Add a subject.").max(140),
   body: z.string().trim().min(20, "The email is too short to send.").max(4000),
+  attachResume: z.boolean().optional(),
 });
 
 export const profileInput = z.object({

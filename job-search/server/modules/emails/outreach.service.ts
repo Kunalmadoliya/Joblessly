@@ -11,6 +11,7 @@ import { inngest } from "@/server/inngest/client";
 import { draftRequested, emailSendApproved } from "@/server/inngest/events";
 import { findCompany } from "@/server/modules/companies/companies.repository";
 import { findProfile } from "@/server/modules/profile/profile.repository";
+import { findLatestParsedResume } from "@/server/modules/resume/resume.repository";
 import { createRun, findRun, markRunDone, markRunRunning } from "@/server/modules/runs/runs.repository";
 import { findEmail, findUserName, markEmailSending, upsertDraft } from "./emails.repository";
 
@@ -18,7 +19,7 @@ type DraftInput = z.infer<typeof draftInput>;
 type SendInput = z.infer<typeof sendInput>;
 
 // What the draft run stores as input, checked again when the background step reads it.
-const draftRunInput = z.object({ companyId: z.string(), toAddress: z.string(), instructions: z.string().optional() });
+const draftRunInput = z.object({ companyId: z.string(), toAddress: z.string(), instructions: z.string().optional(), attachResume: z.boolean().optional() });
 
 // ---- Draft: API side ----
 
@@ -47,7 +48,7 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
 
   const company = await findCompany(input.companyId);
   if (!company) throw new Error("Company no longer exists.");
-  const [profile, senderName] = await Promise.all([findProfile(userId), findUserName(userId)]);
+  const [profile, senderName, resumeFile] = await Promise.all([findProfile(userId), findUserName(userId), findLatestParsedResume(userId)]);
   const memories = await recall(userId, [company.name, company.summary ?? "", company.hiringRoles.join(", "), input.instructions ?? ""].join("\n")).catch(() => []);
 
   const draft = await draftColdEmail({
@@ -60,6 +61,7 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
     toAddress: input.toAddress,
     instructions: input.instructions,
     memories,
+    resumeAttached: (input.attachResume ?? true) && Boolean(resumeFile?.filePath),
   });
   return { subject: draft.subject, body: draft.body, needsProfile: !profile?.resumeText, remembered: memories.length };
 }
@@ -89,8 +91,14 @@ export async function requestSend(userId: string, emailId: string, input: SendIn
   const access = await gmailAccess(userId);
   if (!access.canSend) throw new HttpError(412, "Connect Gmail before sending.", "gmail_not_connected");
 
+  if (input.attachResume && !(await findLatestParsedResume(userId))?.filePath) {
+    throw new HttpError(400, "Upload your resume in Profile to attach it.", "no_resume");
+  }
+
   const periodKey = await spend(userId, "email");
   await markEmailSending(userId, emailId, { toAddress: input.toAddress, subject: input.subject, body: input.body });
-  await inngest.send(emailSendApproved.create({ emailId, userId, periodKey }, { id: `send-${emailId}-${Date.now()}` }));
+  await inngest.send(
+    emailSendApproved.create({ emailId, userId, periodKey, attachResume: input.attachResume === true }, { id: `send-${emailId}-${Date.now()}` }),
+  );
   return { queued: true };
 }

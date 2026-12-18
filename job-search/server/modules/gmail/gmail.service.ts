@@ -86,7 +86,12 @@ async function withToken<T>(userId: string, need: "send" | "modify", call: (acce
   }
 }
 
-export async function sendGmail(userId: string, msg: { to: string; subject: string; body: string; fromName: string }) {
+export async function sendGmail(userId: string, msg: { to: string; subject: string; body: string; fromName: string; attachment?: api.Attachment }) {
+  if (msg.attachment) {
+    // Files go through the upload endpoint: the plain one caps the request size.
+    const mime = api.buildMime(msg);
+    return withToken(userId, "send", (t) => api.sendMimeUpload(t, mime));
+  }
   const raw = api.buildRawMessage(msg);
   return withToken(userId, "send", (t) => api.sendMessage(t, raw));
 }

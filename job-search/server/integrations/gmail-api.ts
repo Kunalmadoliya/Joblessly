@@ -26,25 +26,66 @@ async function gmail<T>(accessToken: string, path: string, init?: RequestInit): 
 const noNewlines = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
 const encodeHeader = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`);
 
-/** Build the raw RFC 822 message. Header values have newlines stripped, so no header injection. */
-export function buildRawMessage(msg: { to: string; subject: string; body: string; fromName: string }): string {
+export type Attachment = { fileName: string; mime: string; bytes: Uint8Array };
+
+/** Base64 in 76-character lines, as MIME expects. */
+const base64Lines = (b: Uint8Array | string) => (Buffer.from(b as Uint8Array).toString("base64").match(/.{1,76}/g) ?? []).join("\r\n");
+
+/** A file name safe for MIME headers: plain ASCII for old clients, the exact name (RFC 2231) for the rest. */
+function fileNames(name: string) {
+  const clean = noNewlines(name).replace(/["\\]/g, "");
+  return { ascii: clean.replace(/[^\x20-\x7e]/g, "_") || "resume", exact: encodeURIComponent(clean) };
+}
+
+/**
+ * Build the RFC 822 message. Header values have newlines stripped, so no header injection.
+ * With an attachment it's multipart/mixed: the text, then the file.
+ */
+export function buildMime(msg: { to: string; subject: string; body: string; fromName: string; attachment?: Attachment }): string {
   const to = noNewlines(msg.to);
   if (!/^[^@\s<>]+@[^@\s<>]+$/.test(to)) throw new Error("Invalid recipient address.");
-  const mime = [
-    `To: ${to}`,
-    `Subject: ${encodeHeader(noNewlines(msg.subject))}`,
-    `From: ${encodeHeader(noNewlines(msg.fromName))} <me>`,
-    "MIME-Version: 1.0",
-    'Content-Type: text/plain; charset="UTF-8"',
+  const head = [`To: ${to}`, `Subject: ${encodeHeader(noNewlines(msg.subject))}`, `From: ${encodeHeader(noNewlines(msg.fromName))} <me>`, "MIME-Version: 1.0"];
+  const text = ['Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", base64Lines(Buffer.from(msg.body, "utf8"))];
+  if (!msg.attachment) return [...head, ...text].join("\r\n");
+
+  const a = msg.attachment;
+  const boundary = `jl-${crypto.randomUUID()}`;
+  const mime = /^[\w.+-]+\/[\w.+-]+$/.test(a.mime) ? a.mime : "application/octet-stream";
+  const name = fileNames(a.fileName);
+  return [
+    ...head,
+    `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    ...text,
+    `--${boundary}`,
+    `Content-Type: ${mime}; name="${name.ascii}"`,
+    `Content-Disposition: attachment; filename="${name.ascii}"; filename*=UTF-8''${name.exact}`,
     "Content-Transfer-Encoding: base64",
     "",
-    Buffer.from(msg.body, "utf8").toString("base64"),
+    base64Lines(a.bytes),
+    `--${boundary}--`,
+    "",
   ].join("\r\n");
-  return Buffer.from(mime).toString("base64url");
 }
+
+/** The message as Gmail's "raw" field: base64url of the whole MIME text. */
+export const buildRawMessage = (msg: Parameters<typeof buildMime>[0]) => Buffer.from(buildMime(msg)).toString("base64url");
 
 export function sendMessage(accessToken: string, raw: string) {
   return gmail<{ id: string; threadId: string }>(accessToken, "/messages/send", { method: "POST", body: JSON.stringify({ raw }) });
+}
+
+/** Send a whole MIME message through Gmail's upload endpoint, which takes messages up to 35 MB. */
+export async function sendMimeUpload(accessToken: string, mime: string) {
+  const res = await fetch("https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media", {
+    method: "POST",
+    headers: { authorization: `Bearer ${accessToken}`, "content-type": "message/rfc822" },
+    body: mime,
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) throw new GmailApiError(res.status, await res.text());
+  return (await res.json()) as { id: string; threadId: string };
 }
 
 type Header = { name: string; value: string };

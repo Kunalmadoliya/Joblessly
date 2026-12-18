@@ -20,6 +20,8 @@ export const emailSendApprovedData = z.object({
   userId: z.string(),
   // The credit key for the send (a reservation id; named periodKey for events already in flight).
   periodKey: z.string(),
+  // Attach the user's latest resume file. Absent on events sent before this existed.
+  attachResume: z.boolean().optional(),
 });
 export type EmailSendApproved = z.infer<typeof emailSendApprovedData>;
 export const emailSendApproved = eventType("email/send.approved", { schema: emailSendApprovedData });

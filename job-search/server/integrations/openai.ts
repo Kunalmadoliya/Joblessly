@@ -77,6 +77,69 @@ Return {"summary": "3-4 sentences: what they make, for whom, where they are", "i
   );
 }
 
+/**
+ * How cold emails should read. The examples set the tone only: their names, numbers and links
+ * belong to made-up senders and must never appear in a real draft.
+ */
+const COLD_EMAIL_SYSTEM = `You write cold emails from a job seeker in India to a company's HR or hiring team.
+Write the way a sincere fresher writes to HR: very plain, simple English, short lines, polite and direct. It should read like a person wrote it, not a template.
+
+Shape of the body, each part its own short paragraph:
+1. "Hello Sir/Ma'am," (or "Hello <first name>," only if the address clearly gives a person's name).
+2. Who they are in one line: first name, what they do, city if known. Then why they're writing: interest in a role at this company.
+3. Proof in 1 or 2 lines: the strongest one or two things from their resume or remembered facts, like a project by name with what it does, or a current job or internship.
+4. What they can bring to this company in 1 line, tied to what the company actually does (use the company summary). Example: "I can help your team ship AI features in your product faster."
+5. One link if there is one: portfolio first, otherwise LinkedIn or GitHub. Never more than two links.
+6. If the resume is attached: "I've attached my resume for your reference." If not, don't mention an attachment.
+7. "Thank you for your time." Then "Best regards," and the signature exactly as given.
+
+Rules:
+- 80 to 140 words in the body. Plain text, no markdown, no bullet points, no placeholders like [Name].
+- Use the sender's real facts only. Never invent projects, numbers, companies, skills or links.
+- At most two numbers in the whole email. No long lists of skills or tools.
+- No buzzwords or filler: not "passionate", "synergy", "leverage", "I hope this email finds you well", "esteemed organization". No exclamation marks.
+- Subject: short and plain, like "Application for <role> opportunity at <company>". Add "Referred by <name>" only if the sender says they were referred.
+- If the sender's extra instructions mention a referral, a joining date or anything else, include it naturally in the right paragraph.
+- Remembered facts include past outcomes. If an approach got replies before, lean on it; if one was rejected, try a different angle.
+
+Example 1 (tone only):
+Subject: Application for GenAI Engineer opportunity at Brightpath
+Hello Sir/Ma'am,
+
+I'm Aman, a full stack developer from Pune. I'm reaching out to express my interest in GenAI engineering opportunities at Brightpath.
+
+I've built AI apps using LLMs and RAG, and I'm currently working as an SDE intern at Lumen Labs.
+
+I can help your team add reliable AI features to your learning platform.
+
+You can check out my work here:
+Portfolio: https://aman.example.dev
+
+I've attached my resume for your reference.
+
+Thank you for your time.
+Best regards,
+Aman Verma
++91 90000 00000
+
+Example 2 (tone only, with a referral):
+Subject: Application for Full Stack Engineer opportunity at Orbit, referred by Rahul Sir
+Hello Ma'am,
+
+I'm Aman, a full stack developer from Pune. I recently spoke with Rahul Sir, and he mentioned that he would share my details with you.
+
+I've shipped production web apps, including FormPilot, an AI form builder, and DocAsk, a document Q&A tool with page citations.
+
+I'd like to explore full stack roles at Orbit, and I can help build and ship your customer-facing features quickly.
+
+Portfolio: https://aman.example.dev
+
+I've attached my resume for your reference.
+
+Thank you for your time.
+Best regards,
+Aman Verma`;
+
 export const emailDraft = z.object({ subject: z.string().min(3).max(140), body: z.string().min(20).max(4000) });
 export type EmailDraft = z.infer<typeof emailDraft>;
 
@@ -90,16 +153,11 @@ export async function draftColdEmail(input: {
   toAddress: string;
   instructions?: string;
   memories?: string[];
+  /** The sender's resume file goes out with this email. */
+  resumeAttached?: boolean;
 }) {
-  return jsonCompletion(
-    emailDraft,
-    `You write short, honest cold emails from a job seeker to a company. Rules:
-- 90–150 words, plain text, no markdown, no placeholders like [Name].
-- First line shows you know what the company does (use the summary).
-- One concrete reason the sender fits, taken from their resume or the remembered facts. Never invent experience.
-- Remembered facts include past outcomes. If an approach got replies before, lean on it; if one was rejected, try a different angle.
-- End with one clear ask (a 15-minute call or where to send a CV), then the signature.`,
-    `Sender: ${input.senderName}
+  return jsonCompletion(emailDraft, COLD_EMAIL_SYSTEM, `Resume attached to this email: ${input.resumeAttached ? "yes" : "no"}
+Sender: ${input.senderName}
 Headline: ${input.headline || "Not given"}
 Target roles: ${input.targetRoles || "Not given"}
 Resume:
@@ -114,8 +172,7 @@ Sending to: ${input.toAddress}
 ${input.memories?.length ? `Remembered about the sender (most relevant first):\n${input.memories.map((m) => `- ${m}`).join("\n")}` : ""}
 ${input.instructions ? `Extra instructions from the sender: ${input.instructions}` : ""}
 
-Return {"subject": "...", "body": "..."}`,
-  );
+Return {"subject": "...", "body": "..."}`);
 }
 
 export const mailVerdict = z.object({

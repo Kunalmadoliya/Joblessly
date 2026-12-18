@@ -15,11 +15,11 @@ import {
 } from "@tanstack/react-table";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CompanyDetail } from "@/lib/data";
 import { api, ApiError, type Jsonify } from "@/lib/client/api";
 import { runAndWait } from "@/lib/client/runs";
-import { keys, useCallbackAction, useCallbacks, useCompany, useGmail, useMoveEntry, useWebSearch } from "@/lib/client/queries";
+import { keys, useCallbackAction, useCallbacks, useCompany, useGmail, useMoveEntry, useProfile, useWebSearch } from "@/lib/client/queries";
 import { sendInput } from "@/lib/validators";
 import { CALLBACK_CHOICES, clock, formatPhone, timeAgo, timeUntil } from "./format";
 import { GoogleLinks } from "./google-links";
@@ -66,6 +66,9 @@ export function CompanyView() {
         actions={
           <>
             {entry && <Badge variant={STATUS_UI[entry.status].badge} className="h-8 px-3.5 text-[13px]">{STATUS_UI[entry.status].label}</Badge>}
+            {mails[0] && composeTo === null && (
+              <Button tone="outline" onClick={() => setComposeTo(mails[0].value)}>Write email</Button>
+            )}
             {phone && <AnchorButton href={`tel:${phone.value}`} tone="inverse">Call {formatPhone(phone.value)}</AnchorButton>}
           </>
         }
@@ -311,6 +314,18 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
 function Composer({ companyId, to, onClose }: { companyId: string; to: string; onClose: () => void }) {
   const qc = useQueryClient();
   const gmail = useGmail();
+  const resumeFile = useProfile().data?.resumeFile ?? null;
+  const [attach, setAttach] = useState(true);
+  const attachResume = attach && resumeFile !== null;
+  // Opening the writer from a list further up: bring it into view and put the cursor in it.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+    el.querySelector<HTMLInputElement>("#instr")?.focus({ preventScroll: true });
+  }, []);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -322,7 +337,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
     validators: { onSubmit: sendInput },
     onSubmit: async ({ value }) => {
       if (!draftId) return;
-      await api(`/api/emails/${draftId}/send`, { method: "POST", json: value });
+      await api(`/api/emails/${draftId}/send`, { method: "POST", json: { ...value, attachResume } });
       setSent(true);
       qc.invalidateQueries({ queryKey: keys.usage });
       qc.invalidateQueries({ queryKey: keys.company(companyId) });
@@ -334,7 +349,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
       runAndWait<{ id: string; subject: string; body: string; needsProfile: boolean }>(() =>
         api<{ runId: string }>("/api/v1/outreach/drafts", {
           method: "POST",
-          json: { companyId, toAddress: form.getFieldValue("toAddress"), instructions: extra || undefined },
+          json: { companyId, toAddress: form.getFieldValue("toAddress"), instructions: extra || undefined, attachResume },
         }),
       ),
     onSuccess: (d) => {
@@ -356,9 +371,10 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
     );
 
   return (
+    <div ref={root} className="scroll-mt-24">
     <Panel
       title="Write an email"
-      description="Each AI draft uses 1 AI action."
+      description={`To ${to}. Each AI draft uses 1 AI action.`}
       aside={<button className="font-semibold text-muted hover:text-ink" onClick={onClose}>Close</button>}
     >
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -399,16 +415,30 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
           {(f) => (
             <div>
               <Label htmlFor="body">Email</Label>
-              <textarea id="body" rows={10} className={cx(textareaCls, "leading-relaxed")} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
+              <textarea id="body" rows={12} className={cx(textareaCls, "leading-relaxed")} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
               <FieldError>{f.state.meta.errors[0]?.message}</FieldError>
             </div>
           )}
         </form.Field>
+        {resumeFile ? (
+          <label className="tile flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-[14px]">
+            <input type="checkbox" className="size-4 accent-[var(--color-brand)]" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
+            <span className="min-w-0 flex-1">
+              <span className="font-semibold">Attach my resume</span>
+              <span className="block truncate text-[13px] text-muted">{resumeFile.name}</span>
+            </span>
+          </label>
+        ) : (
+          <p className="text-[13px] text-muted">
+            <TextLink href="/app/settings">Upload your resume</TextLink> to attach it to emails.
+          </p>
+        )}
         {sendError && (
           <p className="text-[14px] font-semibold" role="alert">
             {sendError.message}{" "}
             {sendError.code === "quota_exceeded" && <Link href="/app/billing" className="underline underline-offset-4">See plans</Link>}
             {sendError.code === "gmail_not_connected" && <Link href="/app/account#gmail" className="underline underline-offset-4">Connect Gmail</Link>}
+            {sendError.code === "no_resume" && <Link href="/app/settings" className="underline underline-offset-4">Go to Profile</Link>}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
@@ -428,6 +458,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
         </div>
       </form>
     </Panel>
+    </div>
   );
 }
 
@@ -548,8 +579,9 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
         {confirm && <p className="text-[13px] font-semibold" role="status">{confirm}</p>}
       </form>
 
-      <ol className="mt-6 space-y-4 border-t border-line pt-5 text-[14px]">
-        {history.length === 0 && <li className="text-muted">Calls, emails, replies and reminders for this company show up here.</li>}
+      <h3 className="mt-6 border-t border-line pt-5 text-[14px] font-semibold">Activity</h3>
+      <ol className="mt-3 space-y-4 text-[14px]">
+        {history.length === 0 && <li className="text-muted">Nothing yet. Your calls, notes, emails and replies show up here.</li>}
         {history.map((h) => (
           <li key={h.id} className="relative pl-4 before:absolute before:left-0 before:top-[7px] before:size-1.5 before:rounded-full before:bg-line-strong">
             <span className="text-[12px] text-muted">{timeAgo(h.createdAt)}</span>
