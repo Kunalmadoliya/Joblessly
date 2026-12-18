@@ -236,10 +236,19 @@ dialog::backdrop {
   animation: marquee 40s linear infinite;
 }
 
+/* Theme switch: the whole page crossfades. Element transitions are paused meanwhile,
+   so nothing eases in on its own. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   mix-blend-mode: normal;
+}
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
 }
 
 @media (hover: hover) and (pointer: fine) {

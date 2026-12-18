@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, type MouseEvent } from "react";
+import { useSyncExternalStore } from "react";
 import type { ThemeMode } from "@/lib/theme";
 import { cx } from "./ui";
 
@@ -31,21 +31,25 @@ function subscribe(onChange: () => void) {
 // Light until someone picks otherwise.
 const read = () => (document.documentElement.dataset.theme as ThemeMode | undefined) ?? "light";
 
-function choose(mode: ThemeMode, e: MouseEvent<HTMLButtonElement>) {
-  const apply = () => applyMode(mode);
+/**
+ * Swap the theme in one go: every colour changes at once (no element easing on its own),
+ * and where the browser can, the whole page crossfades from the old look to the new one.
+ */
+function choose(mode: ThemeMode) {
+  const root = document.documentElement;
+  const apply = () => {
+    root.classList.add("theme-switching");
+    applyMode(mode);
+  };
+  const done = () => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
   const willBeDark = mode === "dark" || (mode === "system" && matchMedia(DARK_QUERY).matches);
-  const changes = willBeDark !== document.documentElement.classList.contains("dark");
+  const changes = willBeDark !== root.classList.contains("dark");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!changes || !document.startViewTransition || reduce) return apply();
-  const x = e.clientX || innerWidth / 2;
-  const y = e.clientY || innerHeight / 2;
-  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  document.startViewTransition(apply).ready.then(() => {
-    document.documentElement.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-      { duration: 480, easing: "cubic-bezier(0.23, 1, 0.32, 1)", pseudoElement: "::view-transition-new(root)" },
-    );
-  });
+  if (!changes || !document.startViewTransition || reduce) {
+    apply();
+    return done();
+  }
+  document.startViewTransition(apply).finished.finally(done);
 }
 
 const OPTIONS: { mode: ThemeMode; label: string; icon: React.ReactNode }[] = [
@@ -86,7 +90,7 @@ export function ThemeToggle({ className, showLabels }: { className?: string; sho
             aria-checked={on}
             aria-label={o.label}
             title={o.mode === "system" ? "Match my device" : o.label}
-            onClick={(e) => choose(o.mode, e)}
+            onClick={() => choose(o.mode)}
             className={cx(
               "flex h-8 items-center gap-1.5 rounded-[8px] text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-150",
               showLabels ? "px-3" : "w-8 justify-center",

@@ -165,10 +165,10 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              className="surface absolute inset-y-2 left-2 flex w-[min(82vw,300px)] flex-col rounded-2xl px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4"
-              initial={{ x: "-100%" }}
+              className="surface absolute inset-y-2 right-2 flex w-[min(82vw,300px)] flex-col rounded-2xl px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4"
+              initial={{ x: "calc(100% + 0.5rem)" }}
               animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
+              exit={{ x: "calc(100% + 0.5rem)" }}
               transition={{ duration: 0.28, ease: EASE_OUT }}
             >
               <div className="mb-6 flex items-center justify-between px-3">
