@@ -4,6 +4,19 @@ import { extractText, getDocumentProxy } from "unpdf";
 
 export class UnreadableResume extends Error {}
 
+export const NOT_A_RESUME = "This doesn't look like a resume. Upload your resume or CV as a PDF, Word or text file.";
+
+/**
+ * A cheap check before any AI runs: a resume has a way to reach the person and
+ * at least one usual section. Catches invoices, articles and blank templates.
+ */
+export function looksLikeResume(text: string): boolean {
+  const contact = /[\w.+-]+@[\w-]+\.[\w.]+/.test(text) || /(?:\+?\d[\s-]?){10,13}/.test(text) || /linkedin\.com|github\.com/i.test(text);
+  const sections = (text.match(/\b(education|experience|skills|projects?|internships?|work history|employment|certifications?|summary|objective|achievements)\b/gi) ?? [])
+    .map((s) => s.toLowerCase().replace(/s$/, ""));
+  return contact && new Set(sections).size >= 2;
+}
+
 /** Plain text from a PDF, Word (.docx), or text resume. Throws UnreadableResume if there's no usable text. */
 export async function resumeToText(bytes: Uint8Array, fileName: string): Promise<string> {
   const name = fileName.toLowerCase();

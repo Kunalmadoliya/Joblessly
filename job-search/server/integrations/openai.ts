@@ -223,6 +223,8 @@ export async function embedMany(texts: string[]): Promise<(number[] | null)[]> {
 }
 
 export const resumeProfile = z.object({
+  // False when the document isn't a person's resume or CV; then nothing else is used.
+  isResume: z.boolean().default(true),
   name: z.string().max(120).default(""),
   headline: z.string().max(160).default(""),
   targetRoles: z.string().max(300).default(""),
@@ -235,11 +237,13 @@ export async function profileFromResume(resumeText: string) {
   return jsonCompletion(
     resumeProfile,
     `You turn a resume into a job seeker's profile. Use only what the resume says. Never invent anything.
+- isResume: true only if the text is one person's resume or CV. False for anything else: a job description, an offer letter, an invoice, notes, an article, a cover letter on its own, a blank template. When false, leave every other field empty.
+- Leave a field empty ("" or []) when the resume doesn't state it. Don't guess roles, numbers, links or contact details.
 - headline: one line, like "Final-year B.Tech CSE, React and Node.js, 2 internships". Under 120 characters.
 - targetRoles: 2 to 4 roles this person fits, comma separated.
 - signature: name, then phone, email and LinkedIn or portfolio on separate lines, only those present in the resume.
 - facts: 8 to 15 short, specific facts useful in a cold email (projects with numbers, internships, skills with context, awards, availability). Third person, no name, one fact each.`,
-    `Resume:\n${resumeText.slice(0, 12000)}\n\nReturn {"name": "...", "headline": "...", "targetRoles": "...", "signature": "...", "facts": ["..."]}`,
+    `Resume:\n${resumeText.slice(0, 12000)}\n\nReturn {"isResume": true, "name": "...", "headline": "...", "targetRoles": "...", "signature": "...", "facts": ["..."]}`,
     1500,
   );
 }

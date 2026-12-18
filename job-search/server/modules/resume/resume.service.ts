@@ -32,7 +32,7 @@ import {
   type ResumeRow,
 } from "./resume.repository";
 import { RESUME_MAX_BYTES, type UploadRequestInput } from "./resume.schemas";
-import { resumeToText, UnreadableResume } from "./resume-text";
+import { looksLikeResume, NOT_A_RESUME, resumeToText, UnreadableResume } from "./resume-text";
 
 const AI_FAILED = "AI couldn't read the resume right now. Your resume text is filled in; try again for the rest.";
 const GENERIC_FAILED = "We couldn't read that file. Try again.";
@@ -141,8 +141,9 @@ export async function extractResumeText(userId: string, resumeId: string) {
   if (!row || row.status !== "parsing" || !row.filePath) return;
   const bytes = await downloadFile(row.filePath);
   const text = await resumeToText(bytes, row.fileName);
+  if (!looksLikeResume(text)) throw new UnreadableResume(NOT_A_RESUME);
+  // Kept on the resume only: the profile changes once the whole file has passed its checks.
   await updateResume(userId, resumeId, { rawText: text });
-  await applyResumeToProfile(userId, text);
 }
 
 /** Turn the text into headline, roles, signature and memory facts. Safe to repeat. */
@@ -151,11 +152,14 @@ export async function buildProfileFromResume(userId: string, resumeId: string) {
   if (!row || row.status !== "parsing" || !row.rawText) return;
 
   if (!aiEnabled()) {
+    await applyResumeToProfile(userId, row.rawText);
     await updateResume(userId, resumeId, { status: "parsed", parsed: { headline: "", targetRoles: "", signature: "", facts: 0 } });
     return;
   }
 
   const profile = await profileFromResume(row.rawText);
+  if (!profile.isResume) throw new UnreadableResume(NOT_A_RESUME);
+  // A new resume replaces what the last one filled in, so details from two resumes never mix.
   await applyResumeToProfile(userId, row.rawText, profile);
   await forgetSource(userId, "resume");
   const facts = await remember(userId, profile.facts.map((content) => ({ content, source: "resume" as const }))).catch(() => 0);
@@ -178,7 +182,7 @@ export async function removeOlderResumes(userId: string, keepId: string) {
 export async function failResumeParse(userId: string, resumeId: string, userMessage?: string) {
   const row = await findResume(userId, resumeId);
   if (!row || row.status !== "parsing") return;
-  const error = row.rawText ? AI_FAILED : (userMessage ?? GENERIC_FAILED);
+  const error = userMessage ?? (row.rawText ? AI_FAILED : GENERIC_FAILED);
   await updateResume(userId, resumeId, { status: "failed", error });
   if (row.creditKey) await refund(userId, row.creditKey).catch(() => undefined);
 }

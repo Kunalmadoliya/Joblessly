@@ -33,7 +33,15 @@ export const parseResume = inngest.createFunction(
         throw err;
       }
     });
-    await step.run("build-profile", () => buildProfileFromResume(userId, resumeId));
+    await step.run("build-profile", async () => {
+      try {
+        await buildProfileFromResume(userId, resumeId);
+      } catch (err) {
+        // "Not a resume" won't change on retry.
+        if (err instanceof UnreadableResume) throw new NonRetriableError(err.message, { cause: err });
+        throw err;
+      }
+    });
     await step.run("remove-older-files", () => removeOlderResumes(userId, resumeId));
   },
 );
