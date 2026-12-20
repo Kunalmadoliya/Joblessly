@@ -157,6 +157,25 @@ function decodePart(p: GmailMessage["payload"]): string {
   return "";
 }
 
+function findPart(p: GmailMessage["payload"], mime: string): string {
+  if (!p) return "";
+  if (p.mimeType === mime && p.body?.data) return Buffer.from(p.body.data, "base64url").toString("utf8");
+  for (const part of p.parts ?? []) {
+    const t = findPart(part, mime);
+    if (t) return t;
+  }
+  return "";
+}
+
+/** A message's HTML (or its text, wrapped), for job-alert parsing. Read and dropped, never stored. */
+export async function getBodyHtml(accessToken: string, id: string): Promise<string> {
+  const m = await gmail<GmailMessage>(accessToken, `/messages/${id}?format=full`);
+  const html = findPart(m.payload, "text/html");
+  if (html) return html.slice(0, 400_000);
+  const text = findPart(m.payload, "text/plain").slice(0, 100_000);
+  return `<pre>${text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
+}
+
 export async function getBodyText(accessToken: string, id: string): Promise<string> {
   const m = await gmail<GmailMessage>(accessToken, `/messages/${id}?format=full`);
   return decodePart(m.payload).replace(/\s+/g, " ").slice(0, 3000);

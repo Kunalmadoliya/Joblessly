@@ -663,3 +663,90 @@ export const followUps = pgTable(
   },
   (t) => [uniqueIndex("follow_ups_user_company_uq").on(t.userId, t.companyId)],
 );
+
+// ---- Job Alert Autopilot (behind GMAIL_SYNC_ENABLED) ----
+// Job alerts from the user's chosen portals become a review queue of drafted emails.
+// Only the extracted job fields are kept: never the mail body. Private to the user;
+// nothing here is written to the shared companies or contacts tables by the parser.
+
+export const JOB_PORTALS = ["linkedin", "naukri", "indeed", "foundit", "internshala"] as const;
+export type JobPortal = (typeof JOB_PORTALS)[number];
+
+export const autopilotSettings = pgTable("autopilot_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  // The kill switch: off stops all processing at once.
+  enabled: boolean("enabled").default(false).notNull(),
+  // Always "review": every drafted email waits for the user's approval. No auto-send.
+  mode: text("mode").$type<"review">().default("review").notNull(),
+  portals: jsonb("portals").$type<JobPortal[]>().default([]).notNull(),
+  dailyCap: integer("daily_cap").default(10).notNull(),
+  minScore: integer("min_score").default(50).notNull(),
+  // Hours in IST when approved Autopilot emails wait (start inclusive, end exclusive).
+  quietStart: integer("quiet_start").default(22).notNull(),
+  quietEnd: integer("quiet_end").default(8).notNull(),
+  // For matching: the most experience a job may ask for, and the lowest yearly pay (INR).
+  experienceYears: integer("experience_years"),
+  salaryFloor: integer("salary_floor"),
+  locations: text("locations").default("").notNull(),
+  ...timestamps,
+});
+
+// One processed alert email: which mail it was and how many jobs it held. No body.
+export const jobAlertSources = pgTable(
+  "job_alert_sources",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    portal: text("portal").$type<JobPortal>().notNull(),
+    gmailMessageId: text("gmail_message_id").notNull(),
+    jobsFound: integer("jobs_found").default(0).notNull(),
+    parsedBy: text("parsed_by").$type<"parser" | "ai" | "none">().default("none").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("job_alert_sources_user_msg_uq").on(t.userId, t.gmailMessageId)],
+);
+
+export const jobPostingStatus = pgEnum("job_posting_status", ["new", "skipped", "enriching", "ready", "drafted", "sent", "failed"]);
+
+export const jobPostings = pgTable(
+  "job_postings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    sourceId: uuid("source_id").references(() => jobAlertSources.id, { onDelete: "set null" }),
+    portal: text("portal").$type<JobPortal>().notNull(),
+    role: text("role").notNull(),
+    companyName: text("company_name").notNull(),
+    location: text("location").default("").notNull(),
+    salaryMin: integer("salary_min"),
+    salaryMax: integer("salary_max"),
+    salaryPeriod: text("salary_period").$type<"year" | "month">(),
+    experienceMin: integer("experience_min"),
+    experienceMax: integer("experience_max"),
+    jobUrl: text("job_url"),
+    // sha256 of user, company, role and location: the same job from two alerts is kept once.
+    dedupeHash: text("dedupe_hash").notNull(),
+    status: jobPostingStatus("status").default("new").notNull(),
+    statusReason: text("status_reason"),
+    matchScore: integer("match_score").default(0).notNull(),
+    companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
+    emailId: uuid("email_id").references(() => emails.id, { onDelete: "set null" }),
+    // Credits taken for this job and not yet handed to the crawl or the draft run.
+    siteCredit: text("site_credit"),
+    draftCredit: text("draft_credit"),
+    // When this job started using credits: counts toward the plan's monthly Autopilot jobs.
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("job_postings_user_hash_uq").on(t.userId, t.dedupeHash),
+    index("job_postings_user_status_idx").on(t.userId, t.status, t.createdAt),
+    index("job_postings_user_processed_idx").on(t.userId, t.processedAt),
+  ],
+);

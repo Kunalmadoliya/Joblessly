@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "@/lib/auth-client";
+import { AutopilotPanel } from "./autopilot";
 import { GmailPanel } from "./settings";
 import { ShareButton } from "./share";
 import { ThemeToggle } from "./theme-toggle";
@@ -54,6 +55,10 @@ export function AccountSettings() {
         </Panel>
 
         </div>
+      </div>
+      {/* Shown only when Gmail sync is switched on for the app. */}
+      <div className="mt-5">
+        <AutopilotPanel />
       </div>
     </div>
   );

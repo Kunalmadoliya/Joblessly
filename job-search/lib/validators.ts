@@ -92,3 +92,19 @@ export type ImportRow = z.infer<typeof importRow>;
 
 /** The settings form always sends every profile field. */
 export const profileFormInput = profileInput.required();
+
+export const JOB_PORTAL_IDS = ["linkedin", "naukri", "indeed", "foundit", "internshala"] as const;
+
+export const autopilotSettingsInput = z.object({
+  enabled: z.boolean(),
+  portals: z.array(z.enum(JOB_PORTAL_IDS)).max(5),
+  dailyCap: z.number().int().min(1).max(30),
+  minScore: z.number().int().min(0).max(100),
+  quietStart: z.number().int().min(0).max(23),
+  quietEnd: z.number().int().min(0).max(23),
+  experienceYears: z.number().int().min(0).max(40).nullable(),
+  salaryFloor: z.number().int().min(0).max(100_000_000).nullable(),
+  locations: z.string().trim().max(200),
+});
+
+export const autopilotJobsView = z.enum(["review", "working", "done", "all"]).default("review");

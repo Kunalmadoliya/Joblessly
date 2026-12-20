@@ -138,3 +138,8 @@ export async function onGoogleTokensSaved(userId: string) {
   await tokens.forget(userId);
   await setNeedsReconnect(userId, false);
 }
+
+/** One message's HTML, for the job-alert parser. Needs the modify scope. */
+export async function readMessageHtml(userId: string, gmailMessageId: string) {
+  return withToken(userId, "modify", (t) => api.getBodyHtml(t, gmailMessageId));
+}

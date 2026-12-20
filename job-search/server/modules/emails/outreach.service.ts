@@ -39,6 +39,10 @@ const draftRunInput = z.object({
   instructions: z.string().optional(),
   attachResume: z.boolean().optional(),
   freeRewriteOf: z.string().optional(),
+  // Set by Autopilot: the job the email applies for. The draft is an Autopilot email (paced, with the opt-out footer).
+  targetRole: z.string().optional(),
+  jobPosting: z.string().optional(),
+  kind: z.enum(["manual", "autopilot"]).optional(),
 });
 
 // ---- Draft: API side ----
@@ -117,8 +121,8 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
       preferredArea: profile?.targetRoles ?? "",
     },
     company: { name: company.name, whatTheyDo: firstSentences(company.summary), location: "" },
-    targetRole: "",
-    jobPosting: "",
+    targetRole: input.targetRole ?? "",
+    jobPosting: input.jobPosting ?? "",
     recipientName: "",
     resumeAttached: (input.attachResume ?? true) && Boolean(resumeFile?.filePath),
     language: "English",
@@ -156,6 +160,7 @@ export async function saveDraft(userId: string, runId: string, draft: ComposedDr
     body: draft.body,
     usedFacts: draft.usedFacts,
     skippedBecauseMissing: draft.skippedBecauseMissing,
+    ...(input.kind ? { kind: input.kind } : {}),
   });
   if (input.instructions && input.instructions.trim().length >= 8) {
     await remember(userId, [{ content: input.instructions.trim(), source: "note" }]).catch(() => undefined);

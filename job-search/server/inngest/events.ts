@@ -68,3 +68,10 @@ export const importRequested = eventType("import/sheet.requested", { schema: run
 export const followUpScheduled = eventType("followup/scheduled", {
   schema: z.object({ followUpId: z.string(), userId: z.string(), dueAt: z.string() }),
 });
+
+// Job Alert Autopilot: an alert from one of the user's portals, then each job in it.
+export const jobAlertReceived = eventType("autopilot/alert.received", {
+  schema: z.object({ userId: z.string(), gmailMessageId: z.string(), portal: z.enum(["linkedin", "naukri", "indeed", "foundit", "internshala"]) }),
+});
+export const jobPostingQueuedData = z.object({ userId: z.string(), postingId: z.string() });
+export const jobPostingQueued = eventType("autopilot/job.queued", { schema: jobPostingQueuedData });

@@ -14,6 +14,7 @@ import { features } from "@/lib/env";
 import { findSentEmailInThread } from "@/server/modules/replies/replies.repository";
 import { handleBounce, handleReply, replyTrackingOn } from "@/server/modules/replies/replies.service";
 import { isBounceMessage } from "@/server/modules/replies/reply-rules";
+import { activeAutopilot, queueJobAlert } from "@/server/modules/autopilot/autopilot.service";
 
 
 const OUTCOME_TEXT: Record<string, string> = {
@@ -57,6 +58,7 @@ export async function syncInbox(userId: string) {
   let replies = 0;
   let archived = 0;
   const tracking = await replyTrackingOn(userId);
+  const autopilot = await activeAutopilot(userId);
 
   for (const m of items) {
     if (seenIds.has(m.id)) continue;
@@ -89,6 +91,8 @@ export async function syncInbox(userId: string) {
     }
 
     await recordMessage(userId, m, d, isArchived);
+    // Job Alert Autopilot: alerts from the portals the user picked (only their extracted jobs are kept).
+    if (autopilot && d.category !== "company_reply") await queueJobAlert(userId, m, autopilot);
 
     if (d.category === "company_reply" && sent && tracking) {
       // Reply tracking: labelled, stored once (label and summary only), and acted on.

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { account, classificationFeedback, followUps, inboxMessages, replyEvents, senderMemory, userProfiles } from "@/lib/db/schema";
+import { account, autopilotSettings, classificationFeedback, followUps, inboxMessages, replyEvents, senderMemory, userProfiles } from "@/lib/db/schema";
 
 // Database access for the Gmail connection. Tokens themselves stay in Better Auth's
 // account table, encrypted by Better Auth; we only read scopes and ids here.
@@ -47,6 +47,7 @@ export async function forgetGmail(userId: string, accountId: string | null) {
     await tx.delete(senderMemory).where(eq(senderMemory.userId, userId));
     // Read from the mailbox: forgotten with it. Follow-ups that haven't gone out are stopped.
     await tx.delete(replyEvents).where(eq(replyEvents.userId, userId));
+    await tx.update(autopilotSettings).set({ enabled: false }).where(eq(autopilotSettings.userId, userId));
     await tx
       .update(followUps)
       .set({ status: "skipped", skipReason: "Gmail was disconnected." })

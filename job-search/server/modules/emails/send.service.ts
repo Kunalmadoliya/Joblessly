@@ -5,6 +5,8 @@ import { commit, refund } from "@/server/modules/billing/billing.service";
 import { GmailNotConnected, sendGmail, sentMessageId } from "@/server/modules/gmail/gmail.service";
 import { findSentEmailInThread } from "@/server/modules/replies/replies.repository";
 import { followUpSent, scheduleFollowUp } from "@/server/modules/replies/replies.service";
+import { findSettings } from "@/server/modules/autopilot/autopilot.repository";
+import { afterUserQuietHours } from "@/server/modules/autopilot/job-match";
 import { GmailApiError } from "@/server/integrations/gmail-api";
 import { downloadFile } from "@/server/integrations/imagekit";
 import { findLatestParsedResume } from "@/server/modules/resume/resume.repository";
@@ -22,7 +24,11 @@ import { isGmailThrottle, withOptOutFooter } from "./send-rules";
 export async function planSend({ emailId, userId }: Pick<EmailSendApproved, "emailId" | "userId">): Promise<string | null> {
   const email = await findEmail(userId, emailId);
   if (!email || email.status === "sent" || email.kind === "manual") return null;
-  return (await planAutomatedSend(userId)).toISOString();
+  const slot = await planAutomatedSend(userId);
+  if (email.kind !== "autopilot") return slot.toISOString();
+  // Approved Autopilot emails also wait out the quiet hours the user set.
+  const s = await findSettings(userId);
+  return (s ? afterUserQuietHours(slot, s.quietStart, s.quietEnd) : slot).toISOString();
 }
 
 /** Send an approved email from the user's Gmail. Does nothing if it was already sent. */
