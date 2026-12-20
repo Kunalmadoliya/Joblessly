@@ -223,6 +223,9 @@ export const emails = pgTable(
     status: emailStatus("status").default("draft").notNull(),
     // AI rewrites of this draft so far; the first FREE_REGENERATIONS use no credit.
     regenerations: integer("regenerations").default(0).notNull(),
+    // What the AI said it used, and what it left out for lack of input. For debugging drafts.
+    usedFacts: jsonb("used_facts").$type<string[]>(),
+    skippedBecauseMissing: jsonb("skipped_because_missing").$type<string[]>(),
     gmailMessageId: text("gmail_message_id"),
     gmailThreadId: text("gmail_thread_id"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
@@ -335,6 +338,14 @@ export const userProfiles = pgTable("user_profiles", {
   inboxLastSyncedAt: timestamp("inbox_last_synced_at", { withTimezone: true }),
   // Set when Google stopped accepting the saved Gmail token; cleared when new tokens are saved.
   gmailNeedsReconnect: boolean("gmail_needs_reconnect").default(false).notNull(),
+  // Facts the email prompt needs on their own. Filled from the resume scan; the user can edit them.
+  phone: text("phone").default("").notNull(),
+  city: text("city").default("").notNull(),
+  currentRole: text("current_job").default("").notNull(),
+  portfolioUrl: text("portfolio_url").default("").notNull(),
+  skills: text("skills").default("").notNull(),
+  // intern, fresher, experienced, or "" when not known.
+  candidateType: text("candidate_type").default("").notNull(),
   ...timestamps,
 });
 

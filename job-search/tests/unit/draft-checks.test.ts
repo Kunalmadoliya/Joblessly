@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import { checkDraft, countWords, factIsGrounded } from "@/server/modules/emails/draft-checks";
+import { buildDraftUserMessage, draftInputText, DRAFT_SYSTEM_PROMPT, firstSentences, type DraftContext } from "@/server/modules/emails/draft-prompt";
+
+const ctx: DraftContext = {
+  candidate: {
+    name: "Riya Sharma",
+    headline: "Frontend developer, React and TypeScript",
+    city: "Jaipur",
+    currentRole: "Frontend intern at Corvid Labs",
+    topProjects: ["Built a booking app in React used by 3 clinics"],
+    skills: "React, TypeScript, Tailwind",
+    portfolio: "https://riya.example.dev",
+    phone: "+91 90000 11111",
+    candidateType: "intern",
+    preferredArea: "Frontend engineering",
+  },
+  company: { name: "Tessera Health", whatTheyDo: "Tessera Health builds scheduling software for clinics.", location: "" },
+  targetRole: "",
+  jobPosting: "",
+  recipientName: "",
+  resumeAttached: true,
+  language: "English",
+  senderNotes: "",
+};
+
+const goodBody = `Hello Sir/Ma'am,
+
+I'm Riya, a frontend developer from Jaipur. I am applying for a role in frontend engineering at Tessera Health.
+
+I'm a frontend intern at Corvid Labs, and I built a booking app in React that three clinics now use. I'd like to help your team make your clinic scheduling software faster and easier to use.
+
+Are you open to a short chat about frontend roles?
+
+Portfolio: https://riya.example.dev
+I've attached my resume.
+
+Thank you,
+Riya Sharma
++91 90000 11111`;
+
+const good = {
+  subject: "Frontend developer for Tessera Health",
+  body: goodBody,
+  used_facts: ["frontend intern at Corvid Labs", "built a booking app in React used by three clinics", "Tessera Health builds scheduling software for clinics"],
+};
+const facts = { name: ctx.candidate.name, phone: ctx.candidate.phone, inputs: draftInputText(ctx) };
+
+describe("checkDraft", () => {
+  it("passes a draft that follows every rule", () => {
+    expect(countWords(goodBody)).toBeGreaterThanOrEqual(60);
+    expect(checkDraft(good, facts)).toEqual([]);
+  });
+
+  it("rejects a body that is too short or too long", () => {
+    expect(checkDraft({ ...good, body: "Hello, hire me. Riya Sharma +91 90000 11111" }, facts).join()).toMatch(/words/);
+    const long = `${goodBody}\n${"More words about me. ".repeat(20)}`;
+    expect(checkDraft({ ...good, body: long }, facts).join()).toMatch(/between 70 and 110/);
+  });
+
+  it("rejects a subject over 8 words", () => {
+    expect(checkDraft({ ...good, subject: "Application for the frontend developer role at Tessera Health please" }, facts).join()).toMatch(/subject/);
+  });
+
+  it.each(["I hope this email finds you well.", "your esteemed organisation", "I am passionate about code", "Thank you!", "I am writing to express my interest"])(
+    "rejects the banned phrase: %s",
+    (phrase) => {
+      expect(checkDraft({ ...good, body: goodBody.replace("Hello Sir/Ma'am,", `Hello Sir/Ma'am,\n${phrase}`) }, facts).length).toBeGreaterThan(0);
+    },
+  );
+
+  it("rejects facts that aren't in the inputs", () => {
+    const out = checkDraft({ ...good, used_facts: [...good.used_facts, "5 years at Google"] }, facts);
+    expect(out.join()).toMatch(/5 years at Google/);
+  });
+
+  it("needs the exact name and phone", () => {
+    expect(checkDraft({ ...good, body: goodBody.replace("Riya Sharma", "Riya S.") }, facts).join()).toMatch(/name exactly/);
+    expect(checkDraft({ ...good, body: goodBody.replace("+91 90000 11111", "9000011111") }, facts).join()).toMatch(/phone number/);
+  });
+
+  it("allows only one link", () => {
+    const two = goodBody.replace("Portfolio: https://riya.example.dev", "Portfolio: https://riya.example.dev https://github.com/riya");
+    expect(checkDraft({ ...good, body: two }, facts).join()).toMatch(/one link/);
+  });
+});
+
+describe("factIsGrounded", () => {
+  it("accepts exact and lightly paraphrased facts, and number words", () => {
+    const inputs = draftInputText(ctx);
+    expect(factIsGrounded("Frontend intern at Corvid Labs", inputs)).toBe(true);
+    expect(factIsGrounded("booking app in React used by three clinics", inputs)).toBe(true);
+    expect(factIsGrounded("led a team of 40 engineers at Amazon", inputs)).toBe(false);
+  });
+});
+
+describe("draft prompt", () => {
+  it("keeps the made-up example and no real user data", () => {
+    expect(DRAFT_SYSTEM_PROMPT).toContain("Aarav Mehta");
+    expect(DRAFT_SYSTEM_PROMPT).toContain("Never invent");
+    expect(DRAFT_SYSTEM_PROMPT).not.toMatch(/Aman Verma|Kunal|Nimit/i);
+  });
+
+  it("lays out every input the prompt expects, leaving missing ones empty", () => {
+    const msg = buildDraftUserMessage({ ...ctx, candidate: { ...ctx.candidate, portfolio: "" } });
+    for (const label of ["CANDIDATE_PROFILE:", "COMPANY_CONTEXT:", "TARGET_ROLE:", "JOB_POSTING:", "RECIPIENT_NAME:", "RESUME_ATTACHED: true", "LANGUAGE: English"]) {
+      expect(msg).toContain(label);
+    }
+    expect(msg).toMatch(/^portfolio: $/m);
+    expect(msg).toContain("- Built a booking app in React used by 3 clinics");
+  });
+
+  it("takes the first two sentences of a company summary, and skips 'Not stated'", () => {
+    expect(firstSentences("One. Two. Three.")).toBe("One. Two.");
+    expect(firstSentences("Not stated")).toBe("");
+    expect(firstSentences(null)).toBe("");
+  });
+});

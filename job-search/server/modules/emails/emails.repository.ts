@@ -44,7 +44,12 @@ export async function returnFreeRegeneration(userId: string, emailId: string) {
     .where(and(eq(emails.id, emailId), eq(emails.userId, userId)));
 }
 
-export async function upsertDraft(userId: string, companyId: string, toAddress: string, content: { subject: string; body: string }) {
+export async function upsertDraft(
+  userId: string,
+  companyId: string,
+  toAddress: string,
+  content: { subject: string; body: string; usedFacts?: string[]; skippedBecauseMissing?: string[] },
+) {
   const existing = await db.query.emails.findFirst({
     where: and(eq(emails.userId, userId), eq(emails.companyId, companyId), eq(emails.toAddress, toAddress), eq(emails.status, "draft")),
   });

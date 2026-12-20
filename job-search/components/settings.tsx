@@ -7,10 +7,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { authClient, useSession } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
-import { keys, useGmail, useMemories, useProfile, type Profile, type ProfileFields } from "@/lib/client/queries";
+import { keys, useGmail, useMemories, useProfile, type CandidateType, type Profile, type ProfileFields } from "@/lib/client/queries";
 import { uploadResume } from "@/lib/client/resume-upload";
 import { timeAgo } from "./format";
-import { profileInput } from "@/lib/validators";
+import { profileFormInput } from "@/lib/validators";
 import { EASE_OUT, Segmented } from "./motion";
 import { Button, Empty, FieldError, Label, PageHeader, Panel, cx, inputCls, textareaCls } from "./ui";
 
@@ -28,6 +28,12 @@ const fieldsOf = (p: Profile): ProfileFields => ({
   targetRoles: p.targetRoles,
   signature: p.signature,
   followUpDays: p.followUpDays,
+  phone: p.phone,
+  city: p.city,
+  currentRole: p.currentRole,
+  portfolioUrl: p.portfolioUrl,
+  skills: p.skills,
+  candidateType: p.candidateType,
 });
 
 const isEmpty = (p: Profile) => !p.headline && !p.targetRoles && !p.resumeText && !p.signature;
@@ -342,7 +348,7 @@ function ProfileForm({ initial, onDone }: { initial: ProfileFields; onDone: (sav
   const qc = useQueryClient();
   const form = useForm({
     defaultValues: initial,
-    validators: { onSubmit: profileInput },
+    validators: { onSubmit: profileFormInput },
     onSubmit: async ({ value }) => {
       await api("/api/profile", { method: "PUT", json: value });
       await qc.invalidateQueries({ queryKey: keys.profile });
@@ -350,7 +356,7 @@ function ProfileForm({ initial, onDone }: { initial: ProfileFields; onDone: (sav
     },
   });
 
-  const text = (name: "headline" | "targetRoles", label: string, placeholder: string) => (
+  const text = (name: "headline" | "targetRoles" | "phone" | "city" | "currentRole" | "portfolioUrl" | "skills", label: string, placeholder: string) => (
     <form.Field name={name}>
       {(f) => (
         <div>
@@ -374,6 +380,26 @@ function ProfileForm({ initial, onDone }: { initial: ProfileFields; onDone: (sav
       <Section title="About you" hint="One line each.">
         {text("headline", "Headline", "Backend developer, 2 years, Node.js and Postgres")}
         {text("targetRoles", "Roles you want", "Backend engineer, SDE 1, platform engineer")}
+      </Section>
+      <Section title="For your emails" hint="AI uses only these facts. Filled in from your resume.">
+        {text("phone", "Phone", "+91 98765 43210")}
+        {text("city", "City", "Pune")}
+        {text("currentRole", "Current job or internship", "SDE intern at Lumen Labs")}
+        {text("portfolioUrl", "Portfolio link", "https://you.dev")}
+        {text("skills", "Top skills", "React, Node.js, PostgreSQL")}
+        <form.Field name="candidateType">
+          {(f) => (
+            <div>
+              <Label htmlFor="ctype">You are</Label>
+              <select id="ctype" className={inputCls} value={f.state.value} onChange={(e) => f.handleChange(e.target.value as CandidateType)}>
+                <option value="">Not set</option>
+                <option value="intern">A student or intern</option>
+                <option value="fresher">A fresher</option>
+                <option value="experienced">Experienced</option>
+              </select>
+            </div>
+          )}
+        </form.Field>
       </Section>
       <Section title="Resume" hint="Plain text is fine.">
         <form.Field name="resumeText">

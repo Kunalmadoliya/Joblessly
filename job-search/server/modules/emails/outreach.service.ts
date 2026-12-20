@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { aiEnabled, draftColdEmail } from "@/server/integrations/openai";
+import { aiEnabled, writeEmailDraft } from "@/server/integrations/openai";
 import { HttpError } from "@/lib/api";
 import { commit, spend } from "@/server/modules/billing/billing.service";
 import { gmailAccess } from "@/server/modules/gmail/gmail.service";
@@ -24,6 +24,8 @@ import {
   returnFreeRegeneration,
   upsertDraft,
 } from "./emails.repository";
+import { checkDraft } from "./draft-checks";
+import { buildDraftUserMessage, draftInputText, DRAFT_SYSTEM_PROMPT, firstSentences, type DraftContext } from "./draft-prompt";
 import { tidyDraftBody } from "./tidy-draft";
 
 type DraftInput = z.infer<typeof draftInput>;
@@ -68,9 +70,25 @@ export async function failDraftRun(userId: string, runId: string, message: strin
 
 // ---- Draft: background steps ----
 
-export type ComposedDraft = { subject: string; body: string; needsProfile: boolean; remembered: number };
+export type ComposedDraft = {
+  subject: string;
+  body: string;
+  needsProfile: boolean;
+  remembered: number;
+  usedFacts: string[];
+  skippedBecauseMissing: string[];
+};
 
-/** Step 1: ask the AI for the draft. Uses only the profile, the company and remembered facts. */
+/** The AI's draft broke the rules twice. Retrying the step won't help. */
+export class DraftRejected extends Error {}
+
+/** A phone number from the sign-off text, for profiles saved before the phone field existed. */
+const phoneFrom = (signature: string) => signature.match(/\+?\d[\d\s-]{8,}\d/)?.[0]?.trim() ?? "";
+
+/**
+ * Step 1: ask the AI for the draft, using only the profile, the company and remembered facts.
+ * Every draft is checked in code; a draft that breaks a rule gets one retry, then the run fails.
+ */
 export async function composeDraft(userId: string, runId: string): Promise<ComposedDraft | null> {
   const run = await findRun(userId, runId);
   if (!run || run.status === "done" || run.status === "failed") return null;
@@ -80,21 +98,51 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
   const company = await findCompany(input.companyId);
   if (!company) throw new Error("Company no longer exists.");
   const [profile, senderName, resumeFile] = await Promise.all([findProfile(userId), findUserName(userId), findLatestParsedResume(userId)]);
-  const memories = await recall(userId, [company.name, company.summary ?? "", company.hiringRoles.join(", "), input.instructions ?? ""].join("\n")).catch(() => []);
+  const memories = await recall(userId, [company.name, company.summary ?? "", company.hiringRoles.join(", "), input.instructions ?? ""].join("\n"), 3).catch(() => []);
+  const resumeText = profile?.resumeText ?? "";
 
-  const draft = await draftColdEmail({
-    senderName,
-    headline: profile?.headline ?? "",
-    resumeText: profile?.resumeText ?? "",
-    targetRoles: profile?.targetRoles ?? "",
-    signature: profile?.signature ?? "",
-    company: { name: company.name, summary: company.summary, hiringRoles: company.hiringRoles },
-    toAddress: input.toAddress,
-    instructions: input.instructions,
-    memories,
+  const ctx: DraftContext = {
+    candidate: {
+      name: senderName,
+      headline: profile?.headline ?? "",
+      city: profile?.city ?? "",
+      currentRole: profile?.currentRole ?? "",
+      // Remembered facts are the most relevant; with none yet, the start of the resume stands in.
+      topProjects: memories.length ? memories : resumeText ? [resumeText.slice(0, 800)] : [],
+      skills: profile?.skills ?? "",
+      portfolio: profile?.portfolioUrl ?? "",
+      phone: profile?.phone || phoneFrom(profile?.signature ?? ""),
+      candidateType: (["intern", "fresher", "experienced"] as const).find((t) => t === profile?.candidateType) ?? "",
+      preferredArea: profile?.targetRoles ?? "",
+    },
+    company: { name: company.name, whatTheyDo: firstSentences(company.summary), location: "" },
+    targetRole: "",
+    jobPosting: "",
+    recipientName: "",
     resumeAttached: (input.attachResume ?? true) && Boolean(resumeFile?.filePath),
-  });
-  return { subject: draft.subject, body: tidyDraftBody(draft.body), needsProfile: !profile?.resumeText, remembered: memories.length };
+    language: "English",
+    senderNotes: input.instructions ?? "",
+  };
+  const user = buildDraftUserMessage(ctx);
+  const facts = { name: ctx.candidate.name, phone: ctx.candidate.phone, inputs: draftInputText(ctx) };
+
+  let problems: string[] = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const raw = await writeEmailDraft(DRAFT_SYSTEM_PROMPT, user, problems);
+    const draft = { ...raw, body: tidyDraftBody(raw.body) };
+    problems = checkDraft(draft, facts);
+    if (!problems.length) {
+      return {
+        subject: draft.subject,
+        body: draft.body,
+        needsProfile: !resumeText,
+        remembered: memories.length,
+        usedFacts: draft.used_facts,
+        skippedBecauseMissing: draft.skipped_because_missing,
+      };
+    }
+  }
+  throw new DraftRejected(`The draft broke the email rules twice: ${problems.join(" ")}`);
 }
 
 /** Step 2: save the draft and finish the run. Safe to repeat: the draft row is upserted. */
@@ -102,7 +150,12 @@ export async function saveDraft(userId: string, runId: string, draft: ComposedDr
   const run = await findRun(userId, runId);
   if (!run || run.status === "done") return;
   const input = draftRunInput.parse(run.input);
-  const email = await upsertDraft(userId, input.companyId, input.toAddress, { subject: draft.subject, body: draft.body });
+  const email = await upsertDraft(userId, input.companyId, input.toAddress, {
+    subject: draft.subject,
+    body: draft.body,
+    usedFacts: draft.usedFacts,
+    skippedBecauseMissing: draft.skippedBecauseMissing,
+  });
   if (input.instructions && input.instructions.trim().length >= 8) {
     await remember(userId, [{ content: input.instructions.trim(), source: "note" }]).catch(() => undefined);
   }

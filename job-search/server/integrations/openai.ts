@@ -77,103 +77,19 @@ Return {"summary": "3-4 sentences: what they make, for whom, where they are", "i
   );
 }
 
-/**
- * How cold emails should read. The examples set the tone only: their names, numbers and links
- * belong to made-up senders and must never appear in a real draft.
- */
-const COLD_EMAIL_SYSTEM = `You write cold emails from a job seeker in India to a company's HR or hiring team.
-Write the way a sincere fresher writes to HR: very plain, simple English, short lines, polite and direct. It should read like a person wrote it, not a template.
-
-Shape of the body, each part its own short paragraph:
-1. "Hello Sir/Ma'am," (or "Hello <first name>," only if the address clearly gives a person's name).
-2. Who they are in one line: first name, what they do, city if known. Then why they're writing: interest in a role at this company.
-3. Proof in 1 or 2 lines: the strongest one or two things from their resume or remembered facts, like a project by name with what it does, or a current job or internship.
-4. What they can bring to this company in 1 line, tied to what the company actually does (use the company summary). Example: "I can help your team ship AI features in your product faster."
-5. One link only, on its own line as "Portfolio: https://...". Use the portfolio or personal website; only if there is none, use LinkedIn. Never add GitHub, X, LinkedIn or other profiles next to it: they're on the portfolio. Always write the full address with https://.
-6. If the resume is attached: "I've attached my resume for your reference." If not, don't mention an attachment.
-7. "Thank you for your time." Then "Best regards," and from the signature only the full name and the phone number, each on its own line. No email address (the email comes from it) and no links in the sign-off.
-
-Rules:
-- 80 to 140 words in the body. Plain text, no markdown, no bullet points, no placeholders like [Name].
-- Use the sender's real facts only. Never invent projects, numbers, companies, skills or links.
-- At most two numbers in the whole email, not counting the phone number. No long lists of skills or tools.
-- Exactly one link in the whole email.
-- No buzzwords or filler: not "passionate", "synergy", "leverage", "I hope this email finds you well", "esteemed organization". No exclamation marks.
-- Subject: short and plain, like "Application for <role> opportunity at <company>". Add "Referred by <name>" only if the sender says they were referred.
-- If the sender's extra instructions mention a referral, a joining date or anything else, include it naturally in the right paragraph.
-- Remembered facts include past outcomes. If an approach got replies before, lean on it; if one was rejected, try a different angle.
-
-Example 1 (tone only):
-Subject: Application for GenAI Engineer opportunity at Brightpath
-Hello Sir/Ma'am,
-
-I'm Aman, a full stack developer from Pune. I'm reaching out to express my interest in GenAI engineering opportunities at Brightpath.
-
-I've built AI apps using LLMs and RAG, and I'm currently working as an SDE intern at Lumen Labs.
-
-I can help your team add reliable AI features to your learning platform.
-
-You can check out my work here:
-Portfolio: https://aman.example.dev
-
-I've attached my resume for your reference.
-
-Thank you for your time.
-Best regards,
-Aman Verma
-+91 90000 00000
-
-Example 2 (tone only, with a referral):
-Subject: Application for Full Stack Engineer opportunity at Orbit, referred by Rahul Sir
-Hello Ma'am,
-
-I'm Aman, a full stack developer from Pune. I recently spoke with Rahul Sir, and he mentioned that he would share my details with you.
-
-I've shipped production web apps, including FormPilot, an AI form builder, and DocAsk, a document Q&A tool with page citations.
-
-I'd like to explore full stack roles at Orbit, and I can help build and ship your customer-facing features quickly.
-
-Portfolio: https://aman.example.dev
-
-I've attached my resume for your reference.
-
-Thank you for your time.
-Best regards,
-Aman Verma`;
-
-export const emailDraft = z.object({ subject: z.string().min(3).max(140), body: z.string().min(20).max(4000) });
+/** What the email-draft prompt returns. The prompt itself lives in modules/emails/draft-prompt.ts. */
+export const emailDraft = z.object({
+  subject: z.string().min(3).max(140),
+  body: z.string().min(20).max(4000),
+  used_facts: z.array(z.string().max(400)).max(20).default([]),
+  skipped_because_missing: z.array(z.string().max(120)).max(20).default([]),
+});
 export type EmailDraft = z.infer<typeof emailDraft>;
 
-export async function draftColdEmail(input: {
-  senderName: string;
-  headline: string;
-  resumeText: string;
-  targetRoles: string;
-  signature: string;
-  company: { name: string; summary: string | null; hiringRoles: string[] };
-  toAddress: string;
-  instructions?: string;
-  memories?: string[];
-  /** The sender's resume file goes out with this email. */
-  resumeAttached?: boolean;
-}) {
-  return jsonCompletion(emailDraft, COLD_EMAIL_SYSTEM, `Resume attached to this email: ${input.resumeAttached ? "yes" : "no"}
-Sender: ${input.senderName}
-Headline: ${input.headline || "Not given"}
-Target roles: ${input.targetRoles || "Not given"}
-Resume:
-${input.resumeText.slice(0, 5000) || "Not given"}
-Signature:
-${input.signature || input.senderName}
-
-Company: ${input.company.name}
-About: ${input.company.summary ?? "Unknown"}
-Likely roles: ${input.company.hiringRoles.join(", ") || "Unknown"}
-Sending to: ${input.toAddress}
-${input.memories?.length ? `Remembered about the sender (most relevant first):\n${input.memories.map((m) => `- ${m}`).join("\n")}` : ""}
-${input.instructions ? `Extra instructions from the sender: ${input.instructions}` : ""}
-
-Return {"subject": "...", "body": "..."}`);
+/** One draft from the given prompt. `fix` lists what was wrong with an earlier try, for a second attempt. */
+export async function writeEmailDraft(system: string, user: string, fix?: string[]) {
+  const ask = fix?.length ? `${user}\n\nYour last draft broke these rules. Write a new one that follows them:\n${fix.map((f) => `- ${f}`).join("\n")}` : user;
+  return jsonCompletion(emailDraft, system, ask, 1200);
 }
 
 export const mailVerdict = z.object({
@@ -231,6 +147,12 @@ export const resumeProfile = z.object({
   targetRoles: z.string().max(300).default(""),
   signature: z.string().max(400).default(""),
   facts: z.array(z.string().min(4).max(240)).max(20).default([]),
+  phone: z.string().max(40).default(""),
+  city: z.string().max(80).default(""),
+  currentRole: z.string().max(160).default(""),
+  portfolioUrl: z.string().max(300).default(""),
+  skills: z.string().max(400).default(""),
+  candidateType: z.enum(["intern", "fresher", "experienced", ""]).catch("").default(""),
 });
 export type ResumeProfile = z.infer<typeof resumeProfile>;
 
@@ -243,8 +165,13 @@ export async function profileFromResume(resumeText: string) {
 - headline: one line, like "Final-year B.Tech CSE, React and Node.js, 2 internships". Under 120 characters.
 - targetRoles: 2 to 4 roles this person fits, comma separated.
 - signature: the full name, then the phone number on the next line, only if present in the resume. No email, no links.
-- facts: 8 to 15 short, specific facts useful in a cold email (projects with numbers, internships, skills with context, awards, availability). Third person, no name, one fact each.`,
-    `Resume:\n${resumeText.slice(0, 12000)}\n\nReturn {"isResume": true, "name": "...", "headline": "...", "targetRoles": "...", "signature": "...", "facts": ["..."]}`,
+- facts: 8 to 15 short, specific facts useful in a cold email (projects with numbers, internships, skills with context, awards, availability). Third person, no name, one fact each.
+- phone: the phone number exactly as written. city: the city they live in.
+- currentRole: their current job or internship with the company, like "SDE intern at Lumen Labs". Empty if they have none now.
+- portfolioUrl: their portfolio or personal website as a full https:// address. Not GitHub, LinkedIn or other profiles.
+- skills: their 5 to 8 strongest skills, comma separated.
+- candidateType: "intern" if still studying, "fresher" if graduated with under 1 year of full-time work, "experienced" otherwise, "" if unclear.`,
+    `Resume:\n${resumeText.slice(0, 12000)}\n\nReturn {"isResume": true, "name": "...", "headline": "...", "targetRoles": "...", "signature": "...", "facts": ["..."], "phone": "...", "city": "...", "currentRole": "...", "portfolioUrl": "...", "skills": "...", "candidateType": "intern|fresher|experienced|"}`,
     1500,
   );
 }

@@ -27,7 +27,20 @@ export const keys = {
 
 export type { Usage } from "@/server/modules/billing/billing.service";
 export type GmailStatus = { googleConfigured: boolean; canSend: boolean; canRead: boolean; inboxSyncEnabled: boolean; lastSyncedAt: string | null };
-export type ProfileFields = { headline: string; resumeText: string; targetRoles: string; signature: string; followUpDays: number };
+export type CandidateType = "" | "intern" | "fresher" | "experienced";
+export type ProfileFields = {
+  headline: string;
+  resumeText: string;
+  targetRoles: string;
+  signature: string;
+  followUpDays: number;
+  phone: string;
+  city: string;
+  currentRole: string;
+  portfolioUrl: string;
+  skills: string;
+  candidateType: CandidateType;
+};
 export type ResumeFile = { name: string; size: number; uploadedAt: string };
 export type Profile = ProfileFields & { updatedAt: string | null; resumeFile: ResumeFile | null };
 

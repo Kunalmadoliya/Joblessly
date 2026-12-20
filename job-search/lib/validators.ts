@@ -61,6 +61,13 @@ export const profileInput = z.object({
   targetRoles: z.string().max(300),
   signature: z.string().max(500),
   followUpDays: z.number().int().min(1).max(30),
+  // What AI drafts use on their own. Optional, so older clients that don't send them still save.
+  phone: z.string().trim().max(40).regex(/^$|^\+?[\d\s()-]{7,}$/, "Enter a phone number, like +91 98765 43210.").optional(),
+  city: z.string().trim().max(80).optional(),
+  currentRole: z.string().trim().max(160).optional(),
+  portfolioUrl: z.string().trim().max(300).regex(/^$|^https:\/\/\S+$/i, "Use a full link that starts with https://").optional(),
+  skills: z.string().trim().max(400).optional(),
+  candidateType: z.enum(["", "intern", "fresher", "experienced"]).optional(),
 });
 
 export const mailCategory = z.enum(["company_reply", "job_alert", "noise", "unknown"]);
@@ -82,3 +89,6 @@ export const importRow = z.object({
   notes: z.string().max(1000).optional(),
 });
 export type ImportRow = z.infer<typeof importRow>;
+
+/** The settings form always sends every profile field. */
+export const profileFormInput = profileInput.required();
