@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export const SUPPORT_EMAIL = "kunalmadoliya@gmail.com";
+export const SUPPORT_EMAIL = "madolliyakunal2005@gmail.com";
 
 /** A plain, readable page for the privacy policy and terms. */
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
