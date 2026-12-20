@@ -1,13 +1,27 @@
 import { NonRetriableError } from "inngest";
+import { HttpError } from "@/lib/api";
 import { isBlocked } from "@/server/modules/account/account.repository";
 import { commit, refund } from "@/server/modules/billing/billing.service";
 import { GmailNotConnected, sendGmail } from "@/server/modules/gmail/gmail.service";
+import { GmailApiError } from "@/server/integrations/gmail-api";
 import { downloadFile } from "@/server/integrations/imagekit";
 import { findLatestParsedResume } from "@/server/modules/resume/resume.repository";
 import { ensureEntry, logActivity, moveEntry } from "@/server/modules/pipeline/pipeline.service";
 import { publish } from "@/server/realtime/publish";
 import type { EmailSendApproved } from "@/server/inngest/events";
 import { findEmail, findUserName, markEmailFailed, markEmailSent } from "./emails.repository";
+import { guardSend, pauseAutomation, planAutomatedSend, recordSent } from "./send-guard";
+import { isGmailThrottle, withOptOutFooter } from "./send-rules";
+
+/**
+ * When the email may go out: null for a manual send (now), or a time for an automated one
+ * (a paced slot outside quiet hours and past any pause).
+ */
+export async function planSend({ emailId, userId }: Pick<EmailSendApproved, "emailId" | "userId">): Promise<string | null> {
+  const email = await findEmail(userId, emailId);
+  if (!email || email.status === "sent" || email.kind === "manual") return null;
+  return (await planAutomatedSend(userId)).toISOString();
+}
 
 /** Send an approved email from the user's Gmail. Does nothing if it was already sent. */
 export async function sendApprovedEmail({ emailId, userId, periodKey, attachResume }: EmailSendApproved) {
@@ -15,19 +29,36 @@ export async function sendApprovedEmail({ emailId, userId, periodKey, attachResu
   if (!email || email.status === "sent") return { skipped: true };
   // An email approved before the account was blocked must not go out after it.
   if (await isBlocked(userId)) throw new NonRetriableError("This account is blocked, so the email wasn't sent.");
+
+  // The rules again, right before Gmail: things may have changed since the user clicked send.
+  const automated = email.kind !== "manual";
+  const body = automated ? withOptOutFooter(email.body) : email.body;
+  try {
+    await guardSend(userId, { to: email.toAddress, body, companyId: email.companyId, kind: email.kind, emailId, dailyReserved: true });
+  } catch (err) {
+    if (err instanceof HttpError) throw new NonRetriableError(err.message, { cause: err });
+    throw err;
+  }
+
   const fromName = await findUserName(userId);
   const attachment = attachResume ? await resumeAttachment(userId) : undefined;
 
   let res: Awaited<ReturnType<typeof sendGmail>>;
   try {
-    res = await sendGmail(userId, { to: email.toAddress, subject: email.subject, body: email.body, fromName, attachment });
+    res = await sendGmail(userId, { to: email.toAddress, subject: email.subject, body, fromName, attachment });
   } catch (err) {
     // Retrying won't help until the user reconnects Gmail.
     if (err instanceof GmailNotConnected) throw new NonRetriableError(err.message, { cause: err });
+    // Gmail says slow down, or the account is restricted: stop automation for a day, don't retry.
+    if (err instanceof GmailApiError && isGmailThrottle(err.status, err.message)) {
+      await pauseAutomation(userId, "Gmail asked us to slow down. Automated sending is paused for 24 hours.");
+      throw new NonRetriableError("Gmail asked us to slow down, so this email wasn't sent. Try again later.", { cause: err });
+    }
     throw err;
   }
 
   await markEmailSent(userId, emailId, { messageId: res.id, threadId: res.threadId });
+  await recordSent(userId, email);
   await commit(userId, periodKey);
   const entryId = await ensureEntry(userId, email.companyId);
   await logActivity(userId, entryId, "email_sent", `Emailed ${email.toAddress}: "${email.subject}"`, { emailId });

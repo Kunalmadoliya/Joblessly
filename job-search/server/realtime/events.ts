@@ -15,6 +15,7 @@ export const appEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("company.enriched"), companyId: z.string() }),
   z.object({ type: z.literal("email.sent"), emailId: z.string(), companyId: z.string() }),
   z.object({ type: z.literal("email.failed"), emailId: z.string(), message: z.string() }),
+  z.object({ type: z.literal("automation.paused"), until: z.string(), reason: z.string() }),
   z.object({
     type: z.literal("inbox.synced"),
     newMessages: z.number(),

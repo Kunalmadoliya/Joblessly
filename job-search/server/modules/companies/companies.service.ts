@@ -15,6 +15,7 @@ export type JobRow = Awaited<ReturnType<typeof listCrawlJobs>>[number];
 
 /** Start a company search: take 1 credit, create the job, and crawl in the background. */
 export async function requestCompanySearch(userId: string, query: string) {
+  await rateLimit(`search-min:${userId}`, 10, 60, "company searches a minute");
   await rateLimit(`search:${userId}`, 40, 3600, "company searches an hour");
   await assertRoomForCompany(userId);
   const credit = await spend(userId, "site");

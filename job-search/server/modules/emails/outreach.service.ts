@@ -3,7 +3,7 @@ import { z } from "zod";
 import { aiEnabled, writeEmailDraft } from "@/server/integrations/openai";
 import { HttpError } from "@/lib/api";
 import { commit, spend } from "@/server/modules/billing/billing.service";
-import { gmailAccess } from "@/server/modules/gmail/gmail.service";
+import { guardSend } from "./send-guard";
 import { recall, remember } from "@/server/modules/memory/memory.service";
 import { rateLimit } from "@/server/cache/rate-limit";
 import type { draftInput, sendInput } from "@/lib/validators";
@@ -49,6 +49,7 @@ const draftRunInput = z.object({
  */
 export async function requestDraft(userId: string, input: DraftInput) {
   if (!aiEnabled()) throw new HttpError(503, "AI drafting is off: add OPENAI_API_KEY to the server's environment.", "ai_disabled");
+  await rateLimit(`draft-min:${userId}`, 10, 60, "AI drafts a minute");
   await rateLimit(`draft:${userId}`, 60, 86_400, "AI drafts a day");
   if (!(await findCompany(input.companyId))) throw new HttpError(404, "That company isn't in your list.");
 
@@ -172,8 +173,10 @@ export async function requestSend(userId: string, emailId: string, input: SendIn
   if (!email) throw new HttpError(404, "That draft doesn't exist.");
   if (email.status === "sent" || email.status === "sending") throw new HttpError(409, "This email was already sent.");
 
-  const access = await gmailAccess(userId);
-  if (!access.canSend) throw new HttpError(412, "Connect Gmail before sending.", "gmail_not_connected");
+  await rateLimit(`send:${userId}`, 20, 60, "sends a minute");
+  // Every send rule (Gmail connected, caps, suppression, repeats, per-contact cap, content) runs here,
+  // and again in the worker right before Gmail is called.
+  await guardSend(userId, { to: input.toAddress, body: input.body, companyId: email.companyId, kind: email.kind, emailId });
 
   if (input.attachResume && !(await findLatestParsedResume(userId))?.filePath) {
     throw new HttpError(400, "Upload your resume in Profile to attach it.", "no_resume");

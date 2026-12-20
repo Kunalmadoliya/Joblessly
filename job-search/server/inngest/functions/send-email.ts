@@ -1,4 +1,4 @@
-import { failEmailSend, sendApprovedEmail } from "@/server/modules/emails/send.service";
+import { failEmailSend, planSend, sendApprovedEmail } from "@/server/modules/emails/send.service";
 import { inngest } from "../client";
 import { cancelOnAccountDeleted, emailSendApproved, emailSendApprovedData } from "../events";
 
@@ -17,6 +17,10 @@ export const sendEmail = inngest.createFunction(
     },
   },
   async ({ event, step }) => {
+    // Automated sends (follow-ups, Autopilot) wait for a paced slot outside quiet hours and
+    // past any pause. A manual send goes now. Deferred, never dropped.
+    const sendAt = await step.run("plan", () => planSend(event.data));
+    if (sendAt) await step.sleepUntil("wait-for-slot", new Date(sendAt));
     return step.run("send", () => sendApprovedEmail(event.data));
   },
 );

@@ -226,6 +226,10 @@ export const emails = pgTable(
     // What the AI said it used, and what it left out for lack of input. For debugging drafts.
     usedFacts: jsonb("used_facts").$type<string[]>(),
     skippedBecauseMissing: jsonb("skipped_because_missing").$type<string[]>(),
+    // manual: the user approved it. follow_up and autopilot: sent by automation (paced, with an opt-out footer).
+    kind: text("kind").$type<"manual" | "follow_up" | "autopilot">().default("manual").notNull(),
+    // Set when Gmail reports the email bounced. Two bounces in the last ten sends pause automation.
+    bouncedAt: timestamp("bounced_at", { withTimezone: true }),
     gmailMessageId: text("gmail_message_id"),
     gmailThreadId: text("gmail_thread_id"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
@@ -346,6 +350,11 @@ export const userProfiles = pgTable("user_profiles", {
   skills: text("skills").default("").notNull(),
   // intern, fresher, experienced, or "" when not known.
   candidateType: text("candidate_type").default("").notNull(),
+  // Automated sends stop until this time after bounces or a Gmail rate-limit error.
+  automationPausedUntil: timestamp("automation_paused_until", { withTimezone: true }),
+  automationPauseReason: text("automation_pause_reason"),
+  // The earliest time the next automated send may go out (keeps a random gap between them).
+  nextAutomatedSendAt: timestamp("next_automated_send_at", { withTimezone: true }),
   ...timestamps,
 });
 
@@ -576,4 +585,36 @@ export const adminActions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index("admin_actions_target_idx").on(t.targetUserId, t.createdAt)],
+);
+
+// Addresses this user must never email again: they unsubscribed, said they aren't hiring, or rejected.
+export const suppressionList = pgTable(
+  "suppression_list",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    reason: text("reason").$type<"unsubscribe" | "not_hiring" | "rejected" | "bounced" | "manual">().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("suppression_user_email_uq").on(t.userId, t.email)],
+);
+
+// One row per outreach email sent, across all users, for the per-contact cap
+// (at most 5 emails to one address in 30 days). Holds no message content.
+export const contactOutreachLog = pgTable(
+  "contact_outreach_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    address: text("address").notNull(),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    emailId: uuid("email_id").references(() => emails.id, { onDelete: "set null" }),
+    sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("outreach_log_address_idx").on(t.address, t.sentAt), uniqueIndex("outreach_log_email_uq").on(t.emailId)],
 );
