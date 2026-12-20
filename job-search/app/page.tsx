@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { CreditUnitsTable } from "@/components/credit-units";
 import { ShareButton } from "@/components/share";
 import { ButtonLink, Wordmark, cx } from "@/components/ui";
 import { PLAN_INCLUDES, PLANS, planPoints } from "@/lib/billing/plans";
@@ -35,7 +36,7 @@ const FAQ = [
   },
   {
     q: "How do credits work?",
-    a: "Free gives you 10 company searches and 5 AI drafts or web searches, one time. Sending emails and seeing phone numbers are always free. For more, get a 30-day pass: Student ₹199, Pro ₹499 or Power ₹999. Passes never auto-renew.",
+    a: "Free gives you 10 company searches, 3 AI email drafts and 2 resume scans, one time. Sending emails and seeing phone numbers are always free. For more, get a 30-day pass: Student ₹199, Pro ₹499 or Power ₹999. Passes never auto-renew.",
   },
   {
     q: "Was this really built by AI?",
@@ -438,7 +439,10 @@ function Pricing() {
                   featured ? "border-brand shadow-[0_0_0_1px_var(--color-brand),0_24px_48px_-28px_rgb(10_114_232/0.5)]" : "border-line",
                 )}
               >
-                <h3 className="text-[16px] font-medium text-muted">{plan.name}</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-[16px] font-medium text-muted">{plan.name}</h3>
+                  {featured && <span className="text-[13px] font-semibold text-brand">Most popular</span>}
+                </div>
                 <p className="display tabular mt-4 text-[52px]">{plan.priceLabel}</p>
                 <p className="mt-1 text-[14px] text-muted">{plan.id === "free" ? "One time" : "For 30 days"}</p>
                 <ul className="mt-7 flex-1 space-y-3 border-t border-line pt-6 text-[14px] leading-snug">
@@ -461,6 +465,11 @@ function Pricing() {
               </article>
             );
           })}
+        </div>
+        <p className="reveal mt-5 text-center text-[14px] text-muted">Emails are sent from your own Gmail. Paid credits reset every 30 days.</p>
+        <div className="reveal mt-4 rounded-card border border-line bg-sheet p-7">
+          <h3 className="mb-4 text-[16px] font-semibold">What counts as what</h3>
+          <CreditUnitsTable />
         </div>
         <div className="reveal mt-4 rounded-card border border-line bg-paper/50 p-7">
           <h3 className="text-[16px] font-semibold">Free on every plan</h3>

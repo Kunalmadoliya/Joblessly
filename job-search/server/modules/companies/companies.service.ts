@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { HttpError } from "@/lib/api";
-import { commit, spend } from "@/server/modules/billing/billing.service";
+import { assertRoomForCompany, commit, spend } from "@/server/modules/billing/billing.service";
 import { publish } from "@/server/realtime/publish";
 import { rateLimit } from "@/server/cache/rate-limit";
 import { inngest } from "@/server/inngest/client";
@@ -16,6 +16,7 @@ export type JobRow = Awaited<ReturnType<typeof listCrawlJobs>>[number];
 /** Start a company search: take 1 credit, create the job, and crawl in the background. */
 export async function requestCompanySearch(userId: string, query: string) {
   await rateLimit(`search:${userId}`, 40, 3600, "company searches an hour");
+  await assertRoomForCompany(userId);
   const credit = await spend(userId, "site");
   const jobId = await createCrawlJob(userId, query);
   await inngest.send(crawlRequested.create({ jobId, userId, query, credit }, { id: `crawl-${jobId}` }));
@@ -35,12 +36,12 @@ export const listRecentSearches = (userId: string) => listCrawlJobs(userId);
 
 const webSearchRunInput = z.object({ companyId: z.string() });
 
-/** Take 1 AI credit and start a web search for this company's contacts. */
+/** Take 1 company search and start a web search for this company's contacts. */
 export async function requestWebSearch(userId: string, companyId: string) {
   if (!webSearchEnabled()) throw new HttpError(503, "Web search needs an OpenAI key on the server. Use the Google searches instead.", "web_search_off");
   if (!(await findCompany(companyId))) throw new HttpError(404, "That company isn't in your list.");
   await rateLimit(`web:${userId}`, 15, 3600, "web searches an hour");
-  const credit = await spend(userId, "ai");
+  const credit = await spend(userId, "site");
   const run = await createRun(userId, "web_search", { companyId }, credit);
   await inngest.send(webSearchRequested.create({ runId: run.id, userId }, { id: `web-${run.id}` }));
   return { runId: run.id, status: run.status };

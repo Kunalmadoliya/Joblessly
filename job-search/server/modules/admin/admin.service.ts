@@ -41,7 +41,7 @@ export async function userDetail(id: string) {
     user: u,
     plan: ent ? planFromDb(ent.plan) : "free",
     periodEnd: ent && ent.plan !== "lifetime" ? ent.periodEnd : null,
-    extras: { site: ent?.extraSite ?? 0, email: ent?.extraEmail ?? 0, ai: ent?.extraAi ?? 0 },
+    extras: { site: ent?.extraSite ?? 0, email: ent?.extraEmail ?? 0, draft: ent?.extraDraft ?? 0, resume_scan: ent?.extraScan ?? 0 },
     credits,
     series,
     totals,
@@ -55,7 +55,7 @@ export type UserDetail = Awaited<ReturnType<typeof userDetail>>;
 
 export type AdminChange =
   | { action: "plan"; plan: PlanId; days: number }
-  | { action: "credits"; site: number; email: number; ai: number }
+  | { action: "credits"; site: number; email: number; draft: number; resume_scan: number }
   | { action: "block"; reason?: string }
   | { action: "unblock" };
 
@@ -73,9 +73,9 @@ export async function changeUser(admin: SessionUser, targetId: string, change: A
     }
     case "credits": {
       const before = await findEntitlement(targetId);
-      const extras = { site: change.site, email: change.email, ai: change.ai };
+      const extras = { site: change.site, email: change.email, draft: change.draft, resume_scan: change.resume_scan };
       await setExtrasRow(targetId, extras);
-      detail = { from: { site: before?.extraSite ?? 0, email: before?.extraEmail ?? 0, ai: before?.extraAi ?? 0 }, to: extras };
+      detail = { from: { site: before?.extraSite ?? 0, email: before?.extraEmail ?? 0, draft: before?.extraDraft ?? 0, resume_scan: before?.extraScan ?? 0 }, to: extras };
       break;
     }
     case "block":

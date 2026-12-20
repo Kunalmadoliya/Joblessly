@@ -1,7 +1,6 @@
 import { NonRetriableError } from "inngest";
 import { isPermanentAiError } from "@/server/integrations/openai";
-import { composeDraft, saveDraft } from "@/server/modules/emails/outreach.service";
-import { failRun } from "@/server/modules/runs/runs.service";
+import { composeDraft, failDraftRun, saveDraft } from "@/server/modules/emails/outreach.service";
 import { inngest } from "../client";
 import { cancelOnAccountDeleted, draftRequested, runEventData } from "../events";
 
@@ -15,7 +14,7 @@ export const draftEmail = inngest.createFunction(
     concurrency: { key: "event.data.userId", limit: 2 },
     onFailure: async ({ event }) => {
       const { userId, runId } = runEventData.parse(event.data.event.data);
-      await failRun(userId, runId, "AI couldn't write the draft right now. Try again in a minute.");
+      await failDraftRun(userId, runId, "AI couldn't write the draft right now. Try again in a minute.");
     },
   },
   async ({ event, step }) => {

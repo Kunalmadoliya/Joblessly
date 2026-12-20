@@ -11,6 +11,7 @@ import { DailyBars } from "./charts";
 import { Badge, Button, Card, Label, cx, inputCls } from "./ui";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+const EXTRA_LABEL = { site: "Searches", email: "Emails", draft: "AI drafts", resume_scan: "Resume scans" } as const;
 
 export function AdminPanel() {
   const overview = useQuery({ queryKey: ["admin", "overview"], queryFn: () => api<Overview>("/api/admin/overview"), refetchInterval: 30_000 });
@@ -92,7 +93,7 @@ function UsageCharts() {
         <DailyBars title="Signups" data={pick(d, "signups")} />
         <DailyBars title="Company searches" data={pick(d, "searches")} />
         <DailyBars title="Emails sent" data={pick(d, "emails")} />
-        <DailyBars title="AI actions" data={pick(d, "ai")} />
+        <DailyBars title="AI drafts and scans" data={pick(d, "ai")} />
       </div>
     </Card>
   );
@@ -197,7 +198,7 @@ function UserBody({ d, busy, act }: { d: Jsonify<UserDetail>; busy: boolean; act
         </p>
       )}
       <dl className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-        {[["Companies", d.totals.companies], ["Searches", d.totals.searches], ["Emails sent", d.totals.sent], ["AI actions", d.totals.ai], ["Memories", d.totals.memories]].map(([l, v]) => (
+        {[["Companies", d.totals.companies], ["Searches", d.totals.searches], ["Emails sent", d.totals.sent], ["AI drafts and scans", d.totals.ai], ["Memories", d.totals.memories]].map(([l, v]) => (
           <div key={l as string} className="rounded-[14px] bg-paper p-3">
             <dt className="text-[12px] text-muted">{l}</dt>
             <dd className="display tabular text-[26px]">{v}</dd>
@@ -208,19 +209,19 @@ function UserBody({ d, busy, act }: { d: Jsonify<UserDetail>; busy: boolean; act
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-3">
         <DailyBars title="Searches" data={pick(d.series, "searches")} />
         <DailyBars title="Emails" data={pick(d.series, "emails")} />
-        <DailyBars title="AI actions" data={pick(d.series, "ai")} />
+        <DailyBars title="AI drafts and scans" data={pick(d.series, "ai")} />
       </div>
 
       <section className="border-t border-line pt-6">
         <h3 className="text-[17px] font-semibold">Credits left now</h3>
         <p className="tabular mt-1 text-[14px] text-muted">
-          {m.site.limit - m.site.used} of {m.site.limit} searches, {m.email.limit - m.email.used} of {m.email.limit} emails, {m.ai.limit - m.ai.used} of {m.ai.limit} AI. {d.credits.resetsAt ? `${d.credits.window === "pass" ? "Pass ends" : "Refills"} ${shortDate(d.credits.resetsAt)}.` : "Free credits don’t refill."} Emails are a daily cap.
+          {m.site.limit - m.site.used} of {m.site.limit} searches, {m.email.limit - m.email.used} of {m.email.limit} emails, {m.draft.limit - m.draft.used} of {m.draft.limit} drafts, {m.resume_scan.limit - m.resume_scan.used} of {m.resume_scan.limit} resume scans. {d.credits.resetsAt ? `${d.credits.window === "pass" ? "Pass ends" : "Refills"} ${shortDate(d.credits.resetsAt)}.` : "Free credits don’t refill."} Emails are a daily cap.
         </p>
         <p className="mt-4 text-[14px] font-semibold">Extra credits on top of the plan</p>
-        <div className="mt-2 grid grid-cols-3 gap-3">
-          {(["site", "email", "ai"] as const).map((k) => (
+        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {(["site", "email", "draft", "resume_scan"] as const).map((k) => (
             <div key={k}>
-              <Label htmlFor={`x-${k}`}>{k === "site" ? "Searches" : k === "email" ? "Emails" : "AI actions"}</Label>
+              <Label htmlFor={`x-${k}`}>{EXTRA_LABEL[k]}</Label>
               <input id={`x-${k}`} type="number" min={0} className={inputCls} value={extras[k]} onChange={(e) => setExtras({ ...extras, [k]: Math.max(0, Number(e.target.value) || 0) })} />
             </div>
           ))}

@@ -13,27 +13,57 @@ import { findCompany } from "@/server/modules/companies/companies.repository";
 import { findProfile } from "@/server/modules/profile/profile.repository";
 import { findLatestParsedResume } from "@/server/modules/resume/resume.repository";
 import { createRun, findRun, markRunDone, markRunRunning } from "@/server/modules/runs/runs.repository";
-import { findEmail, findUserName, markEmailSending, upsertDraft } from "./emails.repository";
+import { failRun } from "@/server/modules/runs/runs.service";
+import { FREE_REGENERATIONS } from "@/lib/billing/plans";
+import {
+  claimFreeRegeneration,
+  findEmail,
+  findOpenDraft,
+  findUserName,
+  markEmailSending,
+  returnFreeRegeneration,
+  upsertDraft,
+} from "./emails.repository";
 import { tidyDraftBody } from "./tidy-draft";
 
 type DraftInput = z.infer<typeof draftInput>;
 type SendInput = z.infer<typeof sendInput>;
 
 // What the draft run stores as input, checked again when the background step reads it.
-const draftRunInput = z.object({ companyId: z.string(), toAddress: z.string(), instructions: z.string().optional(), attachResume: z.boolean().optional() });
+// freeRewriteOf: the draft this run rewrites for free, so a failed run can give the rewrite back.
+const draftRunInput = z.object({
+  companyId: z.string(),
+  toAddress: z.string(),
+  instructions: z.string().optional(),
+  attachResume: z.boolean().optional(),
+  freeRewriteOf: z.string().optional(),
+});
 
 // ---- Draft: API side ----
 
-/** Take 1 AI credit and start writing a draft in the background. */
+/**
+ * Start writing a draft in the background. A new draft uses 1 draft credit; rewriting an
+ * unsent draft to the same address is free FREE_REGENERATIONS times, then uses a credit.
+ */
 export async function requestDraft(userId: string, input: DraftInput) {
   if (!aiEnabled()) throw new HttpError(503, "AI drafting is off: add OPENAI_API_KEY to the server's environment.", "ai_disabled");
   await rateLimit(`draft:${userId}`, 60, 86_400, "AI drafts a day");
   if (!(await findCompany(input.companyId))) throw new HttpError(404, "That company isn't in your list.");
 
-  const credit = await spend(userId, "ai");
-  const run = await createRun(userId, "email_draft", input, credit);
+  const open = await findOpenDraft(userId, input.companyId, input.toAddress);
+  const free = open ? await claimFreeRegeneration(userId, open.id, FREE_REGENERATIONS) : false;
+  const credit = free ? null : await spend(userId, "draft");
+  const run = await createRun(userId, "email_draft", { ...input, ...(free && open ? { freeRewriteOf: open.id } : {}) }, credit);
   await inngest.send(draftRequested.create({ runId: run.id, userId }, { id: `draft-${run.id}` }));
   return { runId: run.id, status: run.status };
+}
+
+/** Called once, after the last retry fails: fail the run, refund its credit or give back its free rewrite. */
+export async function failDraftRun(userId: string, runId: string, message: string) {
+  const run = await findRun(userId, runId);
+  await failRun(userId, runId, message);
+  const input = run ? draftRunInput.safeParse(run.input) : null;
+  if (input?.success && input.data.freeRewriteOf) await returnFreeRegeneration(userId, input.data.freeRewriteOf);
 }
 
 // ---- Draft: background steps ----

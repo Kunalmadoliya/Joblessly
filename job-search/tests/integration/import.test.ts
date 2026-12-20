@@ -112,7 +112,7 @@ describe.skipIf(!hasTestDb)("spreadsheet import", async () => {
     const { runId } = await imp.requestImport(userId, file(lines));
     const run = await runImport(userId, runId);
     const result = run.result as { added: number; queued: number; skipped: { reason: string }[] };
-    expect(result.added).toBe(Math.min(limit + 2, PLANS.free.importRows));
+    expect(result.added).toBe(Math.min(limit + 2, PLANS.free.bulkImport));
     expect(result.queued).toBe(limit);
     expect(result.skipped.length).toBeGreaterThan(0);
     expect(result.skipped.every((s) => /no company searches left|imports \d+ rows/.test(s.reason))).toBe(true);

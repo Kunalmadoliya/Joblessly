@@ -1,7 +1,7 @@
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
-import { planFromDb, type Meter } from "@/lib/billing/plans";
+import { planFromDb, type LedgerMeter, type Meter } from "@/lib/billing/plans";
 import { db } from "@/lib/db";
-import { creditReservations, entitlements, usageCounters, usageEvents } from "@/lib/db/schema";
+import { creditReservations, entitlements, pipelineEntries, usageCounters, usageEvents } from "@/lib/db/schema";
 import type { Entitlement } from "./periods";
 
 // Database access for plans and credits. Every query is scoped by userId,
@@ -11,7 +11,19 @@ export async function findEntitlement(userId: string): Promise<Entitlement | nul
   const row = await db.query.entitlements.findFirst({ where: eq(entitlements.userId, userId) });
   if (!row) return null;
   // An old Lifetime row reads as Power with no end date: Power for good.
-  return { plan: planFromDb(row.plan), periodEnd: row.plan === "lifetime" ? null : row.periodEnd, extras: { email: row.extraEmail, ai: row.extraAi, site: row.extraSite } };
+  return { plan: planFromDb(row.plan), periodEnd: row.plan === "lifetime" ? null : row.periodEnd, extras: { email: row.extraEmail, site: row.extraSite, draft: row.extraDraft, resume_scan: row.extraScan } };
+}
+
+/** How many companies are on the user's list, and whether this one already is. */
+export async function countSavedCompanies(userId: string, companyId?: string) {
+  const [row] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      has: companyId ? sql<boolean>`bool_or(${pipelineEntries.companyId} = ${companyId})` : sql<boolean>`false`,
+    })
+    .from(pipelineEntries)
+    .where(eq(pipelineEntries.userId, userId));
+  return { total: row?.total ?? 0, alreadySaved: row?.has === true };
 }
 
 export async function findCounters(userId: string, keys: string[]) {
@@ -69,7 +81,7 @@ export async function commitReservation(userId: string, reservationId: string) {
 }
 
 /** Refund for a credit key from before reservations existed (a bare period key). */
-export async function legacyRefund(userId: string, periodKey: string, meter: Meter, amount: number) {
+export async function legacyRefund(userId: string, periodKey: string, meter: LedgerMeter, amount: number) {
   await db
     .update(usageCounters)
     .set({ count: sql`greatest(${usageCounters.count} - ${amount}, 0)` })

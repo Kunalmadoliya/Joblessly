@@ -53,24 +53,24 @@ describe.skipIf(!hasTestDb)("admin and blocked accounts", async () => {
   it("records every change an admin makes, with before and after", async () => {
     const userId = await newUser();
     await admin.changeUser(boss, userId, { action: "plan", plan: "pro", days: 30 });
-    await admin.changeUser(boss, userId, { action: "credits", site: 5, email: 0, ai: 2 });
+    await admin.changeUser(boss, userId, { action: "credits", site: 5, email: 0, draft: 2, resume_scan: 1 });
     await admin.changeUser(boss, userId, { action: "block", reason: "spam" });
     await admin.changeUser(boss, userId, { action: "unblock" });
 
     expect(await log(userId)).toEqual([
       { action: "plan", detail: { from: "free", to: "pro", days: 30 }, by: "boss@test.local" },
-      { action: "credits", detail: { from: { site: 0, email: 0, ai: 0 }, to: { site: 5, email: 0, ai: 2 } }, by: "boss@test.local" },
+      { action: "credits", detail: { from: { site: 0, email: 0, draft: 0, resume_scan: 0 }, to: { site: 5, email: 0, draft: 2, resume_scan: 1 } }, by: "boss@test.local" },
       { action: "block", detail: { reason: "spam" }, by: "boss@test.local" },
       { action: "unblock", detail: {}, by: "boss@test.local" },
     ]);
     const detail = await admin.userDetail(userId);
     expect(detail.actions.map((a) => a.action)).toEqual(["unblock", "block", "credits", "plan"]);
-    expect((await db.select().from(entitlements).where(eq(entitlements.userId, userId)))[0]).toMatchObject({ plan: "pro", extraSite: 5, extraAi: 2 });
+    expect((await db.select().from(entitlements).where(eq(entitlements.userId, userId)))[0]).toMatchObject({ plan: "pro", extraSite: 5, extraDraft: 2, extraScan: 1 });
   });
 
   it("gives 404 for a user that doesn't exist, and records nothing", async () => {
     await expect(admin.changeUser(boss, "t_missing", { action: "plan", plan: "power", days: 30 })).rejects.toMatchObject({ status: 404 });
-    await expect(admin.changeUser(boss, "t_missing", { action: "credits", site: 1, email: 1, ai: 1 })).rejects.toMatchObject({ status: 404 });
+    await expect(admin.changeUser(boss, "t_missing", { action: "credits", site: 1, email: 1, draft: 1, resume_scan: 1 })).rejects.toMatchObject({ status: 404 });
     expect(await log("t_missing")).toEqual([]);
   });
 

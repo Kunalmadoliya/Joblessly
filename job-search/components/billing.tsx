@@ -10,6 +10,7 @@ import { keys, useUsage, type Usage } from "@/lib/client/queries";
 import { shortDate } from "./format";
 import { AnimatePresence, motion } from "motion/react";
 import { CreditMeter } from "./motion";
+import { CreditUnitsTable } from "./credit-units";
 import { Badge, Button, PageHeader, Panel, cx } from "./ui";
 
 type Order = { orderId: string; amount: number; currency: string; keyId: string; name: string; email: string };
@@ -82,13 +83,13 @@ export function Billing() {
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       <PageHeader
         title="Plan"
-        description="Searches and AI actions come with your plan. The rest is free."
+        description="Company searches, AI email drafts and resume scans come with your plan. The rest is free."
       />
       <Panel title="What you have left" aside={usage && <Badge variant="soft" className="capitalize">{usage.plan}</Badge>}>
         {usage ? (
           <>
-            <div className="grid gap-6 sm:grid-cols-3">
-              {(["site", "ai", "email"] as Meter[]).map((k) => (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {(["site", "draft", "resume_scan", "email"] as Meter[]).map((k) => (
                 <CreditMeter key={k} meter={k} {...usage.meters[k]} />
               ))}
             </div>
@@ -156,6 +157,10 @@ export function Billing() {
           );
         })}
       </div>
+      <p className="mt-5 text-[13px] text-muted">Emails are sent from your own Gmail. Paid credits reset every 30 days.</p>
+      <Panel className="mt-5" title="What counts as what">
+        <CreditUnitsTable />
+      </Panel>
       <Panel tone="soft" className="mt-5" title="Free on every plan">
         <ul className="grid gap-x-8 gap-y-2.5 text-[14px] sm:grid-cols-2">
           {PLAN_INCLUDES.map((t) => (

@@ -1,8 +1,9 @@
 import { HttpError } from "@/lib/api";
 import { isAdminUser } from "@/lib/admins";
-import { METER_LABEL, PLANS, type Meter, type PlanId } from "@/lib/billing/plans";
+import { METER_LABEL, PLANS, type Meter, type PlanFeature, type PlanId } from "@/lib/billing/plans";
 import {
   commitReservation,
+  countSavedCompanies,
   findAbandonedReservations,
   findCounters,
   findEntitlement,
@@ -19,15 +20,15 @@ import { billingPeriod, effectivePlan, meterOfCounterKey, METERS, periodCounterK
 /** resetsAt: when this meter refills; null for Free credits, which never do. */
 export type MeterUsage = { used: number; limit: number; resetsAt: string | null; unlimited?: boolean };
 
-// Admins have no cap on searches and AI. Email keeps its daily cap: it protects their Gmail.
+// Admins have no cap on searches, drafts, resume scans or saved companies. Email keeps its daily cap: it protects their Gmail.
 const ADMIN_LIMIT = 1_000_000;
-const UNCAPPED_FOR_ADMINS: Meter[] = ["site", "ai"];
+const UNCAPPED_FOR_ADMINS: Meter[] = ["site", "draft", "resume_scan"];
 const limitFor = (meter: Meter, planLimit: number, admin: boolean) => (admin && UNCAPPED_FOR_ADMINS.includes(meter) ? ADMIN_LIMIT : planLimit);
 export type Usage = {
   plan: PlanId;
   /** once: Free, never refills. pass: ends at resetsAt. month: refills at resetsAt. */
   window: CreditWindow;
-  /** When company searches and AI actions refill (or the pass ends). */
+  /** When searches, drafts and resume scans refill (or the pass ends). */
   resetsAt: string | null;
   importRows: number;
   used: number;
@@ -51,7 +52,7 @@ async function periodFor(userId: string, now = new Date()) {
 export async function usage(userId: string): Promise<Usage> {
   const [p, admin] = await Promise.all([periodFor(userId), isAdminUser(userId)]);
   const rows = await findCounters(userId, METERS.map((m) => periodCounterKey(p, m)));
-  const resets = { email: p.emailResetsAt, ai: p.resetsAt, site: p.resetsAt };
+  const resets: Record<Meter, Date | null> = { email: p.emailResetsAt, site: p.resetsAt, draft: p.resetsAt, resume_scan: p.resetsAt };
   const meters = Object.fromEntries(
     METERS.map((m) => [
       m,
@@ -67,7 +68,7 @@ export async function usage(userId: string): Promise<Usage> {
     plan: p.plan,
     window: p.window,
     resetsAt: p.resetsAt?.toISOString() ?? null,
-    importRows: p.spec.importRows,
+    importRows: p.spec.bulkImport,
     used: meters.email.used,
     limit: meters.email.limit,
     meters,
@@ -125,6 +126,48 @@ export async function refund(userId: string, creditKey: string, amount = 1) {
 /** The work the credits paid for succeeded. Old-style keys have nothing to commit. */
 export async function commit(userId: string, creditKey: string | null | undefined) {
   if (creditKey && UUID.test(creditKey)) await commitReservation(userId, creditKey);
+}
+
+// ---- Plan limits that aren't credits ----------------------------------------
+
+/**
+ * How many more companies the user can put on their list. null: no limit (Power, admins).
+ * A company already on the list never counts against it.
+ */
+export async function savedCompaniesRoom(userId: string, companyId?: string): Promise<number | null> {
+  const [p, admin] = await Promise.all([periodFor(userId), isAdminUser(userId)]);
+  const cap = p.spec.savedCompanies;
+  if (cap === null || admin) return null;
+  const { total, alreadySaved } = await countSavedCompanies(userId, companyId);
+  return alreadySaved ? Math.max(1, cap - total) : Math.max(0, cap - total);
+}
+
+export const SAVED_COMPANIES_FULL = "saved_companies_full";
+
+/** Throws a 402 if the user's list is full. Pass companyId when adding a known company. */
+export async function assertRoomForCompany(userId: string, companyId?: string) {
+  const room = await savedCompaniesRoom(userId, companyId);
+  if (room !== null && room <= 0) {
+    const p = await periodFor(userId);
+    throw new HttpError(
+      402,
+      `You've saved ${p.spec.savedCompanies} companies, the most on the ${PLANS[p.plan].name} plan. Remove some from your board or pick a bigger plan.`,
+      SAVED_COMPANIES_FULL,
+    );
+  }
+}
+
+/** Does the user's current plan include this feature? Admins get every feature. */
+export async function hasFeature(userId: string, feature: PlanFeature) {
+  const [p, admin] = await Promise.all([periodFor(userId), isAdminUser(userId)]);
+  return admin || p.spec.features[feature];
+}
+
+/** Throws a 402 when the user's plan doesn't include the feature. */
+export async function requireFeature(userId: string, feature: PlanFeature, what: string) {
+  if (await hasFeature(userId, feature)) return;
+  const p = await periodFor(userId);
+  throw new HttpError(402, `${what} isn't in the ${PLANS[p.plan].name} plan. Pick a bigger plan to use it.`, "feature_locked");
 }
 
 /** Refund reservations whose job never finished. Run by a cron. */

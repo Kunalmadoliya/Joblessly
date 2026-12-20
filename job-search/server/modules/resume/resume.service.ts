@@ -64,7 +64,7 @@ export async function requestUpload(userId: string, input: UploadRequestInput) {
 // ---- Step 2 (API): the browser says the upload finished ---------------------
 
 /**
- * Check the uploaded file really is this user's private resume, take 1 AI credit,
+ * Check the uploaded file really is this user's private resume, take 1 resume scan,
  * and start parsing in the background. Calling it twice does nothing the second time.
  */
 export async function confirmUpload(userId: string, resumeId: string, fileId: string) {
@@ -87,7 +87,7 @@ export async function confirmUpload(userId: string, resumeId: string, fileId: st
     throw new HttpError(400, problem, "invalid_upload");
   }
 
-  const creditKey = aiEnabled() ? await spend(userId, "ai") : null;
+  const creditKey = aiEnabled() ? await spend(userId, "resume_scan") : null;
   const claimed = await transitionResume(userId, resumeId, "awaiting_upload", {
     status: "parsing",
     imagekitFileId: fileId,

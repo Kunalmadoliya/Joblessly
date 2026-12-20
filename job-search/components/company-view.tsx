@@ -178,7 +178,7 @@ function MoreContacts({ companyId, name, domain }: { companyId: string; name: st
   return (
     <div className="tile mt-6 rounded-xl p-5">
       <p className="font-semibold">Need more contacts?</p>
-      <p className="mt-0.5 text-[13px] text-muted">A web search uses 1 AI action.</p>
+      <p className="mt-0.5 text-[13px] text-muted">A web search uses 1 company search.</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button disabled={web.isPending} onClick={() => web.mutate()}>
           {web.isPending ? "Searching the web…" : "Search the web"}
@@ -372,7 +372,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
     <div ref={root} className="scroll-mt-24">
     <Panel
       title="Write an email"
-      description={`To ${to}. Each AI draft uses 1 AI action.`}
+      description={`To ${to}. A new AI draft uses 1 draft credit. Up to 3 rewrites are free.`}
       aside={<button className="font-semibold text-muted hover:text-ink" onClick={onClose}>Close</button>}
     >
       <div className="flex flex-col gap-2 sm:flex-row">

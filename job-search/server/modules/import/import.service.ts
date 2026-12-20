@@ -3,7 +3,7 @@ import { HttpError } from "@/lib/api";
 import { rateLimit } from "@/server/cache/rate-limit";
 import { inngest } from "@/server/inngest/client";
 import { crawlRequested, importRequested } from "@/server/inngest/events";
-import { refund, reserve, usage } from "@/server/modules/billing/billing.service";
+import { refund, reserve, savedCompaniesRoom, usage } from "@/server/modules/billing/billing.service";
 import { upsertCompanyByDomain } from "@/server/modules/companies/companies.repository";
 import { ensureEntry } from "@/server/modules/pipeline/pipeline.service";
 import { createRun, findRun, markRunDone, markRunRunning } from "@/server/modules/runs/runs.repository";
@@ -17,6 +17,7 @@ type ImportInput = { rows: PlannedRow[]; skipped: Skipped[] };
 export const IMPORT_CHUNK = 50;
 
 const NO_CREDIT = "No company searches left. Recharge to import more.";
+const LIST_FULL = "Not added: your list is full for your plan. Remove some companies or pick a bigger plan.";
 const NO_CREDIT_ADDED = "Added without reading its website: no company searches left.";
 
 // ---- API: the browser uploads a file ----------------------------------------
@@ -69,6 +70,10 @@ export async function importChunk(userId: string, runId: string, chunk: number):
     if (!row.domain) {
       // No website known: look the company up by name (a crawl), unless the file already asked to.
       if (!row.crawl) continue;
+      if ((await savedCompaniesRoom(userId)) === 0) {
+        report.skipped.push({ row: row.row, reason: LIST_FULL });
+        continue;
+      }
       const queued = await queueCrawlOnce(userId, runId, row, null);
       if (queued) report.queued++;
       else report.skipped.push({ row: row.row, reason: NO_CREDIT });
@@ -76,6 +81,11 @@ export async function importChunk(userId: string, runId: string, chunk: number):
     }
 
     const company = await upsertCompanyByDomain(row.domain, row.company);
+    // A company already on the list always fits, so a retried chunk never skips rows it added.
+    if ((await savedCompaniesRoom(userId, company.id)) === 0) {
+      report.skipped.push({ row: row.row, reason: LIST_FULL });
+      continue;
+    }
     const contactIds = await addImportedContacts(company.id, row.email, row.phone);
     const entryId = await ensureEntry(userId, company.id, contactIds[0]);
     if (row.notes) await setEntryNotes(userId, entryId, row.notes);

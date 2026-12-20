@@ -326,14 +326,15 @@ function CallsPanel() {
 
 function CreditsPanel() {
   const { data: u } = useUsage();
-  // Buying a plan adds searches and AI actions; the email limit is daily, so it doesn't count here.
-  const empty = u ? [u.meters.site, u.meters.ai].some((m) => m.used >= m.limit) : false;
+  // Buying a plan adds searches, drafts and resume scans; the email limit is daily, so it doesn't count here.
+  const empty = u ? [u.meters.site, u.meters.draft].some((m) => m.used >= m.limit) : false;
   return (
     <Panel title="Credits" aside={u && <Badge variant="soft" className="h-8 px-3.5 capitalize">{u.plan} plan</Badge>}>
       {u ? (
         <div className="space-y-4">
           <CreditMeter compact meter="site" {...u.meters.site} />
-          <CreditMeter compact meter="ai" {...u.meters.ai} />
+          <CreditMeter compact meter="draft" {...u.meters.draft} />
+          <CreditMeter compact meter="resume_scan" {...u.meters.resume_scan} />
           <CreditMeter compact meter="email" {...u.meters.email} />
         </div>
       ) : (

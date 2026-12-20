@@ -1,6 +1,7 @@
 import { count, desc, eq, gte, ilike, or, sql, sum } from "drizzle-orm";
 import type { PlanId } from "@/lib/billing/plans";
 import { db } from "@/lib/db";
+import type { Extras } from "@/server/modules/billing/periods";
 import { adminActions, callbacks, crawlJobs, emails, entitlements, payments, session, user } from "@/lib/db/schema";
 
 // Database access for the admin area. Reads across all users; only admin routes call it.
@@ -56,7 +57,7 @@ export async function listUsers(q: string) {
       periodEnd: entitlements.periodEnd,
       banned: user.banned,
       searches30: sql<number>`(select coalesce(sum(amount),0)::int from usage_events e where e.user_id = ${user.id} and e.meter = 'site' and e.created_at > now() - interval '30 days')`,
-      ai30: sql<number>`(select coalesce(sum(amount),0)::int from usage_events e where e.user_id = ${user.id} and e.meter = 'ai' and e.created_at > now() - interval '30 days')`,
+      ai30: sql<number>`(select coalesce(sum(amount),0)::int from usage_events e where e.user_id = ${user.id} and e.meter in ('ai', 'draft', 'resume_scan') and e.created_at > now() - interval '30 days')`,
       lastActive: sql<string | null>`(select max(s.updated_at) from session s where s.user_id = ${user.id})`,
       sent: sql<number>`(select count(*)::int from emails e where e.user_id = ${user.id} and e.status = 'sent')`,
       companies: sql<number>`(select count(*)::int from pipeline_entries p where p.user_id = ${user.id})`,
@@ -105,13 +106,13 @@ export async function dailySeries(userId?: string): Promise<DayPoint[]> {
       (select count(*) from "user" u where (u.created_at at time zone 'Asia/Kolkata')::date = d ${userId ? sql`and u.id = ${userId}` : sql``})::int as signups,
       (select coalesce(sum(amount), 0) from usage_events e where e.meter = 'site' and (e.created_at at time zone 'Asia/Kolkata')::date = d ${only})::int as searches,
       (select coalesce(sum(amount), 0) from usage_events e where e.meter = 'email' and (e.created_at at time zone 'Asia/Kolkata')::date = d ${only})::int as emails,
-      (select coalesce(sum(amount), 0) from usage_events e where e.meter = 'ai' and (e.created_at at time zone 'Asia/Kolkata')::date = d ${only})::int as ai
+      (select coalesce(sum(amount), 0) from usage_events e where e.meter in ('ai', 'draft', 'resume_scan') and (e.created_at at time zone 'Asia/Kolkata')::date = d ${only})::int as ai
     from days order by d`);
   return (res.rows as DayPoint[]).map((r) => ({ day: r.day, signups: Number(r.signups), searches: Math.max(0, Number(r.searches)), emails: Math.max(0, Number(r.emails)), ai: Math.max(0, Number(r.ai)) }));
 }
 
-export async function setExtrasRow(userId: string, extras: { site: number; email: number; ai: number }) {
-  const set = { extraSite: extras.site, extraEmail: extras.email, extraAi: extras.ai };
+export async function setExtrasRow(userId: string, extras: Extras) {
+  const set = { extraSite: extras.site, extraEmail: extras.email, extraDraft: extras.draft, extraScan: extras.resume_scan };
   await db.insert(entitlements).values({ userId, plan: "free", ...set }).onConflictDoUpdate({ target: entitlements.userId, set });
 }
 
@@ -136,7 +137,7 @@ export async function userTotals(id: string) {
       (select count(*) from pipeline_entries where user_id = ${id})::int as companies,
       (select count(*) from emails where user_id = ${id} and status = 'sent')::int as sent,
       (select coalesce(sum(amount),0) from usage_events where user_id = ${id} and meter = 'site')::int as searches,
-      (select coalesce(sum(amount),0) from usage_events where user_id = ${id} and meter = 'ai')::int as ai,
+      (select coalesce(sum(amount),0) from usage_events where user_id = ${id} and meter in ('ai', 'draft', 'resume_scan'))::int as ai,
       (select count(*) from user_memories where user_id = ${id})::int as memories,
       (select max(updated_at) from session where user_id = ${id}) as last_active`);
   const t = res.rows[0] as Record<string, unknown>;

@@ -1,4 +1,5 @@
 import { relations } from "drizzle-orm";
+import type { LedgerMeter } from "@/lib/billing/plans";
 import {
   boolean,
   index,
@@ -220,6 +221,8 @@ export const emails = pgTable(
     subject: text("subject").notNull(),
     body: text("body").notNull(),
     status: emailStatus("status").default("draft").notNull(),
+    // AI rewrites of this draft so far; the first FREE_REGENERATIONS use no credit.
+    regenerations: integer("regenerations").default(0).notNull(),
     gmailMessageId: text("gmail_message_id"),
     gmailThreadId: text("gmail_thread_id"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
@@ -399,7 +402,10 @@ export const entitlements = pgTable("entitlements", {
   periodEnd: timestamp("period_end", { withTimezone: true }),
   extraSite: integer("extra_site").default(0).notNull(),
   extraEmail: integer("extra_email").default(0).notNull(),
+  // Old shared AI pool, from before drafts and resume scans were split. No longer read.
   extraAi: integer("extra_ai").default(0).notNull(),
+  extraDraft: integer("extra_draft").default(0).notNull(),
+  extraScan: integer("extra_scan").default(0).notNull(),
   ...timestamps,
 });
 
@@ -481,7 +487,7 @@ export const usageEvents = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    meter: text("meter").$type<"email" | "ai" | "site">().notNull(),
+    meter: text("meter").$type<LedgerMeter>().notNull(),
     amount: integer("amount").default(1).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -499,7 +505,7 @@ export const creditReservations = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    meter: text("meter").$type<"email" | "ai" | "site">().notNull(),
+    meter: text("meter").$type<LedgerMeter>().notNull(),
     periodKey: text("period_key").notNull(),
     amount: integer("amount").notNull(),
     status: reservationStatus("status").default("reserved").notNull(),

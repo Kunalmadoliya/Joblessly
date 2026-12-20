@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { companies, emails, user } from "@/lib/db/schema";
 
@@ -14,6 +14,36 @@ export async function findEmail(userId: string, id: string): Promise<EmailRow | 
  * Save a draft. A redraft to the same company and address replaces the unsent
  * draft instead of piling up new ones.
  */
+/** The unsent draft to this address at this company, if there is one. */
+export async function findOpenDraft(userId: string, companyId: string, toAddress: string) {
+  return (
+    (await db.query.emails.findFirst({
+      where: and(eq(emails.userId, userId), eq(emails.companyId, companyId), eq(emails.toAddress, toAddress), eq(emails.status, "draft")),
+    })) ?? null
+  );
+}
+
+/**
+ * Count one free AI rewrite of a draft, if it has any left. One atomic statement,
+ * so parallel requests can't take more than `freeLimit`. True when this rewrite is free.
+ */
+export async function claimFreeRegeneration(userId: string, emailId: string, freeLimit: number) {
+  const rows = await db
+    .update(emails)
+    .set({ regenerations: sql`${emails.regenerations} + 1` })
+    .where(and(eq(emails.id, emailId), eq(emails.userId, userId), eq(emails.status, "draft"), lt(emails.regenerations, freeLimit)))
+    .returning({ id: emails.id });
+  return rows.length > 0;
+}
+
+/** Give back a free rewrite whose draft run failed. */
+export async function returnFreeRegeneration(userId: string, emailId: string) {
+  await db
+    .update(emails)
+    .set({ regenerations: sql`greatest(${emails.regenerations} - 1, 0)` })
+    .where(and(eq(emails.id, emailId), eq(emails.userId, userId)));
+}
+
 export async function upsertDraft(userId: string, companyId: string, toAddress: string, content: { subject: string; body: string }) {
   const existing = await db.query.emails.findFirst({
     where: and(eq(emails.userId, userId), eq(emails.companyId, companyId), eq(emails.toAddress, toAddress), eq(emails.status, "draft")),

@@ -13,7 +13,7 @@ describe("effectivePlan", () => {
   });
 
   it.each(["student", "pro", "power"] as const)("falls back to free when a %s pass has ended, keeping extras", (plan) => {
-    const extras = { email: 5, ai: 0, site: 2 };
+    const extras = { email: 5, site: 2, draft: 0, resume_scan: 1 };
     const out = effectivePlan({ plan, periodEnd: at("2026-12-01T00:00:00Z"), extras }, now);
     expect(out).toEqual({ plan: "free", periodEnd: null, extras });
   });
@@ -40,19 +40,20 @@ describe("billingPeriod", () => {
     const p = billingPeriod(free, now);
     expect(p).toMatchObject({ window: "once", base: "once", resetsAt: null });
     expect(billingPeriod(free, at("2027-06-01T00:00:00Z")).base).toBe("once");
-    expect(p.spec.limits).toEqual({ email: 20, ai: 5, site: 10 });
+    expect(p.spec.limits).toEqual({ email: 10, site: 10, draft: 3, resume_scan: 2 });
   });
 
   it("runs a pass until its end date and adds extras to the limits", () => {
     const end = at("2027-01-10T05:00:00Z");
-    const p = billingPeriod({ plan: "pro", periodEnd: end, extras: { email: 10, ai: 1, site: 0 } }, now);
+    const p = billingPeriod({ plan: "pro", periodEnd: end, extras: { email: 10, site: 0, draft: 1, resume_scan: 2 } }, now);
     expect(p).toMatchObject({ window: "pass", base: `p:${end.toISOString()}`, resetsAt: end });
-    expect(p.spec.limits).toEqual({ email: 60, ai: 51, site: 80 });
+    expect(p.spec.limits).toEqual({ email: 70, site: 80, draft: 41, resume_scan: 12 });
   });
 
   it.each([
-    ["student", { email: 50, ai: 20, site: 30 }],
-    ["power", { email: 50, ai: 100, site: 150 }],
+    ["student", { email: 30, site: 30, draft: 15, resume_scan: 5 }],
+    ["pro", { email: 60, site: 80, draft: 40, resume_scan: 10 }],
+    ["power", { email: 100, site: 150, draft: 80, resume_scan: 20 }],
   ] as const)("gives %s its limits", (plan, limits) => {
     expect(billingPeriod({ plan, periodEnd: at("2027-01-10T05:00:00Z"), extras: NO_EXTRAS }, now).spec.limits).toEqual(limits);
   });
@@ -80,11 +81,19 @@ describe("billingPeriod", () => {
 describe("counter keys", () => {
   it("keeps email keys bare and prefixes the others", () => {
     expect(counterKey("email", "d:2026-12-17")).toBe("d:2026-12-17");
-    expect(counterKey("ai", "once")).toBe("ai:once");
+    expect(counterKey("draft", "once")).toBe("draft:once");
+    expect(counterKey("resume_scan", "once")).toBe("resume_scan:once");
     expect(counterKey("site", "m:2026-12")).toBe("site:m:2026-12");
   });
 
-  it.each(["email", "ai", "site"] as const)("reads the meter back from a %s key", (m) => {
+  it.each(["email", "site", "draft", "resume_scan"] as const)("reads the meter back from a %s key", (m) => {
     expect(meterOfCounterKey(counterKey(m, "p:2027-01-10T05:00:00.000Z"))).toBe(m);
+  });
+});
+
+describe("old counter keys", () => {
+  it("still reads the meter of a key from before drafts and scans were split", () => {
+    expect(meterOfCounterKey("ai:once")).toBe("ai");
+    expect(meterOfCounterKey("ai:p:2027-01-10T05:00:00.000Z")).toBe("ai");
   });
 });

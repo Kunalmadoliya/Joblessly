@@ -1,4 +1,4 @@
-import { PLANS, type Meter, type PlanId, type PlanSpec } from "@/lib/billing/plans";
+import { PLANS, type LedgerMeter, type Meter, type PlanId, type PlanSpec } from "@/lib/billing/plans";
 
 // Pure billing-period math. No database, no clock: `now` is passed in, so it's unit tested.
 // Free: credits given once, never refilled. Student/Pro/Power: one 30-day pass until periodEnd.
@@ -8,10 +8,10 @@ import { PLANS, type Meter, type PlanId, type PlanSpec } from "@/lib/billing/pla
 const IST_OFFSET_MS = 5.5 * 3600_000;
 const DAY_MS = 86_400_000;
 
-export const METERS: Meter[] = ["email", "ai", "site"];
+export const METERS: Meter[] = ["email", "site", "draft", "resume_scan"];
 
 export type Extras = Record<Meter, number>;
-export const NO_EXTRAS: Extras = { email: 0, ai: 0, site: 0 };
+export const NO_EXTRAS: Extras = { email: 0, site: 0, draft: 0, resume_scan: 0 };
 
 export type Entitlement = { plan: PlanId; periodEnd: Date | null; extras: Extras };
 
@@ -21,7 +21,7 @@ export type BillingPeriod = {
   plan: PlanId;
   spec: PlanSpec; // limits include any extra credits given
   window: CreditWindow;
-  base: string; // identifies the credit period; part of the ai and site counter keys
+  base: string; // identifies the credit period; part of the credit counter keys
   resetsAt: Date | null; // null: Free credits never refill
   emailBase: string; // today (IST); the email counter key
   emailResetsAt: Date;
@@ -46,11 +46,7 @@ export function billingPeriod(ent: Entitlement, now: Date): BillingPeriod {
   const base = PLANS[ent.plan];
   const spec: PlanSpec = {
     ...base,
-    limits: {
-      email: base.limits.email + ent.extras.email,
-      ai: base.limits.ai + ent.extras.ai,
-      site: base.limits.site + ent.extras.site,
-    },
+    limits: Object.fromEntries(METERS.map((m) => [m, base.limits[m] + ent.extras[m]])) as Record<Meter, number>,
   };
   const today = istDayIndex(now);
   const email = { emailBase: `d:${new Date(today * DAY_MS).toISOString().slice(0, 10)}`, emailResetsAt: istMidnight(today + 1) };
@@ -73,4 +69,8 @@ export const counterKey = (meter: Meter, base: string) => (meter === "email" ? b
 /** The counter key a meter uses in this period: email counts per day, the others per credit period. */
 export const periodCounterKey = (p: BillingPeriod, meter: Meter) => counterKey(meter, meter === "email" ? p.emailBase : p.base);
 
-export const meterOfCounterKey = (key: string): Meter => (key.startsWith("ai:") ? "ai" : key.startsWith("site:") ? "site" : "email");
+/** The meter a counter key belongs to. Keys from before the split may still say "ai". */
+export function meterOfCounterKey(key: string): LedgerMeter {
+  const prefix = key.split(":")[0];
+  return (["site", "draft", "resume_scan", "ai"] as const).find((m) => m === prefix) ?? "email";
+}

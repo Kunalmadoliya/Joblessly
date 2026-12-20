@@ -135,7 +135,7 @@ function StartProfile({ resume, onManual }: { resume: ResumeUpload; onManual: ()
     >
       <p className="font-display text-[22px] font-semibold tracking-[-0.02em]">Start with your resume</p>
       <p className="mx-auto mt-2 max-w-md text-[14px] text-muted">
-        Drop a PDF or Word file and AI fills in your profile. Uses 1 AI action.
+        Drop a PDF or Word file and AI fills in your profile. Uses 1 resume scan.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <Button className="h-11" disabled={resume.busy} onClick={resume.pick}>
