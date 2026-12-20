@@ -349,7 +349,19 @@ export const userProfiles = pgTable("user_profiles", {
   ...timestamps,
 });
 
-export const resumeStatus = pgEnum("resume_status", ["awaiting_upload", "parsing", "parsed", "failed"]);
+// checking: the resume gate is deciding. invalid_file, no_text, not_resume: rejected, file deleted.
+// needs_confirmation: the gate wasn't sure; the user may confirm once.
+export const resumeStatus = pgEnum("resume_status", [
+  "awaiting_upload",
+  "parsing",
+  "parsed",
+  "failed",
+  "checking",
+  "invalid_file",
+  "no_text",
+  "not_resume",
+  "needs_confirmation",
+]);
 
 export type ResumeParsed = { headline: string; targetRoles: string; signature: string; facts: number };
 
@@ -372,6 +384,11 @@ export const resumes = pgTable(
     parsed: jsonb("parsed").$type<ResumeParsed>(),
     creditKey: text("credit_key"),
     error: text("error"),
+    // What the resume gate decided. Only the type and confidence are kept, never content.
+    docType: text("doc_type"),
+    gateConfidence: real("gate_confidence"),
+    gateReason: text("gate_reason"),
+    overrideUsed: boolean("override_used").default(false).notNull(),
     ...timestamps,
   },
   (t) => [index("resumes_user_idx").on(t.userId, t.createdAt)],

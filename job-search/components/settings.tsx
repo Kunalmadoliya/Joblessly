@@ -8,7 +8,7 @@ import { useRef, useState } from "react";
 import { authClient, useSession } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
 import { keys, useGmail, useMemories, useProfile, type CandidateType, type Profile, type ProfileFields } from "@/lib/client/queries";
-import { uploadResume } from "@/lib/client/resume-upload";
+import { confirmResume, ResumeNeedsConfirmation, uploadResume } from "@/lib/client/resume-upload";
 import { timeAgo } from "./format";
 import { profileFormInput } from "@/lib/validators";
 import { EASE_OUT, Segmented } from "./motion";
@@ -50,7 +50,7 @@ function ProfileCard({ profile }: { profile: Profile }) {
 
   return (
     <div>
-      <input ref={inputRef} type="file" accept=".pdf,.docx,.txt,.md" className="sr-only" id="resume-file" onChange={(e) => e.target.files?.[0] && resume.read(e.target.files[0])} />
+      <input ref={inputRef} type="file" accept=".pdf,.docx" className="sr-only" id="resume-file" onChange={(e) => e.target.files?.[0] && resume.read(e.target.files[0])} />
       <AnimatePresence>
         {(note || resume.error) && (
           <motion.p
@@ -65,6 +65,19 @@ function ProfileCard({ profile }: { profile: Profile }) {
           </motion.p>
         )}
       </AnimatePresence>
+      {resume.unsure && (
+        <div role="alert" className="mb-4 rounded-[10px] border border-line-strong bg-sheet px-4 py-3 text-[13px]">
+          <p className="font-medium">{resume.unsure.message}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" disabled={resume.busy} onClick={() => void resume.confirm()}>
+              {resume.busy ? "Reading…" : "Yes, it's my resume"}
+            </Button>
+            <Button size="sm" tone="ghost" disabled={resume.busy} onClick={() => { resume.dismiss(); resume.pick(); }}>
+              Upload a different file
+            </Button>
+          </div>
+        </div>
+      )}
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={mode} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
           {mode === "view" ? (
@@ -102,24 +115,30 @@ function useResumeUpload(onRead: (msg: string) => void) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The resume gate wasn't sure: the user may confirm this upload once.
+  const [unsure, setUnsure] = useState<{ resumeId: string; message: string } | null>(null);
 
-  async function read(file: File) {
+  async function run(work: () => Promise<{ facts: number }>) {
     setBusy(true);
     setError(null);
+    setUnsure(null);
     try {
-      const r = await uploadResume(file);
+      const r = await work();
       await qc.invalidateQueries({ queryKey: keys.profile });
       qc.invalidateQueries({ queryKey: keys.memories });
       qc.invalidateQueries({ queryKey: keys.usage });
       onRead(r.facts ? `Resume read. ${r.facts} facts saved for your emails.` : "Resume read and saved.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed. Try again.");
+      if (e instanceof ResumeNeedsConfirmation && e.canConfirm) setUnsure({ resumeId: e.resumeId, message: e.message });
+      else setError(e instanceof Error ? e.message : "Upload failed. Try again.");
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
     }
   }
-  return { inputRef, busy, error, read, pick: () => inputRef.current?.click() };
+  const read = (file: File) => run(() => uploadResume(file));
+  const confirm = () => unsure && run(() => confirmResume(unsure.resumeId));
+  return { inputRef, busy, error, unsure, read, confirm, dismiss: () => setUnsure(null), pick: () => inputRef.current?.click() };
 }
 
 function StartProfile({ resume, onManual }: { resume: ResumeUpload; onManual: () => void }) {

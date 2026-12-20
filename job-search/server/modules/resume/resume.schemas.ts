@@ -2,7 +2,8 @@ import { z } from "zod";
 
 export const RESUME_MAX_BYTES = 5 * 1024 * 1024;
 
-const ALLOWED = [".pdf", ".docx", ".txt", ".md"] as const;
+// The resume gate reads only PDF and Word files.
+const ALLOWED = [".pdf", ".docx"] as const;
 export const hasAllowedExtension = (fileName: string) => ALLOWED.some((ext) => fileName.toLowerCase().endsWith(ext));
 
 export const uploadRequestInput = z.object({
@@ -11,7 +12,7 @@ export const uploadRequestInput = z.object({
     .trim()
     .min(1)
     .max(200)
-    .refine(hasAllowedExtension, "Upload a PDF, Word (.docx) or text file."),
+    .refine(hasAllowedExtension, "Upload your resume as a PDF or Word (.docx) file."),
   size: z.number().int().positive().max(RESUME_MAX_BYTES, "The file is over 5 MB."),
   mime: z.string().max(120).default(""),
 });

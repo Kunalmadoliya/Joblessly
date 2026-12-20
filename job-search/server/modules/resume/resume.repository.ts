@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, lt, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { resumes } from "@/lib/db/schema";
 
@@ -86,19 +86,29 @@ export async function listStoredFileIds(userId: string) {
   return new Set(rows.map((r) => r.fileId!));
 }
 
-/** Resumes stuck in "parsing" since before `before` (the background job was lost). */
+/** Resumes stuck in "checking" or "parsing" since before `before` (the background job was lost). */
 export async function findStuckParsing(before: Date) {
   return db
     .select({ id: resumes.id, userId: resumes.userId })
     .from(resumes)
-    .where(and(eq(resumes.status, "parsing"), lt(resumes.updatedAt, before)));
+    .where(and(inArray(resumes.status, ["checking", "parsing"]), lt(resumes.updatedAt, before)));
 }
 
-/** Failed resumes, last changed before `before`, that still hold a stored file. */
+/** Failed or never-confirmed resumes, last changed before `before`, that still hold a stored file. */
 export async function findFailedWithFiles(before: Date) {
   const rows = await db
     .select({ id: resumes.id, userId: resumes.userId, fileId: resumes.imagekitFileId })
     .from(resumes)
-    .where(and(eq(resumes.status, "failed"), isNotNull(resumes.imagekitFileId), lt(resumes.updatedAt, before)));
+    .where(and(inArray(resumes.status, ["failed", "needs_confirmation"]), isNotNull(resumes.imagekitFileId), lt(resumes.updatedAt, before)));
   return rows as { id: string; userId: string; fileId: string }[];
+}
+
+/** The user's latest finished uploads, newest first, for the rejection cooldown. */
+export async function findRecentResumeOutcomes(userId: string, limit: number) {
+  return db
+    .select({ status: resumes.status, updatedAt: resumes.updatedAt })
+    .from(resumes)
+    .where(and(eq(resumes.userId, userId), ne(resumes.status, "awaiting_upload")))
+    .orderBy(desc(resumes.createdAt))
+    .limit(limit);
 }

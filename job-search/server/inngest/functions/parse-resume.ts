@@ -1,14 +1,16 @@
 import { NonRetriableError } from "inngest";
 import {
   buildProfileFromResume,
-  extractResumeText,
   failResumeParse,
   removeOlderResumes,
+  runResumeGate,
   UnreadableResume,
 } from "@/server/modules/resume/resume.service";
 import { inngest } from "../client";
 import { cancelOnAccountDeleted, resumeUploaded, resumeUploadedData } from "../events";
 
+// Gate first, extraction only if the gate passes. A rejected or unsure file stops after
+// the gate: nothing is extracted and no resume scan is used.
 export const parseResume = inngest.createFunction(
   {
     id: "parse-resume",
@@ -24,24 +26,25 @@ export const parseResume = inngest.createFunction(
   },
   async ({ event, step }) => {
     const { userId, resumeId } = event.data;
-    await step.run("extract-text", async () => {
+    const gate = await step.run("gate", async () => {
       try {
-        await extractResumeText(userId, resumeId);
+        return await runResumeGate(userId, resumeId);
       } catch (err) {
-        // A file with no readable text won't get better on retry.
         if (err instanceof UnreadableResume) throw new NonRetriableError(err.message, { cause: err });
         throw err;
       }
     });
+    if (gate !== "extract") return { gate };
+
     await step.run("build-profile", async () => {
       try {
         await buildProfileFromResume(userId, resumeId);
       } catch (err) {
-        // "Not a resume" won't change on retry.
         if (err instanceof UnreadableResume) throw new NonRetriableError(err.message, { cause: err });
         throw err;
       }
     });
     await step.run("remove-older-files", () => removeOlderResumes(userId, resumeId));
+    return { gate };
   },
 );

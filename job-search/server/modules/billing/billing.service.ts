@@ -92,6 +92,14 @@ export async function spend(userId: string, meter: Meter, amount = 1): Promise<s
   throw new HttpError(402, outOfCreditsMessage(meter, left, m, u), "quota_exceeded");
 }
 
+/** Throws the same 402 as spend() when the user has none of this credit left, without taking one. */
+export async function ensureCredits(userId: string, meter: Meter, amount = 1) {
+  const u = await usage(userId);
+  const m = u.meters[meter];
+  const left = Math.max(0, m.limit - m.used);
+  if (left < amount) throw new HttpError(402, outOfCreditsMessage(meter, left, m, u), "quota_exceeded");
+}
+
 function outOfCreditsMessage(meter: Meter, left: number, m: MeterUsage, u: Usage) {
   const label = METER_LABEL[meter];
   // Email isn't bought: the daily cap protects the user's Gmail, so the answer is to wait.
