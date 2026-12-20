@@ -532,7 +532,7 @@ function Closing() {
 const FOOTER = [
   { title: "Product", links: [["How it works", "#how"], ["Who it’s for", "#who"], ["Pricing", "#pricing"]] },
   { title: "Account", links: [["Sign in", "/sign-in"], ["Start free", "/sign-up"]] },
-  { title: "Trust", links: [["Privacy", "#privacy"]] },
+  { title: "Trust", links: [["Privacy policy", "/privacy"], ["Terms of service", "/terms"]] },
 ] as const;
 
 function Footer() {
