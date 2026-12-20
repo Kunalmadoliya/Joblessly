@@ -69,3 +69,15 @@ describe("buildMime with an attachment", () => {
     expect(lines.filter((l) => /^[A-Za-z0-9+/=]{76}$/.test(l)).length).toBeGreaterThan(3);
   });
 });
+
+describe("thread replies", () => {
+  it("adds In-Reply-To and References for a follow-up", () => {
+    const mime = buildMime({ ...msg, inReplyTo: "<abc123@mail.gmail.com>" });
+    expect(mime).toContain("In-Reply-To: <abc123@mail.gmail.com>\r\n");
+    expect(mime).toContain("References: <abc123@mail.gmail.com>\r\n");
+  });
+  it("ignores a malformed or injected Message-ID", () => {
+    expect(buildMime({ ...msg, inReplyTo: "<a@b>\r\nBcc: x@evil.com" })).not.toContain("In-Reply-To");
+    expect(buildMime({ ...msg, inReplyTo: "no-brackets@b" })).not.toContain("In-Reply-To");
+  });
+});

@@ -2,7 +2,9 @@ import { NonRetriableError } from "inngest";
 import { HttpError } from "@/lib/api";
 import { isBlocked } from "@/server/modules/account/account.repository";
 import { commit, refund } from "@/server/modules/billing/billing.service";
-import { GmailNotConnected, sendGmail } from "@/server/modules/gmail/gmail.service";
+import { GmailNotConnected, sendGmail, sentMessageId } from "@/server/modules/gmail/gmail.service";
+import { findSentEmailInThread } from "@/server/modules/replies/replies.repository";
+import { followUpSent, scheduleFollowUp } from "@/server/modules/replies/replies.service";
 import { GmailApiError } from "@/server/integrations/gmail-api";
 import { downloadFile } from "@/server/integrations/imagekit";
 import { findLatestParsedResume } from "@/server/modules/resume/resume.repository";
@@ -43,9 +45,12 @@ export async function sendApprovedEmail({ emailId, userId, periodKey, attachResu
   const fromName = await findUserName(userId);
   const attachment = attachResume ? await resumeAttachment(userId) : undefined;
 
+  // A follow-up replies in the first email's Gmail thread.
+  const thread = email.kind === "follow_up" ? await threadReply(userId, email.gmailThreadId) : {};
+
   let res: Awaited<ReturnType<typeof sendGmail>>;
   try {
-    res = await sendGmail(userId, { to: email.toAddress, subject: email.subject, body, fromName, attachment });
+    res = await sendGmail(userId, { to: email.toAddress, subject: email.subject, body, fromName, attachment, ...thread });
   } catch (err) {
     // Retrying won't help until the user reconnects Gmail.
     if (err instanceof GmailNotConnected) throw new NonRetriableError(err.message, { cause: err });
@@ -64,7 +69,17 @@ export async function sendApprovedEmail({ emailId, userId, periodKey, attachResu
   await logActivity(userId, entryId, "email_sent", `Emailed ${email.toAddress}: "${email.subject}"`, { emailId });
   await moveEntry(userId, entryId, "awaiting", "email sent");
   await publish(userId, { type: "email.sent", emailId, companyId: email.companyId });
+  if (email.kind === "follow_up") await followUpSent(userId, emailId);
+  else await scheduleFollowUp(userId, email).catch((err) => console.error("Couldn't schedule the follow-up", err));
   return { skipped: false };
+}
+
+/** Thread details for a reply: Gmail's thread id and the first message's Message-ID. */
+async function threadReply(userId: string, threadId: string | null) {
+  if (!threadId) return {};
+  const first = await findSentEmailInThread(userId, threadId);
+  const inReplyTo = first?.gmailMessageId ? await sentMessageId(userId, first.gmailMessageId) : null;
+  return { threadId, ...(inReplyTo ? { inReplyTo } : {}) };
 }
 
 /** The user's latest resume as a file to attach. The email says it's attached, so a missing file stops the send. */

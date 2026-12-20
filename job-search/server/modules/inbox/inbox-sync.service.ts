@@ -4,12 +4,16 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { companies, emails, inboxMessages, userProfiles } from "@/lib/db/schema";
 import { remember } from "@/server/modules/memory/memory.service";
-import { decide } from "@/server/modules/inbox/classify";
-import { addLabel, archiveWithLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox } from "@/server/modules/gmail/gmail.service";
+import { decide, type Decision } from "@/server/modules/inbox/classify";
+import { addLabel, archiveWithLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox, type InboxItem } from "@/server/modules/gmail/gmail.service";
 import { ensureEntry, logActivity, moveEntry } from "@/server/modules/pipeline/pipeline.service";
 import { autoMoveAllowed, statusForReply } from "@/server/modules/pipeline/transitions";
 import { findEntry } from "@/server/modules/pipeline/pipeline.repository";
 import { publish } from "@/server/realtime/publish";
+import { features } from "@/lib/env";
+import { findSentEmailInThread } from "@/server/modules/replies/replies.repository";
+import { handleBounce, handleReply, replyTrackingOn } from "@/server/modules/replies/replies.service";
+import { isBounceMessage } from "@/server/modules/replies/reply-rules";
 
 
 const OUTCOME_TEXT: Record<string, string> = {
@@ -52,11 +56,24 @@ export async function syncInbox(userId: string) {
   let newCount = 0;
   let replies = 0;
   let archived = 0;
+  const tracking = await replyTrackingOn(userId);
 
   for (const m of items) {
     if (seenIds.has(m.id)) continue;
     newCount++;
-    const d = await decide(userId, m, () => getBodyText(accessToken, m.id));
+    // The body is read at most once, only while processing, and never stored.
+    let bodyText: Promise<string> | null = null;
+    const readBody = () => (bodyText ??= getBodyText(accessToken, m.id));
+
+    // Behind GMAIL_SYNC_ENABLED: replies and bounces in threads this user started.
+    const sent = features.gmailSync() ? await findSentEmailInThread(userId, m.threadId) : null;
+    if (sent && isBounceMessage(m)) {
+      await handleBounce(userId, sent);
+      await recordMessage(userId, m, { category: "noise", outcome: null, confidence: 1, decidedBy: "thread", needsReview: false, companyId: sent.companyId }, !m.labelIds.includes("INBOX"));
+      continue;
+    }
+
+    const d = await decide(userId, m, readBody);
 
     let isArchived = !m.labelIds.includes("INBOX");
     if (d.category === "noise" && !isArchived && !d.needsReview) {
@@ -71,28 +88,13 @@ export async function syncInbox(userId: string) {
       await addLabel(accessToken, m.id, replyLabel).catch(() => undefined);
     }
 
-    await db
-      .insert(inboxMessages)
-      .values({
-        userId,
-        gmailMessageId: m.id,
-        gmailThreadId: m.threadId,
-        fromAddress: m.fromAddress || m.from,
-        fromDomain: m.fromDomain,
-        subject: m.subject,
-        snippet: m.snippet,
-        receivedAt: m.receivedAt,
-        category: d.category,
-        outcome: d.outcome,
-        confidence: d.confidence,
-        decidedBy: d.decidedBy,
-        needsReview: d.needsReview,
-        archived: isArchived,
-        companyId: d.companyId,
-      })
-      .onConflictDoNothing();
+    await recordMessage(userId, m, d, isArchived);
 
-    if (d.category === "company_reply" && d.companyId && d.outcome && !d.needsReview) {
+    if (d.category === "company_reply" && sent && tracking) {
+      // Reply tracking: labelled, stored once (label and summary only), and acted on.
+      const { label } = await handleReply(userId, m, sent, readBody, d.outcome);
+      if (label && label !== "auto_reply" && d.outcome !== "auto_ack") await rememberOutcome(userId, sent.companyId, d.outcome ?? "other").catch(() => undefined);
+    } else if (d.category === "company_reply" && d.companyId && d.outcome && !d.needsReview) {
       const entryId = await ensureEntry(userId, d.companyId);
       await logActivity(userId, entryId, "email_received", `Reply from ${m.fromAddress}: "${m.subject}"`, { outcome: d.outcome });
       const target = statusForReply(d.outcome);
@@ -104,6 +106,34 @@ export async function syncInbox(userId: string) {
 
   await db.update(userProfiles).set({ inboxLastSyncedAt: new Date() }).where(eq(userProfiles.userId, userId));
   if (newCount) await publish(userId, { type: "inbox.synced", newMessages: newCount, companyReplies: replies, archived });
+}
+
+async function recordMessage(
+  userId: string,
+  m: InboxItem,
+  d: Pick<Decision, "category" | "outcome" | "confidence" | "decidedBy" | "needsReview" | "companyId">,
+  archived: boolean,
+) {
+  await db
+    .insert(inboxMessages)
+    .values({
+      userId,
+      gmailMessageId: m.id,
+      gmailThreadId: m.threadId,
+      fromAddress: m.fromAddress || m.from,
+      fromDomain: m.fromDomain,
+      subject: m.subject,
+      snippet: m.snippet,
+      receivedAt: m.receivedAt,
+      category: d.category,
+      outcome: d.outcome,
+      confidence: d.confidence,
+      decidedBy: d.decidedBy,
+      needsReview: d.needsReview,
+      archived,
+      companyId: d.companyId,
+    })
+    .onConflictDoNothing();
 }
 
 const OUTCOME_MEMORY: Record<string, string> = {

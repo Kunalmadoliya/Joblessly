@@ -21,6 +21,8 @@ const schema = z.object({
   IMAGEKIT_URL_ENDPOINT: z.string().default(""),
   // Optional: 32 bytes, base64. Without it, a key is derived from BETTER_AUTH_SECRET.
   TOKEN_ENCRYPTION_KEY: z.string().default(""),
+  // Reply tracking, auto follow-up and Job Alert Autopilot read Gmail. Off until Google verifies the app.
+  GMAIL_SYNC_ENABLED: z.enum(["true", "false"]).default("false"),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -48,4 +50,5 @@ export const features = {
   tavily: () => Boolean(env().TAVILY_API_KEY),
   razorpay: () => Boolean(env().RAZORPAY_KEY_ID && env().RAZORPAY_KEY_SECRET),
   imagekit: () => Boolean(env().IMAGEKIT_PUBLIC_KEY && env().IMAGEKIT_PRIVATE_KEY && env().IMAGEKIT_URL_ENDPOINT),
+  gmailSync: () => env().GMAIL_SYNC_ENABLED === "true",
 };

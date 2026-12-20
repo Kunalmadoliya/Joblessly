@@ -41,10 +41,13 @@ function fileNames(name: string) {
  * Build the RFC 822 message. Header values have newlines stripped, so no header injection.
  * With an attachment it's multipart/mixed: the text, then the file.
  */
-export function buildMime(msg: { to: string; subject: string; body: string; fromName: string; attachment?: Attachment }): string {
+export function buildMime(msg: { to: string; subject: string; body: string; fromName: string; attachment?: Attachment; inReplyTo?: string }): string {
   const to = noNewlines(msg.to);
   if (!/^[^@\s<>]+@[^@\s<>]+$/.test(to)) throw new Error("Invalid recipient address.");
   const head = [`To: ${to}`, `Subject: ${encodeHeader(noNewlines(msg.subject))}`, `From: ${encodeHeader(noNewlines(msg.fromName))} <me>`, "MIME-Version: 1.0"];
+  // A reply in the same thread: point at the original so the recipient's mail app threads it too.
+  const ref = msg.inReplyTo ? noNewlines(msg.inReplyTo) : "";
+  if (/^<[^<>\s]+>$/.test(ref)) head.push(`In-Reply-To: ${ref}`, `References: ${ref}`);
   const text = ['Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", base64Lines(Buffer.from(msg.body, "utf8"))];
   if (!msg.attachment) return [...head, ...text].join("\r\n");
 
@@ -72,8 +75,14 @@ export function buildMime(msg: { to: string; subject: string; body: string; from
 /** The message as Gmail's "raw" field: base64url of the whole MIME text. */
 export const buildRawMessage = (msg: Parameters<typeof buildMime>[0]) => Buffer.from(buildMime(msg)).toString("base64url");
 
-export function sendMessage(accessToken: string, raw: string) {
-  return gmail<{ id: string; threadId: string }>(accessToken, "/messages/send", { method: "POST", body: JSON.stringify({ raw }) });
+export function sendMessage(accessToken: string, raw: string, threadId?: string) {
+  return gmail<{ id: string; threadId: string }>(accessToken, "/messages/send", { method: "POST", body: JSON.stringify(threadId ? { raw, threadId } : { raw }) });
+}
+
+/** The Message-ID header of a message (to reply to it), or null. */
+export async function getMessageIdHeader(accessToken: string, id: string): Promise<string | null> {
+  const m = await gmail<GmailMessage>(accessToken, `/messages/${id}?format=metadata&metadataHeaders=Message-ID`);
+  return m.payload?.headers?.find((h) => h.name.toLowerCase() === "message-id")?.value ?? null;
 }
 
 /** Send a whole MIME message through Gmail's upload endpoint, which takes messages up to 35 MB. */

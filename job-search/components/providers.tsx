@@ -18,6 +18,7 @@ const INVALIDATE: Record<TimedEvent["type"], (e: TimedEvent) => readonly (readon
   "email.sent": (e) => [keys.pipeline, keys.usage, keys.emails, ...(e.type === "email.sent" ? [keys.company(e.companyId), keys.email(e.emailId)] : [])],
   "email.failed": () => [keys.usage, ["company"], keys.emails, ["email"]],
   "automation.paused": () => [keys.profile],
+  "reply.received": (e) => [keys.pipeline, ["inbox"], ...(e.type === "reply.received" ? [keys.company(e.companyId)] : [])],
   "inbox.synced": () => [["inbox"], keys.gmail],
   "pipeline.changed": () => [keys.pipeline, ["company"]],
   "followup.due": () => [keys.pipeline],

@@ -86,14 +86,26 @@ async function withToken<T>(userId: string, need: "send" | "modify", call: (acce
   }
 }
 
-export async function sendGmail(userId: string, msg: { to: string; subject: string; body: string; fromName: string; attachment?: api.Attachment }) {
+export async function sendGmail(
+  userId: string,
+  msg: { to: string; subject: string; body: string; fromName: string; attachment?: api.Attachment; threadId?: string; inReplyTo?: string },
+) {
   if (msg.attachment) {
     // Files go through the upload endpoint: the plain one caps the request size.
     const mime = api.buildMime(msg);
     return withToken(userId, "send", (t) => api.sendMimeUpload(t, mime));
   }
   const raw = api.buildRawMessage(msg);
-  return withToken(userId, "send", (t) => api.sendMessage(t, raw));
+  return withToken(userId, "send", (t) => api.sendMessage(t, raw, msg.threadId));
+}
+
+/** The Message-ID of a message the user sent, to reply in its thread. Needs the modify scope; null without it. */
+export async function sentMessageId(userId: string, gmailMessageId: string): Promise<string | null> {
+  try {
+    return await withToken(userId, "modify", (t) => api.getMessageIdHeader(t, gmailMessageId));
+  } catch {
+    return null;
+  }
 }
 
 /** Recent inbox messages, plus the token to use for follow-up calls in the same sync. */

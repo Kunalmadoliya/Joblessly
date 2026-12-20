@@ -618,3 +618,48 @@ export const contactOutreachLog = pgTable(
   },
   (t) => [index("outreach_log_address_idx").on(t.address, t.sentAt), uniqueIndex("outreach_log_email_uq").on(t.emailId)],
 );
+
+// A classified reply to an email Joblessly sent. Only the label, a short summary and the
+// extracted fields are kept, never the mail body. Private to the user; never shared.
+export const replyEvents = pgTable(
+  "reply_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    emailId: uuid("email_id").references(() => emails.id, { onDelete: "set null" }),
+    companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
+    gmailMessageId: text("gmail_message_id").notNull(),
+    label: text("label").notNull(),
+    summary: text("summary").default("").notNull(),
+    extracted: jsonb("extracted").$type<{ phone: string | null; date_time: string | null; link: string | null; action_needed: string | null }>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("reply_events_user_msg_uq").on(t.userId, t.gmailMessageId), index("reply_events_email_idx").on(t.emailId)],
+);
+
+export const followUpStatus = pgEnum("follow_up_status", ["scheduled", "queued", "sent", "skipped"]);
+
+// The one automatic follow-up per company: 3 days after the first email, in the same thread.
+export const followUps = pgTable(
+  "follow_ups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    originalEmailId: uuid("original_email_id")
+      .notNull()
+      .references(() => emails.id, { onDelete: "cascade" }),
+    followUpEmailId: uuid("follow_up_email_id").references(() => emails.id, { onDelete: "set null" }),
+    status: followUpStatus("status").default("scheduled").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    skipReason: text("skip_reason"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("follow_ups_user_company_uq").on(t.userId, t.companyId)],
+);

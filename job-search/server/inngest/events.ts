@@ -63,3 +63,8 @@ export type PaymentEvent = z.infer<typeof paymentEventData>;
 export const paymentEventReceived = eventType("billing/razorpay.event", { schema: paymentEventData });
 
 export const importRequested = eventType("import/sheet.requested", { schema: runEventData });
+
+// The one automatic follow-up for a company, due 3 days after the first email (see server/modules/replies).
+export const followUpScheduled = eventType("followup/scheduled", {
+  schema: z.object({ followUpId: z.string(), userId: z.string(), dueAt: z.string() }),
+});
