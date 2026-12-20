@@ -120,6 +120,13 @@
       "when": 1797757974391,
       "tag": "0016_job_alert_autopilot",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797758598509,
+      "tag": "0017_company_directory",
+      "breakpoints": true
     }
   ]
 }

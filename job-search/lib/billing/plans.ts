@@ -116,7 +116,9 @@ export const PLANS: Record<PlanId, PlanSpec> = {
  * Features that are built and switched on. A plan line for a feature appears on the
  * pricing pages only once it's here, so the pages never promise what isn't live.
  */
-export const LIVE_FEATURES: ReadonlySet<PlanFeature | "autopilot"> = new Set<PlanFeature | "autopilot">([]);
+// The Gmail features (reply tracking, follow-ups, Autopilot) stay off here until GMAIL_SYNC_ENABLED
+// is on in production; add them then.
+export const LIVE_FEATURES: ReadonlySet<PlanFeature | "autopilot"> = new Set<PlanFeature | "autopilot">(["directoryAccess"]);
 
 /** What a plan gives, in the words the pricing pages use: one concrete thing per line. */
 export function planPoints(p: PlanSpec): string[] {
@@ -131,6 +133,7 @@ export function planPoints(p: PlanSpec): string[] {
   if (live("replyTracking") && p.features.replyTracking) points.push("Reply tracking in your Gmail");
   if (live("autoFollowUp") && p.features.autoFollowUp) points.push("Auto follow-up, once per company");
   if (live("autopilot") && p.autopilotJobs > 0) points.push(`Job Alert Autopilot: ${p.autopilotJobs} jobs a month`);
+  if (live("directoryAccess") && p.features.directoryAccess) points.push(`Company directory: add ${p.directoryAddsPerMonth} companies a month, no search credit`);
   if (live("scheduledSend") && p.features.scheduledSend) points.push("Scheduled sending at the best time (IST)");
   if (live("csvExport") && p.features.csvExport) points.push("CSV export");
   if (live("priority") && p.features.priority) points.push("Priority processing");

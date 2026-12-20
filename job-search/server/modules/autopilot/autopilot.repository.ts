@@ -104,7 +104,7 @@ export async function findBestEmailContact(companyId: string) {
   const [row] = await db
     .select({ id: contacts.id, value: contacts.value })
     .from(contacts)
-    .where(and(eq(contacts.companyId, companyId), eq(contacts.kind, "email")))
+    .where(and(eq(contacts.companyId, companyId), eq(contacts.kind, "email"), eq(contacts.status, "active")))
     .orderBy(desc(contacts.confidence))
     .limit(1);
   return row ?? null;

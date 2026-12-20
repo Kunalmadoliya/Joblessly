@@ -230,6 +230,17 @@ const features = tableFeatures({
 });
 const col = createColumnHelper<typeof features, Contact>();
 
+/** "Wrong contact": two reports from different people hide it until the company is read again. */
+function ReportContact({ id }: { id: string }) {
+  const report = useMutation({ mutationFn: () => api(`/api/v1/directory/contacts/${id}/report`, { method: "POST", json: { reason: "" } }) });
+  if (report.isSuccess) return <span className="whitespace-nowrap text-[12px] text-muted">Reported</span>;
+  return (
+    <button className="whitespace-nowrap text-[12px] font-semibold text-muted underline-offset-4 hover:text-ink hover:underline" disabled={report.isPending} onClick={() => report.mutate()}>
+      Wrong contact?
+    </button>
+  );
+}
+
 function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: string) => void }) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "confidence", desc: true }]);
   const table = useTable({
@@ -260,12 +271,16 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
       col.display({
         id: "act",
         header: () => <span className="sr-only">Action</span>,
-        cell: (c) =>
-          c.row.original.kind === "email" ? (
-            <Button tone="outline" size="sm" onClick={() => onEmail(c.row.original.value)}>
-              Write email
-            </Button>
-          ) : null,
+        cell: (c) => (
+          <span className="flex items-center gap-3">
+            {c.row.original.kind === "email" && (
+              <Button tone="outline" size="sm" onClick={() => onEmail(c.row.original.value)}>
+                Write email
+              </Button>
+            )}
+            {c.row.original.source !== "import" && c.row.original.source !== "manual" && <ReportContact id={c.row.original.id} />}
+          </span>
+        ),
       }),
     ]),
     state: { sorting },

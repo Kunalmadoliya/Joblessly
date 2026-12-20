@@ -1,6 +1,8 @@
-import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { activities, companies, contacts, crawlJobs, emails, pipelineEntries } from "@/lib/db/schema";
+import { isDomainTakenDown } from "@/server/modules/directory/directory.repository";
+import { roleLabelFor } from "@/server/modules/directory/directory-rules";
 import { mergeDuplicateContacts } from "./contact-rows";
 
 // Database access for companies, their contacts, and crawl jobs.
@@ -56,15 +58,22 @@ export async function setCompanySummary(
 export async function saveContacts(companyId: string, rows: ContactRow[]) {
   const unique = mergeDuplicateContacts(rows);
   if (!unique.length) return;
+  // A company that asked to be removed gets no contacts saved, from any source.
+  const company = await findCompany(companyId);
+  if (company && (await isDomainTakenDown(company.domain))) return;
   await db
     .insert(contacts)
-    .values(unique.map((r) => ({ ...r, companyId })))
+    .values(unique.map((r) => ({ ...r, companyId, roleLabel: roleLabelFor(r.kind, r.value, r.label ?? null), lastVerifiedAt: new Date() })))
     .onConflictDoUpdate({
       target: [contacts.companyId, contacts.kind, contacts.value],
       set: {
         confidence: sql`greatest(${contacts.confidence}, excluded.confidence)`,
         sourceUrl: sql`coalesce(${contacts.sourceUrl}, excluded.source_url)`,
         verified: sql`${contacts.verified} or excluded.verified`,
+        // Found again: re-checked now. A contact marked stale by reports comes back; one that
+        // failed to send twice, or was removed by a takedown, does not.
+        status: sql`case when ${contacts.status} = 'stale' and ${contacts.bounceCount} < 2 then 'active' else ${contacts.status} end`,
+        lastVerifiedAt: new Date(),
         updatedAt: new Date(),
       },
     });
@@ -73,7 +82,7 @@ export async function saveContacts(companyId: string, rows: ContactRow[]) {
 export async function findBestContact(companyId: string) {
   return (
     (await db.query.contacts.findFirst({
-      where: and(eq(contacts.companyId, companyId), gt(contacts.confidence, 0)),
+      where: and(eq(contacts.companyId, companyId), gt(contacts.confidence, 0), eq(contacts.status, "active")),
       orderBy: (c, { desc }) => [desc(c.confidence)],
     })) ?? null
   );
@@ -129,7 +138,7 @@ export async function findCompanyDetailForUser(userId: string, companyId: string
   const company = await findCompany(companyId);
   if (!company) return null;
   const [contactRows, entry, sent] = await Promise.all([
-    db.query.contacts.findMany({ where: eq(contacts.companyId, companyId), orderBy: (c, { desc }) => [desc(c.confidence)] }),
+    db.query.contacts.findMany({ where: and(eq(contacts.companyId, companyId), ne(contacts.status, "removed")), orderBy: (c, { desc }) => [desc(c.confidence)] }),
     db.query.pipelineEntries.findFirst({ where: and(eq(pipelineEntries.userId, userId), eq(pipelineEntries.companyId, companyId)) }),
     db.query.emails.findMany({
       where: and(eq(emails.userId, userId), eq(emails.companyId, companyId)),

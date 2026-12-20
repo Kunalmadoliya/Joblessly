@@ -7,6 +7,7 @@ import { findSentEmailInThread } from "@/server/modules/replies/replies.reposito
 import { followUpSent, scheduleFollowUp } from "@/server/modules/replies/replies.service";
 import { findSettings } from "@/server/modules/autopilot/autopilot.repository";
 import { afterUserQuietHours } from "@/server/modules/autopilot/job-match";
+import { recordSendFailure } from "@/server/modules/directory/directory.repository";
 import { GmailApiError } from "@/server/integrations/gmail-api";
 import { downloadFile } from "@/server/integrations/imagekit";
 import { findLatestParsedResume } from "@/server/modules/resume/resume.repository";
@@ -64,6 +65,12 @@ export async function sendApprovedEmail({ emailId, userId, periodKey, attachResu
     if (err instanceof GmailApiError && isGmailThrottle(err.status, err.message)) {
       await pauseAutomation(userId, "Gmail asked us to slow down. Automated sending is paused for 24 hours.");
       throw new NonRetriableError("Gmail asked us to slow down, so this email wasn't sent. Try again later.", { cause: err });
+    }
+    // Gmail refused the address itself: count it against the shared contact (two marks it stale).
+    // From the send result only, never from mailbox content.
+    if (err instanceof GmailApiError && err.status === 400 && /invalid (to|recipient)|address/i.test(err.message)) {
+      await recordSendFailure(email.toAddress).catch(() => undefined);
+      throw new NonRetriableError("Gmail says this address isn't valid. Try another contact.", { cause: err });
     }
     throw err;
   }

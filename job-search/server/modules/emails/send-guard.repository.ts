@@ -71,7 +71,7 @@ export async function otherEmailContacts(companyId: string, exceptAddress: strin
       recent: sql<number>`(select count(*)::int from ${contactOutreachLog} l where l.address = lower(${contacts.value}) and l.sent_at >= ${since})`,
     })
     .from(contacts)
-    .where(and(eq(contacts.companyId, companyId), eq(contacts.kind, "email"), sql`lower(${contacts.value}) <> ${lower(exceptAddress)}`))
+    .where(and(eq(contacts.companyId, companyId), eq(contacts.kind, "email"), eq(contacts.status, "active"), sql`lower(${contacts.value}) <> ${lower(exceptAddress)}`))
     .orderBy(desc(contacts.confidence))
     .limit(10);
 }

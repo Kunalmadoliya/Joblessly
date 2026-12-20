@@ -368,6 +368,10 @@ const KEEP = [
   ["Emails you send through Joblessly", "So you can see what went to whom."],
   ["Your resume and profile", "So drafts sound like you. Edit or clear it any time."],
   ["Short memories for drafts", "Facts from your resume, notes you gave drafts, and which emails got replies. Forget any of them in Profile."],
+  [
+    "Public company details, shared",
+    "When you search a company, its public details (name, website, and HR mailboxes or numbers listed on its own site) may join a shared company directory. Never who you are, your notes or your emails, and nothing read from your Gmail.",
+  ],
 ];
 const NEVER = [
   ["Your full emails", "They stay in Gmail. We read a message only to sort it."],

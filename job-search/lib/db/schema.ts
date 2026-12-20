@@ -92,6 +92,8 @@ export const companies = pgTable("companies", {
   hiringRoles: jsonb("hiring_roles").$type<string[]>().default([]).notNull(),
   crawlStatus: crawlStatus("crawl_status").default("pending").notNull(),
   lastCrawledAt: timestamp("last_crawled_at", { withTimezone: true }),
+  // Directory: the summary embedded for "Recommended for you" (filled by a nightly job).
+  embedding: vector("embedding", { dimensions: 1536 }),
   ...timestamps,
 });
 
@@ -114,6 +116,13 @@ export const contacts = pgTable(
     confidence: integer("confidence").notNull().default(50),
 
     verified: boolean("verified").notNull().default(false),
+    // Directory: a short public label (HR, Careers, Office), and whether it may still be shown.
+    // stale: two failed sends or two "wrong contact" reports, re-checked on the next crawl.
+    // removed: a takedown; never shown or used again.
+    roleLabel: text("role_label"),
+    status: text("status").$type<"active" | "stale" | "removed">().default("active").notNull(),
+    bounceCount: integer("bounce_count").default(0).notNull(),
+    lastVerifiedAt: timestamp("last_verified_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [uniqueIndex("contacts_company_kind_value_uq").on(t.companyId, t.kind, t.value)],
@@ -749,4 +758,80 @@ export const jobPostings = pgTable(
     index("job_postings_user_status_idx").on(t.userId, t.status, t.createdAt),
     index("job_postings_user_processed_idx").on(t.userId, t.processedAt),
   ],
+);
+
+// ---- Company Directory (Pro and Power) ----
+// The directory is the shared companies and contacts tables. These tables hold counts,
+// takedowns and per-user events only. No Gmail-derived data is ever written here
+// (a test checks that no mailbox-reading module imports the directory writers).
+
+/** Counts per company, recomputed nightly. Shown only when at least 3 users contributed. */
+export const directorySignals = pgTable("directory_signals", {
+  companyId: uuid("company_id")
+    .primaryKey()
+    .references(() => companies.id, { onDelete: "cascade" }),
+  distinctUsers30d: integer("distinct_users_30d").default(0).notNull(),
+  outreach30d: integer("outreach_30d").default(0).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** A company asked to be removed. Honoured takedowns hide the company and remove its contacts. */
+export const directoryTakedowns = pgTable(
+  "directory_takedowns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    domain: text("domain").notNull(),
+    requestedBy: text("requested_by").references(() => user.id, { onDelete: "set null" }),
+    reason: text("reason").default("").notNull(),
+    status: text("status").$type<"pending" | "honored" | "rejected">().default("pending").notNull(),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("directory_takedowns_domain_idx").on(t.domain, t.status)],
+);
+
+/** "Wrong contact" reports, one per user per contact. Two reports mark the contact stale. */
+export const directoryReports = pgTable(
+  "directory_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    reason: text("reason").default("").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("directory_reports_user_contact_uq").on(t.userId, t.contactId)],
+);
+
+/** Companies a user added from the directory (no credit; capped per month). Private. */
+export const directoryAdds = pgTable(
+  "directory_adds",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("directory_adds_user_company_uq").on(t.userId, t.companyId), index("directory_adds_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** Upgrade teaser events. Private to the user. */
+export const teaserEvents = pgTable(
+  "teaser_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    event: text("event").$type<"teaser_viewed" | "teaser_dismissed" | "upgrade_clicked">().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("teaser_events_user_idx").on(t.userId, t.createdAt)],
 );

@@ -177,6 +177,12 @@ export async function autopilotJobLimit(userId: string): Promise<number | null> 
   return admin ? null : p.spec.autopilotJobs;
 }
 
+/** Directory adds a month on the user's plan: 0 when not included, null for no cap (admins). */
+export async function directoryAddLimit(userId: string): Promise<number | null> {
+  const [p, admin] = await Promise.all([periodFor(userId), isAdminUser(userId)]);
+  return admin ? null : p.spec.directoryAddsPerMonth;
+}
+
 /** Throws a 402 when the user's plan doesn't include the feature. */
 export async function requireFeature(userId: string, feature: PlanFeature, what: string) {
   if (await hasFeature(userId, feature)) return;

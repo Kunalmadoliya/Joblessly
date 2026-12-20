@@ -2,6 +2,7 @@ import { cron } from "inngest";
 import { fanOutInboxSync, recrawlStaleCompanies, remindFollowUps } from "@/server/modules/maintenance/maintenance.service";
 import { cleanUpResumeStorage } from "@/server/modules/resume/resume.service";
 import { releaseAbandonedReservations } from "@/server/modules/billing/billing.service";
+import { refreshDirectory, reverifyContacts } from "@/server/modules/directory/directory.service";
 import { inngest } from "../client";
 
 export const inboxFanout = inngest.createFunction(
@@ -27,4 +28,15 @@ export const releaseAbandonedCredits = inngest.createFunction(
 export const cleanResumeStorage = inngest.createFunction(
   { id: "clean-resume-storage", triggers: [cron("45 * * * *")] },
   async ({ step }) => step.run("clean", () => cleanUpResumeStorage()),
+);
+
+// Company Directory: recount signals and embed new summaries nightly; re-check old contacts weekly.
+export const directoryNightly = inngest.createFunction(
+  { id: "directory-nightly", triggers: [cron("TZ=Asia/Kolkata 30 2 * * *")] },
+  async ({ step }) => step.run("refresh", () => refreshDirectory()),
+);
+
+export const directoryReverify = inngest.createFunction(
+  { id: "directory-reverify", triggers: [cron("TZ=Asia/Kolkata 0 4 * * 0")] },
+  async ({ step }) => step.run("reverify", () => reverifyContacts()),
 );

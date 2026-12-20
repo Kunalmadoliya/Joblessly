@@ -26,7 +26,9 @@ import { webContactsToRows, webLookup, webSearchEnabled, type WebContact } from 
 // order and saves each result, so a retry resumes at the step that failed.
 // Every step is safe to run twice: companies and contacts are upserted.
 
-const FRESH_FOR_MS = 7 * 86_400_000;
+// A directory entry read in the last 30 days is reused (no new crawl, no Tavily), unless
+// its contacts went stale (failed sends or reports): then it is read again.
+const FRESH_FOR_MS = 30 * 86_400_000;
 
 export class SiteNotFound extends Error {}
 
@@ -61,7 +63,8 @@ export async function resolveSite(data: CrawlRequested): Promise<ResolvedSite> {
 export async function saveCompany(data: CrawlRequested, site: ResolvedSite) {
   const displayName = site.knownDomain && site.knownDomain === normalizeDomain(data.query) ? site.domain.split(".")[0] : data.query.trim();
   const company = await upsertCompanyByDomain(site.domain, displayName.charAt(0).toUpperCase() + displayName.slice(1));
-  const fresh = company.crawlStatus === "done" && !!company.lastCrawledAt && Date.now() - company.lastCrawledAt.getTime() < FRESH_FOR_MS;
+  const recent = company.crawlStatus === "done" && !!company.lastCrawledAt && Date.now() - company.lastCrawledAt.getTime() < FRESH_FOR_MS;
+  const fresh = recent && Boolean(await findBestContact(company.id));
   return { companyId: company.id, name: company.name, fresh };
 }
 
