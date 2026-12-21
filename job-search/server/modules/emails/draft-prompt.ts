@@ -57,7 +57,7 @@ Return only JSON that matches this schema:
 {
   "subject": string,
   "body": string,            // plain text with \\n line breaks, no markdown
-  "used_facts": string[],    // each fact you used, copied from the inputs
+  "used_facts": string[],    // each candidate or company fact you used, copied from the inputs (not settings like RESUME_ATTACHED)
   "skipped_because_missing": string[]  // e.g. ["company detail", "portfolio link"]
 }
 
@@ -124,7 +124,7 @@ export function buildDraftUserMessage(c: DraftContext): string {
 /** Every input value the model may draw facts from, for checking its used_facts. */
 export function draftInputText(c: DraftContext): string {
   const p = c.candidate;
-  return [p.name, p.headline, p.city, p.currentRole, ...p.topProjects, p.skills, p.portfolio, p.phone, p.preferredArea, c.company.name, c.company.whatTheyDo, c.company.location, c.targetRole, c.jobPosting, c.senderNotes].join("\n");
+  return [p.name, p.headline, p.city, p.currentRole, ...p.topProjects, p.skills, p.portfolio, p.phone, p.preferredArea, c.company.name, c.company.whatTheyDo, c.company.location, c.targetRole, c.jobPosting, c.senderNotes, `RESUME_ATTACHED: ${c.resumeAttached}`].join("\n");
 }
 
 /** First two sentences of a company summary: what the prompt calls what_they_do. */

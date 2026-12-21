@@ -20,7 +20,7 @@ const BANNED: { phrase: RegExp; say: string }[] = [
 // Applied unless the target role is itself an internship: the candidate shouldn't read as a student.
 const STUDENT: { phrase: RegExp; say: string }[] = [
   { phrase: /\b(?:student|undergrad(?:uate)?|final[- ]year|pursuing)\b/i, say: "Don't describe the candidate as a student." },
-  { phrase: /\b(?:b|m)\.?\s?(?:tech|e|sc|com)\b|\bbca\b|\bmca\b|\bdegree\b|\bcollege\b/i, say: "Don't mention the degree or college." },
+  { phrase: /\b[bm]\.\s?(?:tech|e|sc|com)\b|\b[bm]tech\b|\bbca\b|\bmca\b|\bdegree\b|\bcollege\b/i, say: "Don't mention the degree or college." },
   { phrase: /\b(?:fresher|intern)\b(?!ship)/i, say: `Don't call the candidate an intern or a fresher; say "I have completed an internship at ...".` },
 ];
 

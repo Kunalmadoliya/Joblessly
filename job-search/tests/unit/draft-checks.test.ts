@@ -134,3 +134,17 @@ describe("checkDraft: professional, past-tense wording", () => {
     expect(checkDraft({ ...good, body }, { ...facts, internshipRole: true })).toEqual([]);
   });
 });
+
+describe("checkDraft: no false alarms on everyday words", () => {
+  it("accepts 'be', 'me' and the resume flag as a used fact", () => {
+    const body = goodBody.replace("Are you open to a short chat about frontend roles?", "If you have a relevant opening, I'd be glad to have a short chat. Let me know.");
+    expect(checkDraft({ ...good, body, used_facts: [...good.used_facts, "RESUME_ATTACHED: true"] }, facts)).toEqual([]);
+  });
+
+  it("still rejects B.Tech, B.E. and BTech", () => {
+    for (const d of ["B.Tech", "B.E.", "BTech", "M. Tech"]) {
+      const body = goodBody.replace("Hello Sir/Ma'am,", `Hello Sir/Ma'am,\nI hold a ${d}.`);
+      expect(checkDraft({ ...good, body }, facts).join()).toMatch(/degree/);
+    }
+  });
+});
