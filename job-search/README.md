@@ -8,9 +8,9 @@ Job portals and resume filters turn most freshers away before a person reads a w
 
 ## What it does
 
-- **Finds contacts.** Type a company name or website. Joblessly reads the company's own pages, and the web when needed, and lists its phone numbers and HR emails, with where each one came from.
+- **Finds contacts.** Type a company name or website. Joblessly reads the company's own pages, and the web when needed, and lists its phone numbers and HR emails, with where each one came from. A search shows under Recent searches the moment you send it, and updates as the results come in.
 - **Gets you calling.** Every number has a call button. If nobody picks up, set a reminder and it tells you when to try again.
-- **Writes the first email.** Upload your resume once. AI drafts a short email for each company using your real experience, and you send it from your own Gmail.
+- **Writes the first email.** Upload your resume once. AI drafts a short email, 70 to 120 words, for each company: who you are and the role you want, your freelance projects and internship experience, a link to your portfolio, and a request for a short chat. It uses only facts from your profile and resume, presents you as a professional rather than a student, and describes past work as completed. Every draft is checked before you see it, then you edit it and send it from your own Gmail.
 - **Remembers you.** It keeps your projects, your notes and which emails got replies, so each new email gets better. You can see and delete everything it remembers.
 - **Sorts the replies.** Company replies in Gmail are labelled and moved to the right stage. Newsletters are archived, never deleted.
 - **Keeps track.** Every company sits on one board: to call, called, awaiting, selected, rejected.
