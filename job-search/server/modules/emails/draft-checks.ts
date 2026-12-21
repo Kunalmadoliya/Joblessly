@@ -11,6 +11,17 @@ const BANNED: { phrase: RegExp; say: string }[] = [
   { phrase: /esteemed/i, say: `Don't use the word "esteemed".` },
   { phrase: /passionate/i, say: `Don't use the word "passionate".` },
   { phrase: /!/, say: "Remove every exclamation mark." },
+  {
+    phrase: /\b(?:i am|i'm) (?:currently )?(?:working|employed) (?:at|with)\b|\bcurrently (?:work|working|employed)\b|\bmy current (?:role|job|company)\b/i,
+    say: "Describe experience as completed, in the past tense. Don't say the candidate is working anywhere now.",
+  },
+];
+
+// Applied unless the target role is itself an internship: the candidate shouldn't read as a student.
+const STUDENT: { phrase: RegExp; say: string }[] = [
+  { phrase: /\b(?:student|undergrad(?:uate)?|final[- ]year|pursuing)\b/i, say: "Don't describe the candidate as a student." },
+  { phrase: /\b(?:b|m)\.?\s?(?:tech|e|sc|com)\b|\bbca\b|\bmca\b|\bdegree\b|\bcollege\b/i, say: "Don't mention the degree or college." },
+  { phrase: /\b(?:fresher|intern)\b(?!ship)/i, say: `Don't call the candidate an intern or a fresher; say "I have completed an internship at ...".` },
 ];
 
 const NUMBER_WORDS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10" };
@@ -42,7 +53,8 @@ export function factIsGrounded(fact: string, inputs: string): boolean {
 }
 
 export type DraftToCheck = { subject: string; body: string; used_facts: string[] };
-export type DraftFacts = { name: string; phone: string; inputs: string };
+/** internshipRole: the target role is an internship, so student wording is allowed. */
+export type DraftFacts = { name: string; phone: string; inputs: string; internshipRole?: boolean };
 
 /** Problems with a draft; empty when it passes. */
 export function checkDraft(draft: DraftToCheck, facts: DraftFacts): string[] {
@@ -56,6 +68,7 @@ export function checkDraft(draft: DraftToCheck, facts: DraftFacts): string[] {
 
   const text = `${draft.subject}\n${draft.body}`;
   for (const b of BANNED) if (b.phrase.test(text)) problems.push(b.say);
+  if (!facts.internshipRole) for (const b of STUDENT) if (b.phrase.test(text)) problems.push(b.say);
 
   const links = draft.body.match(/https?:\/\/\S+/g) ?? [];
   if (links.length > 1) problems.push("Use at most one link: the portfolio.");

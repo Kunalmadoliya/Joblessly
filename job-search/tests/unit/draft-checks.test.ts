@@ -28,7 +28,7 @@ const goodBody = `Hello Sir/Ma'am,
 
 I'm Riya, a frontend developer from Jaipur. I am applying for a role in frontend engineering at Tessera Health.
 
-I'm a frontend intern at Corvid Labs, and I built a booking app in React that three clinics now use. I'd like to help your team make your clinic scheduling software faster and easier to use.
+I have completed an internship at Corvid Labs, and I built a booking app in React that three clinics now use. I'd like to help your team make your clinic scheduling software faster and easier to use.
 
 Are you open to a short chat about frontend roles?
 
@@ -42,7 +42,7 @@ Riya Sharma
 const good = {
   subject: "Frontend developer for Tessera Health",
   body: goodBody,
-  used_facts: ["frontend intern at Corvid Labs", "built a booking app in React used by three clinics", "Tessera Health builds scheduling software for clinics"],
+  used_facts: ["Frontend intern at Corvid Labs", "built a booking app in React used by three clinics", "Tessera Health builds scheduling software for clinics"],
 };
 const facts = { name: ctx.candidate.name, phone: ctx.candidate.phone, inputs: draftInputText(ctx) };
 
@@ -114,5 +114,23 @@ describe("draft prompt", () => {
     expect(firstSentences("One. Two. Three.")).toBe("One. Two.");
     expect(firstSentences("Not stated")).toBe("");
     expect(firstSentences(null)).toBe("");
+  });
+});
+
+describe("checkDraft: professional, past-tense wording", () => {
+  it.each([
+    ["I'm a B.Tech student in IT.", /student/],
+    ["I studied B.Tech at my college.", /degree or college/],
+    ["I'm a frontend intern.", /intern or a fresher/],
+    ["I am working at Corvid Labs.", /past tense/],
+    ["I currently work on React apps.", /past tense/],
+  ])("rejects: %s", (sentence, why) => {
+    const body = goodBody.replace("Hello Sir/Ma'am,", `Hello Sir/Ma'am,\n${sentence}`);
+    expect(checkDraft({ ...good, body }, facts).join()).toMatch(why);
+  });
+
+  it("allows student wording when the target role is an internship", () => {
+    const body = goodBody.replace("Hello Sir/Ma'am,", "Hello Sir/Ma'am,\nI'm a final-year student.");
+    expect(checkDraft({ ...good, body }, { ...facts, internshipRole: true })).toEqual([]);
   });
 });

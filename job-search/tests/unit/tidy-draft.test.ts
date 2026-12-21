@@ -62,3 +62,13 @@ describe("withHttps", () => {
     expect(withHttps("I use Node.js and Next.js. Meta's apps.")).toBe("I use Node.js and Next.js. Meta's apps.");
   });
 });
+
+describe("degrees are not links", () => {
+  it("leaves B.Tech, M.Tech and B.Com alone and still links the portfolio", () => {
+    expect(withHttps("I did a B.Tech in IT, then M.Tech and b.tech and B.Com.")).toBe("I did a B.Tech in IT, then M.Tech and b.tech and B.Com.");
+    const out = tidyDraftBody("Hello,\n\nI'm a B.Tech graduate.\n\nPortfolio: https://www.kunal.me\n\nThank you,\nKunal");
+    expect(out).toContain("I'm a B.Tech graduate.");
+    expect(out).toContain("Portfolio: https://www.kunal.me");
+    expect(out).not.toMatch(/https:\/\/b\.tech/i);
+  });
+});

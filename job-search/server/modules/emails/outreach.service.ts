@@ -129,7 +129,7 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
     senderNotes: input.instructions ?? "",
   };
   const user = buildDraftUserMessage(ctx);
-  const facts = { name: ctx.candidate.name, phone: ctx.candidate.phone, inputs: draftInputText(ctx) };
+  const facts = { name: ctx.candidate.name, phone: ctx.candidate.phone, inputs: draftInputText(ctx), internshipRole: /\bintern/i.test(ctx.targetRole) };
 
   let problems: string[] = [];
   for (let attempt = 0; attempt < 2; attempt++) {

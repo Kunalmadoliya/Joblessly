@@ -9,9 +9,23 @@ const BARE = new RegExp(`(?<![\\w@./:-])((?:[a-z0-9-]+\\.)+(?:${TLD})(?:/[^\\s|,
 const LINK = new RegExp(`(?:https?://[^\\s|,;)]+|(?<![\\w@./:-])(?:[a-z0-9-]+\\.)+(?:${TLD})(?:/[^\\s|,;)]*)?)`, "gi");
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 
+// Degrees that look like domains ("B.Tech", "M.Tech", "B.Com"): never links.
+const DEGREE = /^(?:b|m)\.?(?:tech|com|sc|e|des|arch|ed|pharm)$/i;
+
+/**
+ * Whether a bare match is really a web address. Typed domains end in lowercase
+ * ("kunal.me", not "B.Tech"), and degree abbreviations are skipped.
+ */
+function isDomain(m: string): boolean {
+  if (/^https?:\/\//i.test(m)) return true;
+  const host = m.split("/")[0].replace(/[.]+$/, "");
+  const tld = host.slice(host.lastIndexOf(".") + 1);
+  return !/[A-Z]/.test(tld) && !DEGREE.test(host);
+}
+
 /** "kunal.me" and "www.kunal.me" become "https://kunal.me" and "https://www.kunal.me". Existing URLs stay as they are. */
 export function withHttps(text: string): string {
-  return text.replace(BARE, (m) => `https://${m.replace(/[.]+$/, "")}${m.match(/[.]+$/)?.[0] ?? ""}`);
+  return text.replace(BARE, (m) => (isDomain(m) ? `https://${m.replace(/[.]+$/, "")}${m.match(/[.]+$/)?.[0] ?? ""}` : m));
 }
 
 const isSocial = (url: string) => SOCIAL.test(url.replace(/^https?:\/\//i, "").split("/")[0]);
@@ -19,9 +33,9 @@ const strip = (s: string) => s.trim().replace(/^[-–—•·*]\s*/, "");
 
 /** A line that is nothing but links (and separators like "|" or "·"). */
 function onlyLinks(line: string): string[] | null {
-  const links = line.match(LINK);
+  const links = line.match(LINK)?.filter(isDomain);
   if (!links?.length) return null;
-  const rest = line.replace(LINK, "").replace(/[|·•,;/\s-]|(portfolio|website|linkedin|github|links?)\s*:?/gi, "");
+  const rest = line.replace(LINK, (m) => (isDomain(m) ? "" : m)).replace(/[|·•,;/\s-]|(portfolio|website|linkedin|github|links?)\s*:?/gi, "");
   return rest.length === 0 ? links : null;
 }
 
@@ -49,7 +63,7 @@ export function tidyDraftBody(body: string): string {
       linkShown = true;
       return;
     }
-    if (line.match(LINK)) linkShown = true;
+    if (line.match(LINK)?.some(isDomain)) linkShown = true;
     out.push(line);
   });
 
