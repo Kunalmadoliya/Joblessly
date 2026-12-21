@@ -55,7 +55,7 @@ describe("checkDraft", () => {
   it("rejects a body that is too short or too long", () => {
     expect(checkDraft({ ...good, body: "Hello, hire me. Riya Sharma +91 90000 11111" }, facts).join()).toMatch(/words/);
     const long = `${goodBody}\n${"More words about me. ".repeat(20)}`;
-    expect(checkDraft({ ...good, body: long }, facts).join()).toMatch(/between 70 and 110/);
+    expect(checkDraft({ ...good, body: long }, facts).join()).toMatch(/between 70 and 120/);
   });
 
   it("rejects a subject over 8 words", () => {

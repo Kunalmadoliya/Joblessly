@@ -66,7 +66,7 @@ export function checkDraft(draft: DraftToCheck, facts: DraftFacts): string[] {
   const problems: string[] = [];
   const words = countWords(draft.body);
   if (words < BODY_WORDS.min || words > BODY_WORDS.max) {
-    problems.push(`The body has ${words} words. Keep it between 70 and 110 words.`);
+    problems.push(`The body has ${words} words. Keep it between 70 and 120 words.`);
   }
   const subjectWords = countWords(draft.subject);
   if (subjectWords > SUBJECT_MAX_WORDS) problems.push(`The subject has ${subjectWords} words. Use at most ${SUBJECT_MAX_WORDS}.`);
