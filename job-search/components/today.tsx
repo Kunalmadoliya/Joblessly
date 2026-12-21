@@ -122,9 +122,57 @@ function SearchPanel() {
 
   // Newest 4 first; "Show more" opens 10 more at a time.
   const [shown, setShown] = useState(RECENT_FIRST);
+  const recentHeading = useRef<HTMLHeadingElement>(null);
   const all = jobs.data ?? [];
   const list = all.slice(0, shown);
   const more = all.length - list.length;
+
+  const row = (j: (typeof all)[number]) => {
+    const busy = !["done", "failed"].includes(j.status);
+    return (
+      <motion.li
+        key={jobRowKey(j.id)}
+        layout="position"
+        initial={{ opacity: 0, y: -12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.32, ease: EASE_OUT }}
+        className={cx("tile rounded-xl px-4 py-3.5", j.status !== "failed" && "tile-hover")}
+      >
+        <div className="flex items-center gap-3.5">
+          <span aria-hidden className={cx("gloss grid size-10 shrink-0 place-items-center rounded-full text-[15px] font-semibold uppercase", j.status === "failed" ? "gloss-slate" : "gloss-sky")}>
+            {prettyQuery(j.query)[0] ?? "?"}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-medium">{prettyQuery(j.query)}</p>
+            <p className={cx("text-[13px] text-muted", j.status !== "failed" && "truncate")}>
+              {j.status === "failed"
+                ? "We couldn't find this site. Try the exact web address."
+                : busy
+                  ? (lastMessage.get(j.id) ?? "Starting…")
+                  : `${j.phones} phone${j.phones === 1 ? "" : "s"}, ${j.emails} email${j.emails === 1 ? "" : "s"}, searched ${timeAgo(j.createdAt)}`}
+            </p>
+          </div>
+          {j.companyId && j.status === "done" ? (
+            <div className="flex shrink-0 flex-wrap justify-end gap-2">
+              {j.phone && (
+                <AnchorButton size="sm" href={`tel:${j.phone}`} aria-label={`Call ${formatPhone(j.phone)}`}>
+                  <span className="hidden sm:inline">Call {formatPhone(j.phone)}</span>
+                  <span className="sm:hidden">Call</span>
+                </AnchorButton>
+              )}
+              <ButtonLink size="sm" tone="outline" href={`/app/companies/${j.companyId}`}>Open</ButtonLink>
+            </div>
+          ) : (
+            <Badge variant="soft" className={cx("shrink-0", busy && "animate-pulse motion-reduce:animate-none")}>
+              {JOB_LABEL[j.status]}
+            </Badge>
+          )}
+        </div>
+        {j.status === "failed" && <GoogleLinks company={prettyQuery(j.query)} className="mt-3 sm:pl-[54px]" />}
+      </motion.li>
+    );
+  };
 
   return (
     <Panel title="Search a company" description="We find its phone numbers and HR emails.">
@@ -174,57 +222,27 @@ function SearchPanel() {
 
         {list.length > 0 && (
           <>
-            <h2 className="mt-7 text-[13px] font-medium text-muted">Recent searches</h2>
+            <h2 ref={recentHeading} className="mt-7 scroll-mt-24 text-[13px] font-medium text-muted">Recent searches</h2>
             <ul className="mt-3 space-y-2.5">
-              <AnimatePresence initial={false}>
-                {list.map((j) => {
-                  const busy = !["done", "failed"].includes(j.status);
-                  return (
-                    <motion.li
-                      key={jobRowKey(j.id)}
-                      layout="position"
-                      initial={{ opacity: 0, y: -12, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.32, ease: EASE_OUT }}
-                      className={cx("tile rounded-xl px-4 py-3.5", j.status !== "failed" && "tile-hover")}
-                    >
-                      <div className="flex items-center gap-3.5">
-                        <span aria-hidden className={cx("gloss grid size-10 shrink-0 place-items-center rounded-full text-[15px] font-semibold uppercase", j.status === "failed" ? "gloss-slate" : "gloss-sky")}>
-                          {prettyQuery(j.query)[0] ?? "?"}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px] font-medium">{prettyQuery(j.query)}</p>
-                          <p className={cx("text-[13px] text-muted", j.status !== "failed" && "truncate")}>
-                            {j.status === "failed"
-                              ? "We couldn't find this site. Try the exact web address."
-                              : busy
-                                ? (lastMessage.get(j.id) ?? "Starting…")
-                                : `${j.phones} phone${j.phones === 1 ? "" : "s"}, ${j.emails} email${j.emails === 1 ? "" : "s"}, searched ${timeAgo(j.createdAt)}`}
-                          </p>
-                        </div>
-                        {j.companyId && j.status === "done" ? (
-                          <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                            {j.phone && (
-                              <AnchorButton size="sm" href={`tel:${j.phone}`} aria-label={`Call ${formatPhone(j.phone)}`}>
-                                <span className="hidden sm:inline">Call {formatPhone(j.phone)}</span>
-                                <span className="sm:hidden">Call</span>
-                              </AnchorButton>
-                            )}
-                            <ButtonLink size="sm" tone="outline" href={`/app/companies/${j.companyId}`}>Open</ButtonLink>
-                          </div>
-                        ) : (
-                          <Badge variant="soft" className={cx("shrink-0", busy && "animate-pulse motion-reduce:animate-none")}>
-                            {JOB_LABEL[j.status]}
-                          </Badge>
-                        )}
-                      </div>
-                      {j.status === "failed" && <GoogleLinks company={prettyQuery(j.query)} className="mt-3 sm:pl-[54px]" />}
-                    </motion.li>
-                  );
-                })}
-              </AnimatePresence>
+              <AnimatePresence initial={false}>{list.slice(0, RECENT_FIRST).map(row)}</AnimatePresence>
             </ul>
+            {/* The extra rows open and close as one block, so Show less slides shut instead of rows fading one by one. */}
+            <AnimatePresence initial={false}>
+              {list.length > RECENT_FIRST && (
+                <motion.div
+                  key="more"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ height: { duration: 0.34, ease: EASE_OUT }, opacity: { duration: 0.2 } }}
+                  className="overflow-hidden"
+                >
+                  <ul className="space-y-2.5 pt-2.5">
+                    <AnimatePresence initial={false}>{list.slice(RECENT_FIRST).map(row)}</AnimatePresence>
+                  </ul>
+                </motion.div>
+              )}
+            </AnimatePresence>
             {(more > 0 || shown > RECENT_FIRST) && (
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {more > 0 && (
@@ -233,7 +251,19 @@ function SearchPanel() {
                   </Button>
                 )}
                 {shown > RECENT_FIRST && (
-                  <Button size="sm" tone="ghost" onClick={() => setShown(RECENT_FIRST)}>
+                  <Button
+                    size="sm"
+                    tone="ghost"
+                    onClick={() => {
+                      setShown(RECENT_FIRST);
+                      // Scrolled deep into the list: go back to its heading while it closes, so the page doesn't jump.
+                      const h = recentHeading.current;
+                      if (h && h.getBoundingClientRect().top < 0) {
+                        const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+                        h.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+                      }
+                    }}
+                  >
                     Show less
                   </Button>
                 )}
