@@ -9,7 +9,7 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useSession } from "@/lib/auth-client";
 import { api, ApiError } from "@/lib/client/api";
 import { runAndWait } from "@/lib/client/runs";
-import { keys, useCallbackAction, useCallbacks, useFeed, useGmail, useInbox, useJobs, usePipeline, useSearch, useUsage } from "@/lib/client/queries";
+import { jobRowKey, keys, useCallbackAction, useCallbacks, useFeed, useGmail, useInbox, useJobs, usePipeline, useSearch, useUsage } from "@/lib/client/queries";
 import { searchInput } from "@/lib/validators";
 import { clock, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
 import { creditsNote } from "./billing";
@@ -106,10 +106,14 @@ function SearchPanel() {
     defaultValues: { query: params.get("q") ?? "" },
     validators: { onSubmit: searchInput },
     onSubmit: async ({ value, formApi }) => {
+      const query = value.query.trim();
+      // The search moves straight from the box into Recent searches; if it fails, the text comes back.
+      formApi.reset({ query: "" });
       try {
-        await search.mutateAsync(value.query.trim());
-        formApi.reset({ query: "" });
-      } catch {}
+        await search.mutateAsync(query);
+      } catch {
+        formApi.setFieldValue("query", query);
+      }
     },
   });
 
@@ -170,12 +174,12 @@ function SearchPanel() {
                   const busy = !["done", "failed"].includes(j.status);
                   return (
                     <motion.li
-                      key={j.id}
+                      key={jobRowKey(j.id)}
                       layout="position"
-                      initial={{ opacity: 0, y: -6 }}
-                      animate={{ opacity: 1, y: 0 }}
+                      initial={{ opacity: 0, y: -12, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0 }}
-                      transition={{ duration: 0.28, ease: EASE_OUT }}
+                      transition={{ duration: 0.32, ease: EASE_OUT }}
                       className={cx("tile rounded-xl px-4 py-3.5", j.status !== "failed" && "tile-hover")}
                     >
                       <div className="flex items-center gap-3.5">
