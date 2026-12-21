@@ -148,3 +148,13 @@ describe("checkDraft: no false alarms on everyday words", () => {
     }
   });
 });
+
+describe("factIsGrounded: labelled facts", () => {
+  it("ignores an input label copied in front of a fact", () => {
+    const inputs = draftInputText(ctx);
+    for (const f of ["name: Riya Sharma", "phone: +91 90000 11111", "portfolio: https://riya.example.dev", "experience (completed; describe in the past tense): Frontend intern at Corvid Labs", "RESUME_ATTACHED: true"]) {
+      expect(factIsGrounded(f, inputs)).toBe(true);
+    }
+    expect(factIsGrounded("name: Rahul Gupta", inputs)).toBe(false);
+  });
+});

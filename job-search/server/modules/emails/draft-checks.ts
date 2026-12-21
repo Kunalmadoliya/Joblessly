@@ -41,8 +41,13 @@ const normalize = (text: string) =>
  * Whether a fact the model says it used comes from the inputs. Exact text passes; so does a
  * light paraphrase where at least 3 in 4 of its meaningful words appear in the inputs.
  */
+// The labels of the draft's user message ("name:", "phone:", "experience (...):"). The model
+// sometimes copies a fact with its label; the label isn't part of the fact.
+const INPUT_LABEL =
+  /^\s*(?:name|headline|location|experience[^:]*|current_role|top_projects|skills|portfolio|phone|candidate_type|preferred_area|what_they_do|target_role|job_posting|recipient_name|resume_attached|language|sender_notes)\s*:\s*/i;
+
 export function factIsGrounded(fact: string, inputs: string): boolean {
-  const factWords = normalize(fact);
+  const factWords = normalize(fact.replace(INPUT_LABEL, ""));
   if (factWords.length === 0) return true;
   const inputWords = normalize(inputs);
   if (` ${inputWords.join(" ")} `.includes(` ${factWords.join(" ")} `)) return true;
