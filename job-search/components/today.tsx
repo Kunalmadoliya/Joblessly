@@ -90,6 +90,9 @@ const STEPS = [
   ["Keep track", "Your board reminds you when to follow up."],
 ] as const;
 
+const RECENT_FIRST = 4;
+const RECENT_STEP = 10;
+
 function SearchPanel() {
   const search = useSearch();
   const jobs = useJobs();
@@ -117,7 +120,11 @@ function SearchPanel() {
     },
   });
 
-  const list = jobs.data?.slice(0, 4) ?? [];
+  // Newest 4 first; "Show more" opens 10 more at a time.
+  const [shown, setShown] = useState(RECENT_FIRST);
+  const all = jobs.data ?? [];
+  const list = all.slice(0, shown);
+  const more = all.length - list.length;
 
   return (
     <Panel title="Search a company" description="We find its phone numbers and HR emails.">
@@ -218,6 +225,23 @@ function SearchPanel() {
                 })}
               </AnimatePresence>
             </ul>
+            {(more > 0 || shown > RECENT_FIRST) && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {more > 0 && (
+                  <Button size="sm" tone="outline" onClick={() => setShown((n) => n + RECENT_STEP)}>
+                    Show {Math.min(more, RECENT_STEP)} more
+                  </Button>
+                )}
+                {shown > RECENT_FIRST && (
+                  <Button size="sm" tone="ghost" onClick={() => setShown(RECENT_FIRST)}>
+                    Show less
+                  </Button>
+                )}
+                <span className="tabular text-[13px] text-muted">
+                  {list.length} of {all.length}
+                </span>
+              </div>
+            )}
           </>
         )}
       </div>

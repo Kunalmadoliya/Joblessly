@@ -110,7 +110,7 @@ export async function updateCrawlJob(userId: string, jobId: string, set: CrawlJo
     .where(and(eq(crawlJobs.id, jobId), eq(crawlJobs.userId, userId)));
 }
 
-/** The user's 20 most recent searches, with contact counts for the result list. */
+/** The user's 60 most recent searches, with contact counts for the result list. */
 export async function listCrawlJobs(userId: string) {
   return db
     .select({
@@ -128,7 +128,7 @@ export async function listCrawlJobs(userId: string) {
     .from(crawlJobs)
     .where(eq(crawlJobs.userId, userId))
     .orderBy(desc(crawlJobs.createdAt))
-    .limit(20);
+    .limit(60);
 }
 
 // ---- Company page ----
