@@ -19,19 +19,14 @@ import {
 export { dailySeries, listUsers, overview, recentPayments } from "./admin.repository";
 export type { AdminPayment, AdminUser, DayPoint, Overview } from "./admin.repository";
 
-// ---- Access -------------------------------------------------------------------
-
 export { isAdminEmail };
 
-/** The signed-in admin. Anyone else gets 404, so the admin area doesn't reveal itself. */
 export async function requireAdmin() {
   const u = await getSessionUser();
   if (!u) throw new HttpError(401, "Sign in to continue.", "unauthorized");
   if (!isAdminEmail(u.email)) throw new HttpError(404, "Not found.");
   return u;
 }
-
-// ---- Reads ----------------------------------------------------------------------
 
 export async function userDetail(id: string) {
   const u = await findUserBasics(id);
@@ -45,13 +40,10 @@ export async function userDetail(id: string) {
     credits,
     series,
     totals,
-    /** The latest admin changes to this user, newest first. */
     actions,
   };
 }
 export type UserDetail = Awaited<ReturnType<typeof userDetail>>;
-
-// ---- Changes (each one is recorded) ---------------------------------------------
 
 export type AdminChange =
   | { action: "plan"; plan: PlanId; days: number }

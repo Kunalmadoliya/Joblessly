@@ -2,7 +2,6 @@ import { z } from "zod";
 
 export const RESUME_MAX_BYTES = 5 * 1024 * 1024;
 
-// The resume gate reads only PDF and Word files.
 const ALLOWED = [".pdf", ".docx"] as const;
 export const hasAllowedExtension = (fileName: string) => ALLOWED.some((ext) => fileName.toLowerCase().endsWith(ext));
 

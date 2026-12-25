@@ -3,7 +3,6 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasTestDb } from "./setup";
 
-// In-memory stand-ins for ImageKit, Gmail and Inngest, so these tests need only Postgres.
 const store = vi.hoisted(() => ({
   files: new Map<string, { folder: string; createdAt: Date }>(),
   deletedFolders: [] as string[],
@@ -123,7 +122,6 @@ describe.skipIf(!hasTestDb)("resume storage cleanup and account deletion", async
     expect(await db.select().from(pipelineEntries).where(eq(pipelineEntries.userId, userId))).toHaveLength(0);
     expect(await db.select().from(callbacks).where(eq(callbacks.userId, userId))).toHaveLength(0);
     expect(await db.select().from(resumes).where(eq(resumes.userId, userId))).toHaveLength(0);
-    // Companies are shared, so they stay.
     expect(await db.select().from(companies).where(eq(companies.id, company.id))).toHaveLength(1);
 
     putFile(userId, HOUR);

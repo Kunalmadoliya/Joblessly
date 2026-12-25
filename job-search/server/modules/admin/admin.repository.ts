@@ -4,8 +4,6 @@ import { db } from "@/lib/db";
 import type { Extras } from "@/server/modules/billing/periods";
 import { adminActions, callbacks, crawlJobs, emails, entitlements, payments, session, user } from "@/lib/db/schema";
 
-// Database access for the admin area. Reads across all users; only admin routes call it.
-
 const startOfIstDay = () => {
   const ist = new Date(Date.now() + 5.5 * 3600_000);
   ist.setUTCHours(0, 0, 0, 0);
@@ -31,7 +29,6 @@ export async function overview() {
     usersToday: usersToday.n,
     student: paid.student ?? 0,
     pro: paid.pro ?? 0,
-    // Old Lifetime buyers have Power for good.
     power: (paid.power ?? 0) + (paid.lifetime ?? 0),
     revenueRupees: Math.round(Number(revenue.paise ?? 0) / 100),
     sentToday: sentToday.n,
@@ -42,7 +39,6 @@ export async function overview() {
   };
 }
 
-/** Escape LIKE wildcards so a search for "a_b" or "50%" matches those characters literally. */
 const likeText = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 export async function listUsers(q: string) {
@@ -168,8 +164,6 @@ export type Overview = Awaited<ReturnType<typeof overview>>;
 export type AdminUser = Awaited<ReturnType<typeof listUsers>>[number];
 export type AdminPayment = Awaited<ReturnType<typeof recentPayments>>[number];
 
-// Background work now runs on Inngest (see its dashboard for runs and retries).
-// These counts come from the database, so the admin table keeps its columns.
 async function jobCounts(today: Date) {
   const [[crawl], [send], [cb]] = await Promise.all([
     db

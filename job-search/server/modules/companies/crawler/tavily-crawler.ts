@@ -2,18 +2,13 @@ import { extractPages, mapSite } from "@/server/integrations/tavily";
 import { extractContactsFromMarkdown, type FoundContact } from "./contact-extractor";
 import type { CrawlResult } from "./site-crawler";
 
-// Read a company's site through Tavily: map it, then read the pages most likely to list
-// contacts. At most 20 pages found (2 credits) and 10 pages read (2 credits).
-
 const MAP_LIMIT = 20;
 export const TAVILY_MAX_PAGES = 10;
 
-/** Pages that list contacts, best first. */
 const RANKS: RegExp[] = [/contact|reach-?us|get-?in-?touch/i, /career|jobs?\b|hiring|join|work-with/i, /about|team|people|company/i, /office|locations?/i];
 const SKIP = /\.(pdf|jpe?g|png|gif|svg|webp|zip|mp4|docx?|xlsx?)$|\/(wp-admin|wp-content|login|signin|sign-in|cart|checkout|tag|category|feed|privacy|terms|cookie|legal)\b/i;
 const EXCLUDE_PATHS = ["/blog/.+", "/news/.+", "/wp-content/.*", "/tag/.*", "/category/.*", "/products?/.+", "/shop/.*"];
 
-/** Paths many sites use. If one doesn't exist, reading it fails, and failed reads cost nothing. */
 const GUESSES = ["/contact", "/contact-us", "/careers", "/about", "/about-us"];
 
 const pathKey = (url: string) => {
@@ -25,7 +20,6 @@ const pathKey = (url: string) => {
   }
 };
 
-/** Score a URL: lower is better. The homepage first, then contact, careers, about, office pages. */
 function rank(url: string, homepage: string) {
   if (pathKey(url) === pathKey(homepage)) return -1;
   const path = new URL(url).pathname;
@@ -34,7 +28,6 @@ function rank(url: string, homepage: string) {
   return (i === -1 ? RANKS.length : i) * 10 + depth;
 }
 
-/** Choose the pages to read: the homepage, the best mapped pages, then common guesses. */
 export function choosePages(homepage: string, domain: string, mapped: string[], max = TAVILY_MAX_PAGES) {
   const origin = new URL(homepage).origin;
   const onSite = (u: URL) => {
@@ -53,7 +46,6 @@ export function choosePages(homepage: string, domain: string, mapped: string[], 
     } catch {}
   }
   const chosen = [...candidates.values()].sort((a, b) => rank(a, homepage) - rank(b, homepage)).slice(0, max);
-  // Only useful pages earn the guesses a place: don't spend a slot when the map already found that kind of page.
   for (const g of GUESSES) {
     if (chosen.length >= max) break;
     const url = origin + g;
@@ -71,7 +63,6 @@ export async function crawlWithTavily(
   domain: string,
   opts: { onPage?: (url: string, n: number) => void } = {},
 ): Promise<CrawlResult> {
-  // A failed map isn't fatal: the homepage and the guesses still get read.
   const mapped = await mapSite(homepage, { limit: MAP_LIMIT, excludePaths: EXCLUDE_PATHS }).catch(() => [] as string[]);
   const pages = await extractPages(choosePages(homepage, domain, mapped));
 
@@ -80,7 +71,6 @@ export async function crawlWithTavily(
   let title = "";
   let description = "";
   const home = pathKey(homepage);
-  // Read the homepage first, so its title and description describe the company.
   pages.sort((a, b) => Number(pathKey(b.url) === home) - Number(pathKey(a.url) === home));
 
   pages.forEach((page, i) => {

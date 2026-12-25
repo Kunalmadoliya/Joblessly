@@ -21,13 +21,11 @@ export async function saveSettings(userId: string, patch: Partial<Omit<Autopilot
   return row;
 }
 
-/** Record an alert email once. Returns null if it was already processed. */
 export async function insertSource(values: { userId: string; portal: JobPortal; gmailMessageId: string; jobsFound: number; parsedBy: "parser" | "ai" | "none" }) {
   const [row] = await db.insert(jobAlertSources).values(values).onConflictDoNothing().returning({ id: jobAlertSources.id });
   return row?.id ?? null;
 }
 
-/** Insert jobs, keeping the first copy of each (by dedupe hash). Returns the new rows. */
 export async function insertPostings(rows: (typeof jobPostings.$inferInsert)[]) {
   if (!rows.length) return [];
   return db.insert(jobPostings).values(rows).onConflictDoNothing().returning();
@@ -47,7 +45,6 @@ export async function updatePosting(userId: string, id: string, patch: Partial<O
   return row ?? null;
 }
 
-/** Move a posting from one status to another, only if it's still in the first. */
 export async function movePosting(userId: string, id: string, from: JobPostingStatus[], patch: Partial<Omit<JobPostingRow, "id" | "userId" | "createdAt">>) {
   const [row] = await db
     .update(jobPostings)
@@ -57,7 +54,6 @@ export async function movePosting(userId: string, id: string, from: JobPostingSt
   return row ?? null;
 }
 
-/** Jobs that started using credits since `since` (the monthly and daily caps). */
 export async function countProcessedSince(userId: string, since: Date) {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
@@ -66,7 +62,6 @@ export async function countProcessedSince(userId: string, since: Date) {
   return row?.n ?? 0;
 }
 
-/** The review queue and history, newest first, with the draft's subject and send status. */
 export async function listPostings(userId: string, statuses: JobPostingStatus[] | null, limit = 100) {
   return db
     .select({
@@ -99,7 +94,6 @@ export async function listPostings(userId: string, statuses: JobPostingStatus[] 
     .limit(limit);
 }
 
-/** The company's best email contact found by the crawl (role addresses included). */
 export async function findBestEmailContact(companyId: string) {
   const [row] = await db
     .select({ id: contacts.id, value: contacts.value })

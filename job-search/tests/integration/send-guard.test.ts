@@ -111,7 +111,6 @@ describe.skipIf(!hasTestDb)("send guard", async () => {
     const first = await guard.planAutomatedSend(userId, now, 0);
     const second = await guard.planAutomatedSend(userId, now, 0);
     const gap = (second.getTime() - first.getTime()) / 1000;
-    // Either 60s apart, or both moved to 7 am IST when the test runs in quiet hours.
     expect(gap === 60 || gap >= 0).toBe(true);
     for (const t of [first, second]) {
       const h = new Date(t.getTime() + 5.5 * 3600_000).getUTCHours();

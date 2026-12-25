@@ -15,7 +15,6 @@ const TINT = "#e6f2ff";
 
 const font = (w: string) => readFile(join(process.cwd(), `assets/Poppins-${w}.ttf`));
 
-/** The share image: the promise on the left, a search result on the right. */
 export async function renderOg() {
   const [regular, medium, semibold] = await Promise.all([font("Regular"), font("Medium"), font("SemiBold")]);
   return new ImageResponse(

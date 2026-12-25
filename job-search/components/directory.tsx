@@ -16,7 +16,6 @@ const dirKey = ["directory"] as const;
 const useList = (path: "recommended" | "under-contacted" | "trending", enabled: boolean) =>
   useQuery({ queryKey: [...dirKey, path], enabled, retry: false, queryFn: () => api<DirectoryList>(`/api/v1/directory/${path}`) });
 
-/** Pro and Power: companies from the shared directory, added to the list without a search credit. */
 export function DirectoryPage() {
   const { data: u } = useUsage();
   const paid = u ? u.plan === "pro" || u.plan === "power" || u.meters.site.unlimited === true : false;
@@ -137,10 +136,6 @@ function Takedown() {
 const track = (event: "teaser_viewed" | "teaser_dismissed" | "upgrade_clicked") =>
   api("/api/v1/directory/teaser/events", { method: "POST", json: { event } }).catch(() => undefined);
 
-/**
- * Free and Student: real directory matches for the profile. Every contact arrives masked from
- * the server. Shown only with 5 or more real matches; at most 3 cards, each dismissible.
- */
 export function DirectoryTeaser({ className }: { className?: string }) {
   const { data } = useQuery({ queryKey: [...dirKey, "teaser"], retry: false, staleTime: 10 * 60_000, queryFn: () => api<Teaser>("/api/v1/directory/teaser") });
   const [hidden, setHidden] = useState<number[]>([]);

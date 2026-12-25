@@ -3,7 +3,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { hasTestDb } from "./setup";
 
-// Real Postgres: these check the guarantees billing relies on under concurrency.
 describe.skipIf(!hasTestDb)("billing credits", async () => {
   const { db } = await import("@/lib/db");
   const { companies, creditReservations, emails, entitlements, pipelineEntries, usageCounters, user } = await import("@/lib/db/schema");
@@ -120,13 +119,10 @@ describe.skipIf(!hasTestDb)("billing credits", async () => {
     expect(await draftsUsed(userId)).toBe(1);
   });
 
-  // ---- Units split: drafts, resume scans, searches ----
-
   it("keeps drafts and resume scans as separate pools", async () => {
     const userId = await newUser();
     for (let i = 0; i < FREE_DRAFTS; i++) await billing.spend(userId, "draft");
     await expect(billing.spend(userId, "draft")).rejects.toMatchObject({ status: 402 });
-    // Out of drafts, but resume scans and searches are untouched.
     expect(await billing.reserve(userId, "resume_scan")).not.toBeNull();
     expect(await billing.reserve(userId, "site")).not.toBeNull();
     const u = await billing.usage(userId);
@@ -158,8 +154,6 @@ describe.skipIf(!hasTestDb)("billing credits", async () => {
     expect(u.importRows).toBe(50);
   });
 
-  // ---- Free draft rewrites ----
-
   async function openDraft(userId: string) {
     const [c] = await db.insert(companies).values({ domain: `${userId}.test`, name: "Acme" }).returning({ id: companies.id });
     const [e] = await db.insert(emails).values({ userId, companyId: c.id, toAddress: "hr@acme.test", subject: "Hi", body: "Hello" }).returning({ id: emails.id });
@@ -188,8 +182,6 @@ describe.skipIf(!hasTestDb)("billing credits", async () => {
     const emailId = await openDraft(owner);
     expect(await emailsRepo.claimFreeRegeneration(other, emailId, FREE_REGENERATIONS)).toBe(false);
   });
-
-  // ---- Saved companies and plan features ----
 
   it("stops adding companies when the list is full, but a saved company still fits", async () => {
     const userId = await newUser();

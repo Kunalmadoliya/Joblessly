@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Tavily is faked: these check which pages we pay to read and what we pull out of them.
 const fake = vi.hoisted(() => ({
   mapped: [] as string[],
   mapFails: false,

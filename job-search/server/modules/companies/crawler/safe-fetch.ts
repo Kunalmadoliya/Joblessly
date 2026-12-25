@@ -5,7 +5,6 @@ export const USER_AGENT = "JoblesslyBot/1.0 (+contact discovery for job seekers;
 const MAX_BYTES = 1_500_000;
 const TIMEOUT_MS = 10_000;
 
-/** True for loopback, private, link-local, carrier-grade NAT and multicast addresses: never crawled (SSRF guard). */
 export function isPrivateIp(ip: string): boolean {
   if (net.isIPv4(ip)) {
     const [a, b] = ip.split(".").map(Number);

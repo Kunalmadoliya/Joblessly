@@ -62,8 +62,6 @@ describe("teaser copy", () => {
   });
 });
 
-// Google's Limited Use rule: nothing read from a mailbox may reach the shared directory.
-// Modules that read Gmail must not import the directory writers or write companies/contacts.
 describe("no Gmail-derived data in the directory", () => {
   const root = join(__dirname, "../..");
   const GMAIL_READERS = ["server/modules/inbox", "server/modules/replies", "server/modules/autopilot", "server/modules/gmail", "server/inngest/functions/inbox-sync.ts", "server/inngest/functions/autopilot.ts"];

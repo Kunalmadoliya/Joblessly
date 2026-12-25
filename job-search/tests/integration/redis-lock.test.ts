@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-// Runs only against a throwaway Redis named in TEST_REDIS_URL.
 describe.skipIf(!process.env.TEST_REDIS_URL)("cache helpers with real Redis", async () => {
   process.env.REDIS_URL = process.env.TEST_REDIS_URL;
   process.env.DATABASE_URL ??= "postgres://unused:unused@127.0.0.1:1/unused";

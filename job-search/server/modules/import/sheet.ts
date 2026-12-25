@@ -4,24 +4,17 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { importRow, type ImportRow } from "@/lib/validators";
 import { normalizeDomain } from "@/server/modules/companies/crawler/domain";
 
-// Reads an uploaded .xlsx or .csv into rows ready to import. No database: unit tested.
-
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
-/** The file can't be imported at all (no sheet, no Company column, unreadable). Safe to show. */
 export class SheetError extends Error {}
 
 export type PlannedRow = {
-  /** Row number in the sheet, for messages. */
   row: number;
   company: string;
-  /** Website domain, from the Domain column or a work email. Null: look the company up by name. */
   domain: string | null;
   email: string | null;
-  /** Valid phone in E.164 form, or null. */
   phone: string | null;
   notes: string | null;
-  /** False when an earlier row in the file already asks to crawl the same company. */
   crawl: boolean;
 };
 export type Skipped = { row: number; reason: string };
@@ -60,7 +53,6 @@ async function loadSheet(bytes: Uint8Array, fileName: string) {
   return sheet;
 }
 
-/** Read up to `maxRows` data rows. Rows past the limit are reported, not read. */
 export async function readSheet(bytes: Uint8Array, fileName: string, maxRows: number): Promise<ReadSheetResult> {
   const sheet = await loadSheet(bytes, fileName);
 

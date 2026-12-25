@@ -1,8 +1,3 @@
-// The prompt for AI email drafts, and the user message built from the database.
-// Pure: no I/O, so it's unit tested. The few-shot example uses a made-up candidate:
-// the system prompt is shared by every user, so a real name or number here would
-// leak into other people's emails.
-
 export const DRAFT_PROMPT_VERSION = "2026-12-21b";
 
 const EXAMPLE_OUTPUT = JSON.stringify({
@@ -92,7 +87,6 @@ export type DraftContext = {
     headline: string;
     city: string;
     currentRole: string;
-    /** The most relevant projects or facts, at most 3. */
     topProjects: string[];
     skills: string;
     portfolio: string;
@@ -111,7 +105,6 @@ export type DraftContext = {
 
 const line = (label: string, value: string) => `${label}: ${value.trim()}`;
 
-/** The user message, laid out as the prompt expects. Empty values stay empty: the model must skip them. */
 export function buildDraftUserMessage(c: DraftContext): string {
   const p = c.candidate;
   return [
@@ -141,13 +134,11 @@ export function buildDraftUserMessage(c: DraftContext): string {
   ].join("\n");
 }
 
-/** Every input value the model may draw facts from, for checking its used_facts. */
 export function draftInputText(c: DraftContext): string {
   const p = c.candidate;
   return [p.name, p.headline, p.city, p.currentRole, ...p.topProjects, p.skills, p.portfolio, p.phone, p.preferredArea, c.company.name, c.company.whatTheyDo, c.company.location, c.targetRole, c.jobPosting, c.senderNotes, `RESUME_ATTACHED: ${c.resumeAttached}`].join("\n");
 }
 
-/** First two sentences of a company summary: what the prompt calls what_they_do. */
 export function firstSentences(text: string | null | undefined, n = 2): string {
   if (!text || /^not stated/i.test(text.trim())) return "";
   const parts = text.replace(/\s+/g, " ").trim().match(/[^.!?]+[.!?]+/g) ?? [text.trim()];

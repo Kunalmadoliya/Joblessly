@@ -18,7 +18,6 @@ export const crawlCompany = inngest.createFunction(
     triggers: [crawlRequested],
     cancelOn: cancelOnAccountDeleted,
     retries: 2,
-    // At most 2 crawls per user at once, and 4 across the whole app.
     concurrency: [{ key: "event.data.userId", limit: 2 }, { limit: 4 }],
     onFailure: async ({ event, error }) => {
       await failCrawl(crawlRequestedData.parse(event.data.event.data), error.message);
@@ -31,7 +30,6 @@ export const crawlCompany = inngest.createFunction(
       try {
         return await resolveSite(data);
       } catch (err) {
-        // Retrying won't find a site that doesn't exist.
         if (err instanceof SiteNotFound) throw new NonRetriableError(err.message, { cause: err });
         throw err;
       }

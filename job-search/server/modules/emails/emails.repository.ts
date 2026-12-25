@@ -2,19 +2,12 @@ import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { companies, emails, user } from "@/lib/db/schema";
 
-// Database access for outreach emails. Every query is scoped by userId.
-
 export type EmailRow = typeof emails.$inferSelect;
 
 export async function findEmail(userId: string, id: string): Promise<EmailRow | null> {
   return (await db.query.emails.findFirst({ where: and(eq(emails.id, id), eq(emails.userId, userId)) })) ?? null;
 }
 
-/**
- * Save a draft. A redraft to the same company and address replaces the unsent
- * draft instead of piling up new ones.
- */
-/** The unsent draft to this address at this company, if there is one. */
 export async function findOpenDraft(userId: string, companyId: string, toAddress: string) {
   return (
     (await db.query.emails.findFirst({
@@ -23,10 +16,6 @@ export async function findOpenDraft(userId: string, companyId: string, toAddress
   );
 }
 
-/**
- * Count one free AI rewrite of a draft, if it has any left. One atomic statement,
- * so parallel requests can't take more than `freeLimit`. True when this rewrite is free.
- */
 export async function claimFreeRegeneration(userId: string, emailId: string, freeLimit: number) {
   const rows = await db
     .update(emails)
@@ -36,7 +25,6 @@ export async function claimFreeRegeneration(userId: string, emailId: string, fre
   return rows.length > 0;
 }
 
-/** Give back a free rewrite whose draft run failed. */
 export async function returnFreeRegeneration(userId: string, emailId: string) {
   await db
     .update(emails)
@@ -93,7 +81,6 @@ const listColumns = {
   updatedAt: emails.updatedAt,
 };
 
-/** The user's emails, newest change first, with the company each went to. */
 export async function listEmails(userId: string, limit = 300) {
   return db
     .select(listColumns)
@@ -104,7 +91,6 @@ export async function listEmails(userId: string, limit = 300) {
     .limit(limit);
 }
 
-/** One email in full, with its company. */
 export async function findEmailDetail(userId: string, id: string) {
   const [row] = await db
     .select({ ...listColumns, body: emails.body, gmailThreadId: emails.gmailThreadId, createdAt: emails.createdAt })
@@ -114,7 +100,6 @@ export async function findEmailDetail(userId: string, id: string) {
   return row ?? null;
 }
 
-/** Save edits to an email that hasn't gone out. Returns false if it's sending or sent. */
 export async function updateUnsent(userId: string, id: string, content: { toAddress: string; subject: string; body: string }) {
   const rows = await db
     .update(emails)

@@ -4,7 +4,6 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PaidPlanId } from "@/lib/billing/plans";
 import { hasTestDb } from "./setup";
 
-// Real signatures (with test secrets) and real Postgres; Razorpay's API and Inngest are faked.
 const fake = vi.hoisted(() => {
   process.env.RAZORPAY_KEY_ID = "rzp_test_key";
   process.env.RAZORPAY_KEY_SECRET = "test-key-secret";
@@ -54,8 +53,6 @@ describe.skipIf(!hasTestDb)("payments", async () => {
     await db.insert(user).values({ id, name: "Test", email: `${id}@test.local` });
     return id;
   }
-  /** An order in our database, and a matching authorized payment at "Razorpay". */
-  // "lifetime" is an order placed before it stopped being sold (₹1,500), paid late.
   async function newOrder(userId: string, plan: PaidPlanId | "lifetime", paymentOverrides: Partial<{ amountPaise: number; status: string }> = {}) {
     const orderId = `order_${randomUUID()}`;
     const paymentId = `pay_${randomUUID()}`;
@@ -98,7 +95,7 @@ describe.skipIf(!hasTestDb)("payments", async () => {
   it("never lets a pass overwrite an old Lifetime order paid late, even when both are applied at once", async () => {
     for (let i = 0; i < 8; i++) {
       const userId = await newUser();
-      await db.insert(entitlements).values({ userId }); // an existing (free) plan row
+      await db.insert(entitlements).values({ userId });
       const life = await newOrder(userId, "lifetime");
       const pro = await newOrder(userId, "pro");
       await Promise.all([svc.fulfillPayment(life.orderId, life.paymentId), svc.fulfillPayment(pro.orderId, pro.paymentId)]);

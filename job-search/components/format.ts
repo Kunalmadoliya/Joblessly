@@ -49,7 +49,6 @@ export const CALLBACK_CHOICES = [
   { label: "Tomorrow, 10 am", minutes: minutesUntilTomorrow10 },
 ];
 
-/** Gmail snippets arrive HTML-escaped ("&amp;", "&#39;"); show the plain characters. */
 const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 export const decodeEntities = (s: string) =>
   s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {

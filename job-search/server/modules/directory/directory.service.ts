@@ -33,13 +33,8 @@ import {
 } from "./directory.repository";
 import { DIRECTORY, isShareableContact, maskContact, roleLabelFor, teaserCopy } from "./directory-rules";
 
-// Company Directory for Pro and Power, and the upgrade teaser for Free and Student.
-// Only public company-level contacts are ever shown (see isShareableContact). The teaser
-// masks every value here, on the server: the real value never reaches the browser.
-
 const MONTH = 30 * 86_400_000;
 
-/** What the profile says the user wants: an embedding (cached a day) and keywords. */
 async function fitFor(userId: string) {
   const p = await findProfile(userId);
   const keywords = [p?.targetRoles ?? "", p?.skills ?? "", p?.headline ?? ""].join(",").split(/[,\n;/]+/).map((s) => s.trim()).filter(Boolean);
@@ -55,7 +50,6 @@ async function fitFor(userId: string) {
 
 type SharedContact = { id: string; companyId: string; kind: "email" | "phone"; value: string; roleLabel: string };
 
-/** The contacts of these companies that may be shown to other users. */
 async function shareableContacts(companyIds: string[]): Promise<SharedContact[]> {
   const rows = await contactsOf(companyIds);
   return rows
@@ -63,7 +57,6 @@ async function shareableContacts(companyIds: string[]): Promise<SharedContact[]>
     .map((c) => ({ id: c.id, companyId: c.companyId, kind: c.kind, value: c.value, roleLabel: c.roleLabel ?? roleLabelFor(c.kind, c.value, c.label) }));
 }
 
-/** A company card: public details and how many shareable contacts it has. Counts of users only at 3 or more. */
 async function cards(list: DirectoryCompany[]) {
   const shared = await shareableContacts(list.map((c) => c.id));
   return list
@@ -94,13 +87,11 @@ export async function recommended(userId: string) {
   return { items: await cards(await matchingCompanies(userId, await fitFor(userId))) };
 }
 
-/** Good fits that few people emailed lately, so not everyone goes to the same companies. */
 export async function underContacted(userId: string) {
   await requireFeature(userId, "directoryAccess", "The company directory");
   return { items: await cards(await matchingCompanies(userId, await fitFor(userId), { maxOutreach: DIRECTORY.underContacted })) };
 }
 
-/** Copy a directory company into the user's list. No search credit; capped per month. */
 export async function addFromDirectory(userId: string, companyId: string) {
   await requireFeature(userId, "directoryAccess", "The company directory");
   await rateLimit(`dir-add:${userId}`, 30, 60, "adds a minute");
@@ -121,7 +112,6 @@ export async function addFromDirectory(userId: string, companyId: string) {
   return { entryId, companyId };
 }
 
-/** "Wrong contact": two reports from different users mark it stale until the next crawl. */
 export async function reportWrongContact(userId: string, contactId: string, reason: string) {
   await rateLimit(`dir-report:${userId}`, 20, 3600, "reports an hour");
   const contact = await findContact(contactId);
@@ -133,10 +123,6 @@ export async function reportWrongContact(userId: string, contactId: string, reas
 
 const normDomain = (d: string) => d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
 
-/**
- * A company asks to be removed. Someone signed in with a verified address at that domain is
- * honoured at once; anyone else's request waits for an admin.
- */
 export async function requestTakedown(userId: string, domainInput: string, reason: string) {
   await rateLimit(`dir-takedown:${userId}`, 5, 3600, "takedown requests an hour");
   const account = await findAccountEmail(userId);
@@ -149,7 +135,6 @@ export async function requestTakedown(userId: string, domainInput: string, reaso
   return { id: row.id, status: row.status };
 }
 
-/** Admin: honour or reject a pending takedown. */
 export async function decideTakedown(id: string, status: "honored" | "rejected") {
   const row = await setTakedownStatus(id, status);
   if (!row) throw new HttpError(404, "That takedown doesn't exist.");
@@ -157,12 +142,6 @@ export async function decideTakedown(id: string, status: "honored" | "rejected")
   return row;
 }
 
-// ---- Upgrade teaser (Free and Student) ----
-
-/**
- * Real directory matches for the profile, masked. Shown only with 5 or more real matches,
- * at most 3 cards. Every value is masked here; the real one is never in the response.
- */
 export async function teaser(userId: string) {
   if (await hasFeature(userId, "directoryAccess")) return { show: false as const };
   const matches = await matchingCompanies(userId, await fitFor(userId), { limit: 40 });
@@ -192,9 +171,6 @@ export async function trackTeaser(userId: string, event: "teaser_viewed" | "teas
   return { ok: true };
 }
 
-// ---- Jobs ----
-
-/** False only when DNS says the domain has no mail server. A lookup that fails for any other reason counts as fine. */
 async function stillTakesMail(domain: string) {
   try {
     return (await resolveMx(domain)).length > 0;
@@ -204,7 +180,6 @@ async function stillTakesMail(domain: string) {
   }
 }
 
-/** Nightly: recount signals and embed new company summaries for matching. */
 export async function refreshDirectory() {
   await recomputeSignals();
   if (!aiEnabled()) return { embedded: 0 };
@@ -221,7 +196,6 @@ export async function refreshDirectory() {
   return { embedded };
 }
 
-/** Weekly: contacts not checked in 60 days. A domain that no longer takes mail marks them stale. */
 export async function reverifyContacts() {
   const rows = await contactsToReverify();
   const byDomain = new Map<string, boolean>();

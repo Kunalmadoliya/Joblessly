@@ -39,7 +39,6 @@ export function Board() {
       {move.error && <p className="-mt-3 mb-4 text-[14px] font-medium text-brand" role="alert">{move.error.message}</p>}
 
       <LayoutGroup>
-        {/* Phones and tablets swipe between columns; wide screens see all five. */}
         <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:thin] md:-mx-8 md:px-8 xl:mx-0 xl:grid xl:grid-cols-5 xl:overflow-visible xl:px-0 xl:pb-0">
           {COLUMNS.map((col) => {
             const items = (data ?? []).filter((r) => r.status === col.status);
@@ -90,7 +89,6 @@ function Card({ row, onMove }: { row: Row; onMove: (s: Status) => void }) {
   const overdue = row.nextFollowUpAt && new Date(row.nextFollowUpAt) < new Date();
   const note = row.company.crawlStatus === "crawling" ? "Reading site…" : row.nextFollowUpAt ? (overdue ? "Follow up now" : `Follow up ${shortDate(row.nextFollowUpAt)}`) : null;
   return (
-    // layoutId: when a card's status changes, it glides from its old column to the new one.
     <motion.li layoutId={`entry-${row.id}`} layout transition={SPRING} className="list-none">
       <div
         draggable

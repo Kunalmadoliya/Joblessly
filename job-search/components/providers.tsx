@@ -26,7 +26,6 @@ const INVALIDATE: Record<TimedEvent["type"], (e: TimedEvent) => readonly (readon
   "callback.due": () => [keys.callbacks, ["company"]],
 };
 
-/** Retry once for network or server errors; a 4xx (not found, not allowed) won't change on retry. */
 const retryOnce = (failures: number, err: unknown) => failures < 1 && !(err instanceof ApiError && err.status < 500);
 
 function Live({ onCallback }: { onCallback: (e: CallbackDue) => void }) {

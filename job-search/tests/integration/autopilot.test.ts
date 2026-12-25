@@ -52,7 +52,6 @@ describe.skipIf(!hasTestDb)("job alert autopilot", async () => {
     expect(claim.go).toBe(true);
     const counters = await db.select().from(usageCounters).where(eq(usageCounters.userId, userId));
     expect(counters.map((c) => c.count).sort()).toEqual([1, 1]);
-    // Failing gives both back.
     await svc.failJob(userId, id, "test");
     const after = await db.select().from(usageCounters).where(eq(usageCounters.userId, userId));
     expect(after.every((c) => c.count === 0)).toBe(true);
@@ -89,7 +88,6 @@ describe.skipIf(!hasTestDb)("job alert autopilot", async () => {
   it("skips when out of draft credits, and returns the search credit", async () => {
     const userId = await setup();
     for (let i = 0; i < 40; i++) {
-      // Use up the Pro plan's 40 drafts.
       await (await import("@/server/modules/billing/billing.service")).reserve(userId, "draft");
     }
     const [id] = await svc.saveAlertJobs(userId, `m_${randomUUID()}`, "naukri", [job()], "parser");

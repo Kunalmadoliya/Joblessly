@@ -6,10 +6,6 @@ import { useId, type ReactNode } from "react";
 import { METER_LABEL, type Meter as MeterId } from "@/lib/billing/plans";
 import { cx } from "./ui";
 
-// Motion for the signed-in app. It answers what the person did (switching a tab, moving a
-// card, opening a page) and stays quiet otherwise. MotionConfig turns movement off for
-// people who ask their device for reduced motion.
-
 export const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 export const SPRING = { type: "spring", stiffness: 520, damping: 42, mass: 0.9 } as const;
 
@@ -17,7 +13,6 @@ export function MotionRoot({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
-/** Each page settles in once when you open it. */
 export function PageTransition({ children }: { children: ReactNode }) {
   const path = usePathname();
   return (
@@ -27,7 +22,6 @@ export function PageTransition({ children }: { children: ReactNode }) {
   );
 }
 
-/** Choices in a row, with a pill that slides to the one picked. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -80,7 +74,6 @@ export function Segmented<T extends string>({
   );
 }
 
-/** How much of one credit is left, what it pays for, and a bar that eases to its new length. */
 export function CreditMeter({ meter, used, limit, unlimited = false, compact = false }: { meter: MeterId; used: number; limit: number; unlimited?: boolean; compact?: boolean }) {
   const left = Math.max(0, limit - used);
   const share = unlimited ? 1 : limit > 0 ? left / limit : 0;

@@ -13,7 +13,6 @@ import { webContactsToRows, webLookup, webSearchEnabled, type WebContact } from 
 export type CompanyDetail = NonNullable<Awaited<ReturnType<typeof findCompanyDetailForUser>>>;
 export type JobRow = Awaited<ReturnType<typeof listCrawlJobs>>[number];
 
-/** Start a company search: take 1 credit, create the job, and crawl in the background. */
 export async function requestCompanySearch(userId: string, query: string) {
   await rateLimit(`search-min:${userId}`, 10, 60, "company searches a minute");
   await rateLimit(`search:${userId}`, 40, 3600, "company searches an hour");
@@ -33,11 +32,8 @@ export async function getCompanyDetail(userId: string, companyId: string): Promi
 
 export const listRecentSearches = (userId: string) => listCrawlJobs(userId);
 
-// ---- Web search for more contacts (runs in the background) ----
-
 const webSearchRunInput = z.object({ companyId: z.string() });
 
-/** Take 1 company search and start a web search for this company's contacts. */
 export async function requestWebSearch(userId: string, companyId: string) {
   if (!webSearchEnabled()) throw new HttpError(503, "Web search needs an OpenAI key on the server. Use the Google searches instead.", "web_search_off");
   if (!(await findCompany(companyId))) throw new HttpError(404, "That company isn't in your list.");
@@ -48,7 +44,6 @@ export async function requestWebSearch(userId: string, companyId: string) {
   return { runId: run.id, status: run.status };
 }
 
-/** Background step 1: search the web. Returns the contacts found, or null if the run is already finished. */
 export async function runWebSearch(userId: string, runId: string) {
   const run = await findRun(userId, runId);
   if (!run || run.status === "done" || run.status === "failed") return null;
@@ -60,7 +55,6 @@ export async function runWebSearch(userId: string, runId: string) {
   return found.contacts;
 }
 
-/** Background step 2: save the contacts and finish the run. Safe to repeat: contacts are upserted. */
 export async function saveWebSearch(userId: string, runId: string, found: WebContact[]) {
   const run = await findRun(userId, runId);
   if (!run || run.status === "done") return;
@@ -73,7 +67,6 @@ export async function saveWebSearch(userId: string, runId: string, found: WebCon
     phones: rows.filter((r) => r.kind === "phone").length,
     emails: rows.filter((r) => r.kind === "email").length,
   });
-  // Same shape the web-search endpoint returned before it moved to the background.
   await markRunDone(userId, runId, { found: rows.length });
   await commit(userId, run.creditKey);
 }

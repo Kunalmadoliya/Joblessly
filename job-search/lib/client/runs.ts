@@ -4,7 +4,6 @@ type RunStatus<T> = { id: string; status: "queued" | "running" | "done" | "faile
 
 const POLL_MS = 1000;
 
-/** Start a background run and wait for its result, so callers can await it like a normal request. */
 export async function runAndWait<T>(start: () => Promise<{ runId: string }>, giveUpAfterMs = 3 * 60_000): Promise<T> {
   const { runId } = await start();
   const deadline = Date.now() + giveUpAfterMs;

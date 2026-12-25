@@ -12,23 +12,22 @@ import {
   withOptOutFooter,
 } from "@/server/modules/emails/send-rules";
 
-// IST is UTC+5:30, so 22:00 IST is 16:30 UTC and 07:00 IST is 01:30 UTC.
 const utc = (s: string) => new Date(`${s}Z`);
 
 describe("quiet hours (10 pm to 7 am IST)", () => {
   it.each([
-    ["2026-12-20T16:29:00", false], // 21:59 IST
-    ["2026-12-20T16:30:00", true], // 22:00 IST
-    ["2026-12-20T20:00:00", true], // 01:30 IST
-    ["2026-12-21T01:29:00", true], // 06:59 IST
-    ["2026-12-21T01:30:00", false], // 07:00 IST
+    ["2026-12-20T16:29:00", false],
+    ["2026-12-20T16:30:00", true],
+    ["2026-12-20T20:00:00", true],
+    ["2026-12-21T01:29:00", true],
+    ["2026-12-21T01:30:00", false],
   ])("%s UTC in quiet hours: %s", (t, quiet) => {
     expect(inQuietHours(utc(t))).toBe(quiet);
   });
 
   it("defers a quiet-hours send to the next 7 am IST, and leaves other times alone", () => {
-    expect(nextSendWindow(utc("2026-12-20T17:00:00")).toISOString()).toBe("2026-12-21T01:30:00.000Z"); // 22:30 IST → 07:00 next day
-    expect(nextSendWindow(utc("2026-12-20T20:00:00")).toISOString()).toBe("2026-12-21T01:30:00.000Z"); // 01:30 IST → 07:00 same day
+    expect(nextSendWindow(utc("2026-12-20T17:00:00")).toISOString()).toBe("2026-12-21T01:30:00.000Z");
+    expect(nextSendWindow(utc("2026-12-20T20:00:00")).toISOString()).toBe("2026-12-21T01:30:00.000Z");
     const day = utc("2026-12-20T06:00:00");
     expect(nextSendWindow(day)).toBe(day);
   });

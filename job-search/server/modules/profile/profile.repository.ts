@@ -2,8 +2,6 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { userProfiles } from "@/lib/db/schema";
 
-// Database access for the user's profile.
-
 export type ProfileRow = typeof userProfiles.$inferSelect;
 export type ProfileFields = Pick<
   typeof userProfiles.$inferInsert,

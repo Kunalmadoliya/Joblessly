@@ -10,7 +10,6 @@ export const webContactSearch = inngest.createFunction(
     id: "web-contact-search",
     triggers: [webSearchRequested],
     cancelOn: cancelOnAccountDeleted,
-    // The user is watching a spinner: retry once for a brief outage, then fail fast.
     retries: 1,
     concurrency: { key: "event.data.userId", limit: 2 },
     onFailure: async ({ event }) => {

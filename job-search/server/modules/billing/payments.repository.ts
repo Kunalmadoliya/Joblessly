@@ -20,11 +20,6 @@ export async function findOrder(orderId: string): Promise<PaymentRow | null> {
   return row ?? null;
 }
 
-/**
- * Mark the order paid and give the user its plan, exactly once. The order row and the
- * user's entitlement row are both locked, so the checkout callback and the webhook
- * (or two orders at once) can't apply a plan twice or overwrite each other.
- */
 export async function applyPaidOrder(orderId: string, paymentId: string, now: Date) {
   return db.transaction(async (tx) => {
     const [order] = await tx.select().from(payments).where(eq(payments.razorpayOrderId, orderId)).for("update");
@@ -41,7 +36,6 @@ export async function applyPaidOrder(orderId: string, paymentId: string, now: Da
   });
 }
 
-/** A payment attempt failed. Only an unpaid order changes; the user can still pay it on a retry. */
 export async function markOrderFailed(orderId: string) {
   await db
     .update(payments)

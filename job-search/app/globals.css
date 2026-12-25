@@ -60,7 +60,6 @@ html.dark {
   --color-brand-tint: #10263d;
   --color-on-brand: #04121f;
   --color-good: #34d399;
-  /* "night" is the text and button colour on pastel blocks; in dark mode the pastels go deep, so it turns light. */
   --color-night: #eef2f5;
   --color-sun: #15304f;
   --color-rose: #3a1d24;
@@ -236,8 +235,6 @@ dialog::backdrop {
   animation: marquee 40s linear infinite;
 }
 
-/* Theme switch: the whole page crossfades. Element transitions are paused meanwhile,
-   so nothing eases in on its own. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 360ms;
@@ -458,7 +455,6 @@ html.dark .auth-panel .rotator {
   color: var(--color-brand);
 }
 
-/* Pastel blocks go deep in dark mode, so the text on them turns light. */
 html.dark .on-color {
   --color-ink: #eef2f5;
   --color-ink-soft: #c9d1d8;
@@ -478,7 +474,6 @@ html.dark .on-color {
   color: #eef2f5;
 }
 
-/* Big blue blocks: a deeper blue with white text in dark mode, so they don't glare. */
 html.dark .on-brand:not(.auth-panel) {
   --color-brand: #1a5fc2;
   --color-on-brand: #ffffff;
@@ -486,9 +481,6 @@ html.dark .on-brand:not(.auth-panel) {
   --logo-person: #1a5fc2;
 }
 
-/* ───────────── Surfaces for the signed-in app ─────────────
-   Flat white cards on a light grey canvas, plain bordered controls, grey inner rows,
-   and solid stage colours. No gradients, no glow. */
 :root {
   --app-bg: #f3f5f7;
   --surface-line: rgb(17 24 39 / 0.07);
@@ -537,7 +529,6 @@ a.tile:hover, .tile-hover:hover {
   box-shadow: 0 0 0 1px var(--color-brand), 0 0 0 4px color-mix(in srgb, var(--color-brand) 16%, transparent);
 }
 
-/* Solid stage colours. */
 .gloss { background: var(--g, #0a72e8); color: #fff; }
 .gloss-sky { --g: #2f7fe8; }
 .gloss-violet { --g: #7a6cf0; }
@@ -549,12 +540,10 @@ a.tile:hover, .tile-hover:hover {
   color: #1d1d1d;
 }
 
-/* The profile cover: a calm tint. */
 .aurora {
   background: var(--color-brand-tint);
 }
 
-/* Loading screen: the bag fills, the person appears, the bag comes close, then it starts again. */
 .bl-bag {
   overflow: visible;
   animation: bl-zoom 2.4s var(--ease-in-out) infinite;

@@ -1,12 +1,3 @@
-// Gets a Gmail access token for a user. Pure logic with its dependencies passed in,
-// so it's unit tested without Redis, Postgres or Google.
-//
-// 1. Cached token (encrypted) → use it.
-// 2. Otherwise take a short lock so only one process refreshes, then ask Better Auth
-//    (which refreshes with Google if needed). Others wait briefly for the cache.
-// 3. If fetching fails twice, mark the user as needing to reconnect and fail without
-//    retries. Any later successful fetch clears that mark.
-
 export type FetchedToken = { accessToken: string; expiresAt: Date | null };
 
 export type TokenProviderDeps = {
@@ -39,7 +30,7 @@ export function createTokenProvider(d: TokenProviderDeps) {
     try {
       return d.decrypt(stored);
     } catch {
-      await d.cacheDel(d.keys.token(userId)); // tampered or old key: drop it
+      await d.cacheDel(d.keys.token(userId));
       return null;
     }
   }
@@ -85,19 +76,15 @@ export function createTokenProvider(d: TokenProviderDeps) {
           await lock.release();
         }
       }
-      // Redis is down: no cache to wait on, so fetch directly.
       if (lock.status === "unavailable") return fetchAndCache(userId);
-      // Someone else is refreshing: wait for their result rather than refreshing twice.
       for (let waited = 0; waited < WAIT_FOR_OTHER_MS; waited += POLL_MS) {
         await d.sleep(POLL_MS);
         const token = await readCache(userId);
         if (token) return token;
       }
-      // They took too long: fetch ourselves.
       return fetchAndCache(userId);
     },
 
-    /** Drop the cached token, e.g. after Gmail answered 401 or the user disconnected. */
     async forget(userId: string) {
       await d.cacheDel(d.keys.token(userId));
     },

@@ -35,10 +35,6 @@ import {
 import { alertText, parseJobAlert, portalForSender, type ExtractedJob } from "./job-alert-parsers";
 import { dedupeHash, experienceOf, jobPostingText, scoreJob } from "./job-match";
 
-// Job Alert Autopilot, behind GMAIL_SYNC_ENABLED. Job alerts from the portals the user picked
-// become drafted emails in a review queue. Nothing is ever sent without the user's approval.
-// Only extracted job fields are stored: the alert's HTML is read in memory and dropped.
-
 const DAY = 86_400_000;
 const MONTH = 30 * DAY;
 const IST_MS = 5.5 * 3600_000;
@@ -50,7 +46,6 @@ const istDayStart = (now: Date) => {
   return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - IST_MS);
 };
 
-/** Settings, the plan's monthly jobs and how many were used in the last 30 days. */
 export async function getAutopilot(userId: string) {
   const [row, limit, used] = await Promise.all([findSettings(userId), autopilotJobLimit(userId), countProcessedSince(userId, new Date(Date.now() - MONTH))]);
   const s = row ?? DEFAULTS;
@@ -83,7 +78,6 @@ export async function updateAutopilot(userId: string, input: z.infer<typeof auto
   return getAutopilot(userId);
 }
 
-/** Autopilot's settings when it runs for this user right now, else null. */
 export async function activeAutopilot(userId: string): Promise<AutopilotSettingsRow | null> {
   if (!features.gmailSync()) return null;
   const s = await findSettings(userId);
@@ -91,7 +85,6 @@ export async function activeAutopilot(userId: string): Promise<AutopilotSettings
   return (await autopilotJobLimit(userId)) === 0 ? null : s;
 }
 
-/** From the inbox sync: queue an alert from one of the user's portals. Other mail is ignored. */
 export async function queueJobAlert(userId: string, m: InboxItem, s: AutopilotSettingsRow) {
   const portal = portalForSender(m.fromDomain, s.portals);
   if (!portal) return false;
@@ -99,7 +92,6 @@ export async function queueJobAlert(userId: string, m: InboxItem, s: AutopilotSe
   return true;
 }
 
-/** Read the alert and pull out its jobs: the portal's parser first, then AI. Returns fields only. */
 export async function extractJobs(userId: string, gmailMessageId: string, portal: JobPortal): Promise<{ jobs: ExtractedJob[]; parsedBy: "parser" | "ai" | "none" }> {
   const html = await readMessageHtml(userId, gmailMessageId);
   const parsed = parseJobAlert(portal, html);
@@ -122,10 +114,6 @@ export async function extractJobs(userId: string, gmailMessageId: string, portal
   return { jobs, parsedBy: jobs.length ? "ai" : "none" };
 }
 
-/**
- * Save the alert's jobs once: duplicates are dropped, each job is scored, and poor matches
- * are skipped with a reason. Returns the jobs to process, best match first.
- */
 export async function saveAlertJobs(userId: string, gmailMessageId: string, portal: JobPortal, jobs: ExtractedJob[], parsedBy: "parser" | "ai" | "none") {
   const sourceId = await insertSource({ userId, portal, gmailMessageId, jobsFound: jobs.length, parsedBy });
   if (!sourceId || !jobs.length) return [];
@@ -168,10 +156,6 @@ export async function saveAlertJobs(userId: string, gmailMessageId: string, port
 
 type Claim = { go: false; reason: string } | { go: true; crawlJobId: string; query: string; siteCredit: string };
 
-/**
- * Start a job: check the kill switch, the monthly and daily caps and the list size, then take
- * 1 company search and 1 draft credit. Out of anything: the job is skipped with the reason.
- */
 export async function claimJob(userId: string, postingId: string, now = new Date()): Promise<Claim> {
   const posting = await findPosting(userId, postingId);
   if (!posting || posting.status !== "new") return { go: false, reason: "Already handled." };
@@ -211,10 +195,6 @@ export async function claimJob(userId: string, postingId: string, now = new Date
   return { go: true, crawlJobId, query: posting.companyName, siteCredit };
 }
 
-/**
- * After the crawl: pick the company's best email and start the draft run with the job's
- * details. Returns the run id, or null when there's no one to email.
- */
 export async function startJobDraft(userId: string, postingId: string, crawlJobId: string): Promise<string | null> {
   const posting = await findPosting(userId, postingId);
   if (!posting || posting.status !== "enriching") return null;
@@ -240,7 +220,6 @@ export async function startJobDraft(userId: string, postingId: string, crawlJobI
   return run.id;
 }
 
-/** After the draft run: put the job in the review queue and tell the user. */
 export async function finishJobDraft(userId: string, postingId: string, runId: string) {
   const run = await findRun(userId, runId);
   const output = z.object({ id: z.string() }).safeParse(run?.result);
@@ -250,11 +229,9 @@ export async function finishJobDraft(userId: string, postingId: string, runId: s
   return row?.id ?? null;
 }
 
-/** The job couldn't be finished: mark it and give back any credit not yet used. */
 export async function failJob(userId: string, postingId: string, reason: string, extra: { companyId?: string | null } = {}): Promise<null> {
   const posting = await findPosting(userId, postingId);
   if (!posting || posting.status === "drafted" || posting.status === "sent") return null;
-  // A refund of a credit already used (committed) does nothing, so both are safe to give back.
   if (posting.siteCredit) await refund(userId, posting.siteCredit).catch(() => undefined);
   if (posting.draftCredit) await refund(userId, posting.draftCredit).catch(() => undefined);
   await updatePosting(userId, postingId, { status: "failed", statusReason: reason.slice(0, 300), siteCredit: null, draftCredit: null, ...(extra.companyId ? { companyId: extra.companyId } : {}) });
@@ -272,7 +249,6 @@ export async function listJobs(userId: string, view: keyof typeof QUEUES = "revi
   return listPostings(userId, QUEUES[view] ?? null);
 }
 
-/** "Mail it": send the drafted email through the normal send path (send guard included). */
 export async function approveJob(userId: string, postingId: string, input: z.infer<typeof sendInput>) {
   const posting = await findPosting(userId, postingId);
   if (!posting) throw new HttpError(404, "That job isn't in your list.");

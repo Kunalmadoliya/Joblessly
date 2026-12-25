@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Check the OpenAI client is built with a timeout a step can live with, without calling OpenAI.
 const made = vi.hoisted(() => ({ options: [] as Record<string, unknown>[] }));
 vi.mock("openai", () => {
   class OpenAI {

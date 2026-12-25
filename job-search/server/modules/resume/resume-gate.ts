@@ -1,14 +1,9 @@
-// The resume gate: decides whether an uploaded file is a resume before any extraction runs.
-// Pure functions only (no AI, no I/O), so every rule here is unit tested.
-
 export const GATE = {
   maxPages: 6,
   minChars: 200,
   minWords: 200,
   maxWords: 6000,
-  /** Classifier confidence needed to accept or reject without asking the user. */
   sure: 0.8,
-  /** Rejections in a row that start a cooldown, and how long it lasts. */
   rejectionsForCooldown: 3,
   cooldownMs: 15 * 60_000,
 } as const;
@@ -20,7 +15,6 @@ export type Classification = { document_type: DocumentType; is_resume: boolean; 
 
 const HEADINGS = ["education", "experience", "work experience", "skills", "projects", "summary", "objective", "certifications", "internships", "achievements", "employment"];
 
-/** Section headings found at the start of a line, lowercased, without repeats. */
 export function detectHeadings(text: string): string[] {
   const found = new Set<string>();
   for (const raw of text.split("\n")) {
@@ -33,11 +27,8 @@ export function detectHeadings(text: string): string[] {
 
 export type HeuristicResult = {
   score: number;
-  /** Strong enough on its own to let a confident "resume" classification through. */
   passes: boolean;
-  /** So clearly not a resume that, with AI off, it's rejected outright. */
   clearFail: boolean;
-  /** Mentions of identity documents. */
   looksLikeId: boolean;
   headings: string[];
   signals: string[];
@@ -45,7 +36,6 @@ export type HeuristicResult = {
 
 const count = (text: string, re: RegExp) => (text.match(re) ?? []).length;
 
-/** Signals for and against "this is a resume". */
 export function scoreResumeText(text: string): HeuristicResult {
   const t = text.toLowerCase();
   const words = text.split(/\s+/).filter(Boolean).length;
@@ -104,13 +94,8 @@ const LABEL: Record<DocumentType, string> = {
 
 export const ID_DOCUMENT_MESSAGE = "Please do not upload ID documents. We've deleted the file. Upload your resume instead.";
 
-/**
- * What to do with a file. `classification` is null when AI is off.
- * `overrideUsed`: the user already said "this is my resume" once for this upload.
- */
 export function decideGate(h: HeuristicResult, classification: Classification | null, overrideUsed: boolean): GateOutcome {
   const c = classification;
-  // ID documents are rejected even with an override: we must not keep them.
   if (c?.document_type === "id_document" || (h.looksLikeId && !(c?.is_resume && c.confidence >= GATE.sure))) {
     return { kind: "id_document", message: ID_DOCUMENT_MESSAGE };
   }
@@ -137,16 +122,13 @@ export function confirmMessage(t: DocumentType) {
   return `We're not sure this is a resume.${like} If it is, confirm and we'll read it. You can do this once for this file.`;
 }
 
-/** After extraction: does the result look like a real resume profile? Needs 2 of 5. */
 export function profileLooksReal(p: { name: string; hasContact: boolean; education: string; hasExperienceOrProjects: boolean; skills: string }) {
   const parts = [p.name.trim() !== "", p.hasContact, p.education.trim() !== "", p.hasExperienceOrProjects, p.skills.trim() !== ""];
   return parts.filter(Boolean).length >= 2;
 }
 
-/** Statuses that count as a rejection, for the cooldown. */
 export const REJECTED_STATUSES = ["invalid_file", "no_text", "not_resume"] as const;
 
-/** True when the last N uploads were all rejected and the newest was recent. */
 export function inCooldown(recent: { status: string; updatedAt: Date }[], now: Date) {
   if (recent.length < GATE.rejectionsForCooldown) return false;
   const lastN = recent.slice(0, GATE.rejectionsForCooldown);

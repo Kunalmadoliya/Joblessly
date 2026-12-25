@@ -10,10 +10,7 @@ import { currentPlan } from "./billing.service";
 import { isPermanent } from "./periods";
 import { applyPaidOrder, findOrder, findOrderForUser, insertPayment, markOrderFailed } from "./payments.repository";
 
-/** The payment doesn't match its order (amount, currency or order id). Retrying won't help. */
 export class PaymentMismatch extends Error {}
-
-// ---- Checkout (API, the user is waiting) -----------------------------------
 
 export async function startCheckout(user: { id: string; name: string; email: string }, plan: PaidPlanId) {
   if (!razorpay.razorpayEnabled()) throw new HttpError(503, "Payments aren't set up on this server yet.", "payments_disabled");
@@ -26,7 +23,6 @@ export async function startCheckout(user: { id: string; name: string; email: str
   return { orderId, amount, currency: "INR", keyId: razorpay.razorpayKeyId(), name: user.name, email: user.email };
 }
 
-/** Called by the browser after Checkout succeeds. Safe to call twice, and safe to race the webhook. */
 export async function confirmCheckout(userId: string, input: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) {
   const order = await findOrderForUser(userId, input.razorpay_order_id);
   if (!order) throw new HttpError(404, "That order isn't yours.");
@@ -43,12 +39,6 @@ export async function confirmCheckout(userId: string, input: { razorpay_order_id
   }
 }
 
-// ---- Fulfilment (shared by checkout and the webhook) ------------------------
-
-/**
- * Check the payment with Razorpay, capture it if needed, and apply the plan once.
- * Returns null for an order we don't know (for example, the account was deleted).
- */
 export async function fulfillPayment(orderId: string, paymentId: string) {
   const order = await findOrder(orderId);
   if (!order) return null;
@@ -64,12 +54,6 @@ export async function fulfillPayment(orderId: string, paymentId: string) {
   return applyPaidOrder(orderId, paymentId, new Date());
 }
 
-// ---- Webhook ------------------------------------------------------------------
-
-/**
- * Check the signature and hand the event to Inngest; the work happens there, so
- * Razorpay gets a quick answer. Returns the HTTP status to reply with.
- */
 export async function receiveWebhook(rawBody: string, signature: string, eventId: string | null): Promise<200 | 400> {
   if (!razorpay.webhookSignatureValid(rawBody, signature)) return 400;
 
@@ -81,14 +65,13 @@ export async function receiveWebhook(rawBody: string, signature: string, eventId
   }
   const p = body.payload?.payment?.entity;
   const parsed = paymentEventData.safeParse({ event: body.event, orderId: p?.order_id, paymentId: p?.id });
-  if (!parsed.success) return 200; // An event we don't act on.
+  if (!parsed.success) return 200;
 
   const data = parsed.data;
   await inngest.send(paymentEventReceived.create(data, { id: `rzp-${eventId ?? `${data.event}-${data.paymentId}`}` }));
   return 200;
 }
 
-/** Inngest: act on a verified webhook event. */
 export async function handlePaymentEvent(data: PaymentEvent) {
   if (data.event === "payment.failed") {
     await markOrderFailed(data.orderId);

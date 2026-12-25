@@ -2,8 +2,6 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { backgroundRuns } from "@/lib/db/schema";
 
-// Database access for background runs. Every query is scoped by userId.
-
 export type RunRow = typeof backgroundRuns.$inferSelect;
 export type RunKind = RunRow["kind"];
 
@@ -30,7 +28,6 @@ export async function markRunDone(userId: string, id: string, result: Record<str
     .where(and(eq(backgroundRuns.id, id), eq(backgroundRuns.userId, userId)));
 }
 
-/** Mark failed, only if not already finished. Returns the row if this call changed it. */
 export async function markRunFailed(userId: string, id: string, error: string) {
   const [row] = await db
     .update(backgroundRuns)

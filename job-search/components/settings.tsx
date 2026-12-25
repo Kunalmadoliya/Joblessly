@@ -38,7 +38,6 @@ const fieldsOf = (p: Profile): ProfileFields => ({
 
 const isEmpty = (p: Profile) => !p.headline && !p.targetRoles && !p.resumeText && !p.signature;
 
-/** Shows what's saved; Edit swaps in the form. An empty profile starts with the resume upload. */
 function ProfileCard({ profile }: { profile: Profile }) {
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -109,13 +108,11 @@ function ProfileCard({ profile }: { profile: Profile }) {
 
 type ResumeUpload = Omit<ReturnType<typeof useResumeUpload>, "inputRef">;
 
-/** Uploads a resume; the server saves the text and fills any empty fields. */
 function useResumeUpload(onRead: (msg: string) => void) {
   const qc = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The resume gate wasn't sure: the user may confirm this upload once.
   const [unsure, setUnsure] = useState<{ resumeId: string; message: string } | null>(null);
 
   async function run(work: () => Promise<{ facts: number }>) {
@@ -190,7 +187,6 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
 
   return (
     <div className="space-y-5">
-      {/* The profile itself: cover, face, name and what you do. */}
       <section className="surface overflow-hidden rounded-card p-2">
         <div aria-hidden className="aurora h-24 rounded-xl md:h-32" />
         <div className="px-4 pb-4 md:px-5 md:pb-5">
@@ -268,7 +264,6 @@ function Chip({ children }: { children: React.ReactNode }) {
   return <span className="chip inline-flex h-8 items-center rounded-[10px] px-3.5 text-muted">{children}</span>;
 }
 
-/** Roles you want, edited right here: remove with ×, add with the field. */
 function RolesCard({ profile, roles }: { profile: Profile; roles: string[] }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState("");

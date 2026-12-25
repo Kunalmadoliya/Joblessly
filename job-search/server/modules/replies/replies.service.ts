@@ -44,11 +44,6 @@ import {
   templateFollowUp,
 } from "./reply-rules";
 
-// Replies, bounces and the one automatic follow-up, all behind GMAIL_SYNC_ENABLED.
-// Only the label, a short summary and the extracted fields are stored: never the mail body.
-// Nothing here writes to the shared companies or contacts tables.
-
-/** Reply tracking runs for this user: the flag is on and the plan includes it. */
 export async function replyTrackingOn(userId: string) {
   return features.gmailSync() && (await hasFeature(userId, "replyTracking"));
 }
@@ -57,7 +52,6 @@ async function followUpsOn(userId: string) {
   return features.gmailSync() && (await hasFeature(userId, "autoFollowUp"));
 }
 
-/** When AI is off or fails, the inbox sorter's outcome is the best guess we have. */
 const LABEL_FOR_OUTCOME: Record<ReplyOutcome, ReplyLabel> = {
   selected: "interested",
   interview: "interview_scheduled",
@@ -68,10 +62,6 @@ const LABEL_FOR_OUTCOME: Record<ReplyOutcome, ReplyLabel> = {
   other: "other",
 };
 
-/**
- * A delivery failure for an email this user sent: mark it, stop its follow-up and suggest
- * another contact at the company. Only the user's own records change.
- */
 export async function handleBounce(userId: string, sent: EmailRow) {
   const { paused } = await recordBounce(userId, sent.id);
   await cancelFollowUps(userId, sent.companyId, "The first email bounced.");
@@ -88,10 +78,6 @@ export async function handleBounce(userId: string, sent: EmailRow) {
   return { paused, nextContact: next?.value ?? null };
 }
 
-/**
- * A reply in a thread this user started. Classifies it, stores the label and summary once
- * (a second sync of the same message does nothing) and applies the label's actions.
- */
 export async function handleReply(
   userId: string,
   m: InboxItem,
@@ -120,7 +106,6 @@ export async function handleReply(
 
   const actions = actionsForLabel(verdict.label);
   if (actions.cancelFollowUp) await cancelFollowUps(userId, sent.companyId, `Reply: ${REPLY_LABEL_TEXT[verdict.label]}.`);
-  // The person who wrote back asked to stop, or said no: never email them again.
   if (actions.suppress) await addSuppression(userId, m.fromAddress || sent.toAddress, actions.suppress);
   if (actions.suppress && m.fromAddress && m.fromAddress !== sent.toAddress.toLowerCase()) {
     await addSuppression(userId, sent.toAddress, actions.suppress);
@@ -148,7 +133,6 @@ function fallbackVerdict(outcome: ReplyOutcome | null): ReplyVerdict {
   return { label: LABEL_FOR_OUTCOME[outcome ?? "other"], summary: "", extracted: { phone: null, date_time: null, link: null, action_needed: null } };
 }
 
-/** After a first email goes out: plan its one follow-up, 3 days later. Does nothing when off. */
 export async function scheduleFollowUp(userId: string, email: Pick<EmailRow, "id" | "companyId" | "kind">, sentAt = new Date()) {
   if (email.kind === "follow_up" || !(await followUpsOn(userId))) return null;
   const row = await insertFollowUp({ userId, companyId: email.companyId, originalEmailId: email.id, dueAt: followUpDueAt(sentAt) });
@@ -157,13 +141,8 @@ export async function scheduleFollowUp(userId: string, email: Pick<EmailRow, "id
   return row;
 }
 
-/** The follow-up email went out. */
 export const followUpSent = (userId: string, emailId: string) => markFollowUpSentByEmail(userId, emailId);
 
-/**
- * The follow-up is due. Checks every skip condition again, writes the email and queues it
- * through the normal send path (send guard, pacing, quiet hours, opt-out footer).
- */
 export async function runFollowUp(userId: string, followUpId: string): Promise<{ status: "sent" | "skipped" | "waiting"; reason?: string }> {
   const fu = await findFollowUp(userId, followUpId);
   if (!fu || fu.status !== "scheduled") return { status: "skipped", reason: "Already handled." };
@@ -215,17 +194,14 @@ async function skip(userId: string, id: string, reason: string) {
   return { status: "skipped" as const, reason };
 }
 
-/** One AI line from the first email's facts, or the template when AI is off or the line fails the checks. */
 async function followUpLine(original: EmailRow, name: string) {
   if (!aiEnabled()) return templateFollowUp(original.subject);
   const out = await writeFollowUp({ subject: original.subject, usedFacts: original.usedFacts ?? [], name }).catch(() => null);
   return out && followUpLineOk(out.body) ? out.body.trim() : templateFollowUp(original.subject);
 }
 
-/** The people this user won't email again (opt-outs, "not hiring", bounces). */
 export const listSuppressed = (userId: string) => listSuppression(userId);
 
-/** Remove someone from the list, so they can be emailed again. */
 export async function removeSuppressed(userId: string, id: string) {
   if (!(await deleteSuppression(userId, id))) throw new HttpError(404, "That address isn't on your list.");
   return { removed: true };

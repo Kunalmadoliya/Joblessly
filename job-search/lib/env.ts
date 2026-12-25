@@ -13,15 +13,12 @@ const schema = z.object({
   RAZORPAY_KEY_ID: z.string().default(""),
   RAZORPAY_KEY_SECRET: z.string().default(""),
   RAZORPAY_WEBHOOK_SECRET: z.string().default(""),
-  // Optional: reads company websites through Tavily. Without it, our own crawler does.
   TAVILY_API_KEY: z.string().default(""),
   ADMIN_EMAILS: z.string().default(""),
   IMAGEKIT_PUBLIC_KEY: z.string().default(""),
   IMAGEKIT_PRIVATE_KEY: z.string().default(""),
   IMAGEKIT_URL_ENDPOINT: z.string().default(""),
-  // Optional: 32 bytes, base64. Without it, a key is derived from BETTER_AUTH_SECRET.
   TOKEN_ENCRYPTION_KEY: z.string().default(""),
-  // Reply tracking, auto follow-up and Job Alert Autopilot read Gmail. Off until Google verifies the app.
   GMAIL_SYNC_ENABLED: z.enum(["true", "false"]).default("false"),
 });
 

@@ -14,13 +14,8 @@ import {
 } from "@/lib/db/schema";
 import { DIRECTORY } from "./directory-rules";
 
-// The shared directory (companies and contacts) plus its counts, takedowns and reports.
-// Write paths here take only public crawl results, the send worker's failures and users'
-// explicit reports. Modules that read Gmail must never import this file (a test checks).
-
 const lower = (s: string) => s.trim().toLowerCase();
 
-/** A company whose domain (or parent domain) has an honoured takedown. */
 const takenDown = sql`exists (select 1 from ${directoryTakedowns} t where t.status = 'honored' and (${companies.domain} = t.domain or ${companies.domain} like '%.' || t.domain))`;
 const notInList = (userId: string) =>
   sql`not exists (select 1 from ${pipelineEntries} p where p.company_id = ${companies.id} and p.user_id = ${userId})`;
@@ -38,7 +33,6 @@ const companyFields = {
 };
 export type DirectoryCompany = { id: string; name: string; domain: string; industry: string | null; summary: string | null; hiringRoles: string[]; distinctUsers30d: number; outreach30d: number };
 
-/** Companies at least 3 users added in the last 30 days. Never who added them. */
 export async function trendingCompanies(userId: string, limit = 20): Promise<DirectoryCompany[]> {
   return db
     .select(companyFields)
@@ -49,10 +43,6 @@ export async function trendingCompanies(userId: string, limit = 20): Promise<Dir
     .limit(limit);
 }
 
-/**
- * Companies that fit the profile: by embedding when we have one, else by keywords in the
- * summary, industry and hiring roles. maxOutreach keeps only under-contacted ones.
- */
 export async function matchingCompanies(
   userId: string,
   fit: { vector: number[] | null; keywords: string[] },
@@ -79,7 +69,6 @@ export async function matchingCompanies(
     .limit(opts.limit ?? 20);
 }
 
-/** Contacts of these companies, with what the sharing rule needs. Removed ones never come back. */
 export async function contactsOf(companyIds: string[]) {
   if (!companyIds.length) return [];
   return db
@@ -130,9 +119,6 @@ export async function insertAdd(userId: string, companyId: string) {
   await db.insert(directoryAdds).values({ userId, companyId }).onConflictDoNothing();
 }
 
-// ---- Reports, failed sends and takedowns ----
-
-/** One report per user per contact. Returns the number of distinct reports now. */
 export async function reportContact(userId: string, contactId: string, reason: string) {
   await db.insert(directoryReports).values({ userId, contactId, reason: reason.slice(0, 300) }).onConflictDoNothing();
   const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(directoryReports).where(eq(directoryReports.contactId, contactId));
@@ -148,10 +134,6 @@ export async function markContactStale(contactId: string) {
   await db.update(contacts).set({ status: "stale" }).where(and(eq(contacts.id, contactId), eq(contacts.status, "active")));
 }
 
-/**
- * The send worker couldn't deliver to this address (Gmail refused it). Two failures mark the
- * contact stale. From the send result only, never from mailbox content.
- */
 export async function recordSendFailure(address: string) {
   await db
     .update(contacts)
@@ -176,7 +158,6 @@ export async function listTakedowns(status: "pending" | "honored" | "rejected" =
   return db.select().from(directoryTakedowns).where(eq(directoryTakedowns.status, status)).orderBy(desc(directoryTakedowns.requestedAt)).limit(200);
 }
 
-/** Honour a takedown: every contact of the domain (and its subdomains) is removed for good. */
 export async function removeContactsForDomain(domain: string) {
   const d = lower(domain);
   await db
@@ -195,9 +176,6 @@ export async function isDomainTakenDown(domain: string) {
   return Boolean(row);
 }
 
-// ---- Nightly and weekly jobs ----
-
-/** Recompute the counts: distinct users who added each company, and outreach emails, in 30 days. */
 export async function recomputeSignals(now = new Date()) {
   const since = new Date(now.getTime() - 30 * 86_400_000);
   await db.execute(sql`
@@ -225,7 +203,6 @@ export async function setCompanyEmbedding(companyId: string, embedding: number[]
   await db.update(companies).set({ embedding }).where(eq(companies.id, companyId));
 }
 
-/** Active email contacts not checked in 60 days. */
 export async function contactsToReverify(now = new Date(), limit = 200) {
   const before = new Date(now.getTime() - DIRECTORY.reverifyAfterDays * 86_400_000);
   return db

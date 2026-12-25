@@ -45,9 +45,9 @@ describe("extractContacts: emails", () => {
   it("trusts own-domain hiring addresses on career pages most", () => {
     const r = extractContacts(page(`<p>careers@acme.in someone@gmail.com</p>`), "https://acme.in/careers", "acme.in");
     const byValue = Object.fromEntries(r.contacts.map((c) => [c.value, c]));
-    expect(byValue["careers@acme.in"].confidence).toBe(95); // 55 own domain + 30 hiring + 10 career page
+    expect(byValue["careers@acme.in"].confidence).toBe(95);
     expect(byValue["careers@acme.in"].label).toBe("Hiring");
-    expect(byValue["someone@gmail.com"].confidence).toBe(35); // 25 other domain + 10 career page
+    expect(byValue["someone@gmail.com"].confidence).toBe(35);
   });
 
   it("counts subdomains as the company's own", () => {

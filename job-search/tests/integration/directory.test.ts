@@ -3,7 +3,6 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { hasTestDb } from "./setup";
 
-// No AI in tests: matching falls back to keywords.
 vi.mock("@/lib/env", async (orig) => {
   const real = await orig<typeof import("@/lib/env")>();
   return { ...real, features: { ...real.features, openai: () => false } };
@@ -75,7 +74,6 @@ describe.skipIf(!hasTestDb)("company directory and teaser", async () => {
     expect(await svc.teaser(pro)).toEqual({ show: false });
     const rec = await svc.recommended(pro);
     expect(rec.items.length).toBeGreaterThan(0);
-    // Imports are never counted or shared.
     for (const item of rec.items) expect(item.emails).toBeLessThanOrEqual(1);
   });
 

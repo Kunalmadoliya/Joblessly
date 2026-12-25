@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-// No database needed: points the app at a Redis port where nothing listens.
 describe("when Redis is down", async () => {
   process.env.REDIS_URL = "redis://127.0.0.1:1";
   process.env.DATABASE_URL ??= "postgres://unused:unused@127.0.0.1:1/unused";

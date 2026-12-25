@@ -67,10 +67,6 @@ export function useCallbackAction() {
 
 export const useProfile = () => useQuery({ queryKey: keys.profile, queryFn: () => api<Profile>("/api/profile") });
 
-/**
- * A search row's render key. A new search shows at once under a temporary id; when the
- * server answers, the row takes the real id but keeps its key, so it doesn't fade out and back in.
- */
 const rowKeys = new Map<string, string>();
 export const jobRowKey = (id: string) => rowKeys.get(id) ?? id;
 
@@ -78,7 +74,6 @@ export function useSearch() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (query: string) => api<{ jobId: string }>("/api/companies/search", { method: "POST", json: { query } }),
-    // Show the search in Recent searches the moment it's sent, so it never vanishes in between.
     onMutate: async (query) => {
       await qc.cancelQueries({ queryKey: keys.jobs });
       const tempId = `pending-${crypto.randomUUID()}`;

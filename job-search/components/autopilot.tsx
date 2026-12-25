@@ -23,7 +23,6 @@ const useAutopilot = () => useQuery({ queryKey: [...autopilotKey, "settings"], q
 const useReviewQueue = (enabled: boolean) =>
   useQuery({ queryKey: [...autopilotKey, "review"], enabled, queryFn: () => api<{ items: JobItem[] }>("/api/v1/autopilot/jobs?view=review") });
 
-/** Job Alert Autopilot: reads job alerts from the portals you pick and drafts emails for you to approve. */
 export function AutopilotPanel() {
   const { data } = useAutopilot();
   if (!data?.available) return null;

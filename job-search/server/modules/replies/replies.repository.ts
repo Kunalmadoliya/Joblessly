@@ -5,7 +5,6 @@ import { emails, followUps, inboxMessages, pipelineEntries, replyEvents, suppres
 
 export type FollowUpRow = typeof followUps.$inferSelect;
 
-/** The email Joblessly sent that started this Gmail thread (not a follow-up), if any. */
 export async function findSentEmailInThread(userId: string, threadId: string) {
   const [row] = await db
     .select()
@@ -16,13 +15,11 @@ export async function findSentEmailInThread(userId: string, threadId: string) {
   return row ?? null;
 }
 
-/** Store a classified reply once. Returns false if this Gmail message was already handled. */
 export async function insertReplyEvent(values: typeof replyEvents.$inferInsert) {
   const rows = await db.insert(replyEvents).values(values).onConflictDoNothing().returning({ id: replyEvents.id });
   return rows.length > 0;
 }
 
-/** Did a person (not an auto-reply) answer this email's thread? */
 export async function hasHumanReply(userId: string, email: { id: string; gmailThreadId: string | null }) {
   const [reply] = await db
     .select({ id: replyEvents.id })
@@ -31,7 +28,6 @@ export async function hasHumanReply(userId: string, email: { id: string; gmailTh
     .limit(1);
   if (reply) return true;
   if (!email.gmailThreadId) return false;
-  // Replies sorted before reply tracking was on, or without AI.
   const [msg] = await db
     .select({ id: inboxMessages.id })
     .from(inboxMessages)
@@ -47,7 +43,6 @@ export async function hasHumanReply(userId: string, email: { id: string; gmailTh
   return Boolean(msg);
 }
 
-/** Schedule the one follow-up for this company. Returns null if one already exists. */
 export async function insertFollowUp(values: { userId: string; companyId: string; originalEmailId: string; dueAt: Date }) {
   const [row] = await db.insert(followUps).values(values).onConflictDoNothing().returning();
   return row ?? null;
@@ -58,7 +53,6 @@ export async function findFollowUp(userId: string, id: string) {
   return row ?? null;
 }
 
-/** Claim a scheduled follow-up so a retry or a second run never sends it twice. */
 export async function claimFollowUp(userId: string, id: string) {
   const [row] = await db
     .update(followUps)
@@ -76,7 +70,6 @@ export async function markFollowUpSentByEmail(userId: string, followUpEmailId: s
   await db.update(followUps).set({ status: "sent" }).where(and(eq(followUps.userId, userId), eq(followUps.followUpEmailId, followUpEmailId)));
 }
 
-/** Stop a follow-up that hasn't gone out yet. */
 export async function cancelFollowUps(userId: string, companyId: string, reason: string) {
   await db
     .update(followUps)
@@ -92,7 +85,6 @@ export async function findEntryStatus(userId: string, companyId: string) {
   return row?.status ?? null;
 }
 
-/** A follow-up email: sent through the same send path, in the original thread. */
 export async function insertFollowUpEmail(values: { userId: string; companyId: string; toAddress: string; subject: string; body: string; gmailThreadId: string | null }) {
   const [row] = await db
     .insert(emails)

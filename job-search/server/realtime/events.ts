@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-// Live events sent to the user's open tabs (and kept for the activity feed).
-// Types only, no server code: the frontend imports these.
-
 export const appEvent = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("crawl.progress"),

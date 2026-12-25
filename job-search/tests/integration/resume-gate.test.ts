@@ -3,7 +3,6 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasTestDb } from "./setup";
 
-// Stand-ins for storage, AI and Inngest, so the gate runs against real Postgres only.
 const stub = vi.hoisted(() => ({
   text: "",
   classification: { document_type: "resume", is_resume: true, confidence: 0.95, reason: "A CV" } as {
@@ -129,7 +128,6 @@ describe.skipIf(!hasTestDb)("resume gate", async () => {
     expect(rows[0]).toMatchObject({ meter: "resume_scan", status: "reserved" });
     expect((await rowOf(resumeId)).status).toBe("parsing");
 
-    // The override can't be used a second time.
     await db.update(resumes).set({ status: "needs_confirmation" }).where(eq(resumes.id, resumeId));
     await expect(resume.confirmOverride(userId, resumeId)).rejects.toMatchObject({ status: 409, code: "override_used" });
   });
@@ -140,7 +138,6 @@ describe.skipIf(!hasTestDb)("resume gate", async () => {
     stub.classification = { document_type: "resume", is_resume: true, confidence: 0.96, reason: "A CV" };
     expect(await resume.runResumeGate(userId, resumeId)).toBe("extract");
     expect(await reservations(userId)).toHaveLength(1);
-    // Running the gate again does nothing: the resume has moved on.
     expect(await resume.runResumeGate(userId, resumeId)).toBe("skipped");
     expect(await reservations(userId)).toHaveLength(1);
   });

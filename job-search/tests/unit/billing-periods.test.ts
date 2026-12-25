@@ -5,7 +5,7 @@ import { billingPeriod, counterKey, effectivePlan, meterOfCounterKey, NO_EXTRAS,
 const at = (iso: string) => new Date(iso);
 const now = at("2026-12-17T10:00:00Z");
 const free = { plan: "free" as const, periodEnd: null, extras: NO_EXTRAS };
-const forGood = { plan: "power" as const, periodEnd: null, extras: NO_EXTRAS }; // an old Lifetime buyer
+const forGood = { plan: "power" as const, periodEnd: null, extras: NO_EXTRAS };
 
 describe("effectivePlan", () => {
   it("treats a user with no entitlement as free", () => {
@@ -59,8 +59,8 @@ describe("billingPeriod", () => {
   });
 
   it("refills Power for good at the start of each IST month", () => {
-    const lastMinute = billingPeriod(forGood, at("2026-12-31T18:29:00Z")); // 23:59 IST, 31 Dec
-    const firstMinute = billingPeriod(forGood, at("2026-12-31T18:31:00Z")); // 00:01 IST, 1 Jan
+    const lastMinute = billingPeriod(forGood, at("2026-12-31T18:29:00Z"));
+    const firstMinute = billingPeriod(forGood, at("2026-12-31T18:31:00Z"));
     expect(lastMinute).toMatchObject({ window: "month", base: "m:2026-12" });
     expect(firstMinute.base).toBe("m:2027-01");
     expect(lastMinute.resetsAt?.toISOString()).toBe("2026-12-31T18:30:00.000Z");

@@ -10,7 +10,6 @@ export type WebContact = { kind: "phone" | "email"; value: string; label: string
 export type WebLookup = { website: string | null; contacts: WebContact[] };
 
 const g = globalThis as unknown as { __openaiWeb?: OpenAI };
-// Same limits as the main client: a web search runs inside an Inngest step.
 const client = () => (g.__openaiWeb ??= new OpenAI({ apiKey: env().OPENAI_API_KEY, timeout: OPENAI_TIMEOUT_MS, maxRetries: 1 }));
 
 export const webSearchEnabled = () => features.openai();
@@ -83,7 +82,6 @@ export async function webLookup(company: string, domain?: string | null): Promis
   return { website, contacts: contacts.slice(0, 12) };
 }
 
-/** Web results as contact rows, marked as coming from the web and not verified. */
 export const webContactsToRows = (found: WebContact[]) =>
   found.map((c) => ({
     kind: c.kind,

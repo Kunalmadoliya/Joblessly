@@ -22,7 +22,6 @@ export function Today() {
   return (
     <div>
       <Greeting />
-      {/* Free and Student only, and only with 5 or more real matches. */}
       <DirectoryTeaser className="mb-5" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-3">
         <div className="min-w-0 md:col-span-2 [&>*]:h-full"><SearchPanel /></div>
@@ -60,7 +59,6 @@ function Greeting() {
   );
 }
 
-/** An empty card's message, centred in the space the row gives it. */
 function EmptyState({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="tile flex flex-1 flex-col items-center justify-center gap-3 rounded-xl px-5 py-8 text-center">
@@ -72,7 +70,6 @@ function EmptyState({ icon, children }: { icon: React.ReactNode; children: React
   );
 }
 
-/** "https://www.acme.in/" reads as "acme.in". */
 const prettyQuery = (q: string) => q.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
 
 const JOB_LABEL: Record<string, string> = {
@@ -110,7 +107,6 @@ function SearchPanel() {
     validators: { onSubmit: searchInput },
     onSubmit: async ({ value, formApi }) => {
       const query = value.query.trim();
-      // The search moves straight from the box into Recent searches; if it fails, the text comes back.
       formApi.reset({ query: "" });
       try {
         await search.mutateAsync(query);
@@ -120,7 +116,6 @@ function SearchPanel() {
     },
   });
 
-  // Newest 4 first; "Show more" opens 10 more at a time.
   const [shown, setShown] = useState(RECENT_FIRST);
   const recentHeading = useRef<HTMLHeadingElement>(null);
   const all = jobs.data ?? [];
@@ -226,7 +221,6 @@ function SearchPanel() {
             <ul className="mt-3 space-y-2.5">
               <AnimatePresence initial={false}>{list.slice(0, RECENT_FIRST).map(row)}</AnimatePresence>
             </ul>
-            {/* The extra rows open and close as one block, so Show less slides shut instead of rows fading one by one. */}
             <AnimatePresence initial={false}>
               {list.length > RECENT_FIRST && (
                 <motion.div
@@ -256,7 +250,6 @@ function SearchPanel() {
                     tone="ghost"
                     onClick={() => {
                       setShown(RECENT_FIRST);
-                      // Scrolled deep into the list: go back to its heading while it closes, so the page doesn't jump.
                       const h = recentHeading.current;
                       if (h && h.getBoundingClientRect().top < 0) {
                         const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -387,7 +380,6 @@ function CallsPanel() {
 
 function CreditsPanel() {
   const { data: u } = useUsage();
-  // Buying a plan adds searches, drafts and resume scans; the email limit is daily, so it doesn't count here.
   const empty = u ? [u.meters.site, u.meters.draft].some((m) => m.used >= m.limit) : false;
   return (
     <Panel title="Credits" aside={u && <Badge variant="soft" className="h-8 px-3.5 capitalize">{u.plan} plan</Badge>}>

@@ -1,6 +1,5 @@
 import { creditUnits } from "@/lib/billing/plans";
 
-/** The "What counts as what" table shown under the plan cards. Server-safe: no hooks. */
 export function CreditUnitsTable() {
   return (
     <div className="overflow-x-auto">

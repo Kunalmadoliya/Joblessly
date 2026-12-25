@@ -4,9 +4,6 @@ import { cancelOnAccountDeleted, jobAlertReceived, jobPostingQueued, jobPostingQ
 import { crawlCompany } from "./crawl-company";
 import { draftEmail } from "./draft-email";
 
-// Job Alert Autopilot. Each step returns extracted fields only: the alert's HTML never
-// leaves the parse step, so it isn't kept in step history.
-
 export const jobAlertIngest = inngest.createFunction(
   { id: "job-alert-ingest", triggers: [jobAlertReceived], cancelOn: cancelOnAccountDeleted, retries: 2, concurrency: { key: "event.data.userId", limit: 1 } },
   async ({ event, step }) => {
@@ -29,7 +26,6 @@ export const jobEnrich = inngest.createFunction(
     triggers: [jobPostingQueued],
     cancelOn: cancelOnAccountDeleted,
     retries: 2,
-    // One job at a time per user, in the order they arrived.
     concurrency: { key: "event.data.userId", limit: 1 },
     onFailure: async ({ event, error }) => {
       const { userId, postingId } = jobPostingQueuedData.parse(event.data.event.data);
@@ -41,7 +37,6 @@ export const jobEnrich = inngest.createFunction(
     const claim = await step.run("claim", () => claimJob(userId, postingId));
     if (!claim.go) return { skipped: claim.reason };
 
-    // The existing crawl finds the company's site and its HR contacts (it commits or refunds the search credit).
     try {
       await step.invoke("crawl", { function: crawlCompany, data: { jobId: claim.crawlJobId, userId, query: claim.query, credit: claim.siteCredit } });
     } catch {
@@ -54,7 +49,6 @@ export const jobEnrich = inngest.createFunction(
     try {
       await step.invoke("draft", { function: draftEmail, data: { runId, userId } });
     } catch {
-      // The draft run already failed and gave its credit back; finishJobDraft records why.
     }
     await step.run("finish", () => finishJobDraft(userId, postingId, runId));
     return { done: true };

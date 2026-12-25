@@ -2,9 +2,6 @@ import "server-only";
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 import { env } from "./env";
 
-// AES-256-GCM for secrets we keep outside Better Auth (cached access tokens in Redis).
-// Output: "v1." + base64url(iv | tag | ciphertext). GCM's tag makes tampering fail loudly.
-
 const VERSION = "v1.";
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
@@ -34,7 +31,6 @@ export function encryptWith(k: Buffer, plaintext: string): string {
   return VERSION + Buffer.concat([iv, cipher.getAuthTag(), ct]).toString("base64url");
 }
 
-/** Throws if the data was altered, encrypted with another key, or isn't ours. */
 export function decryptWith(k: Buffer, payload: string): string {
   if (!payload.startsWith(VERSION)) throw new Error("Unknown encrypted format.");
   const raw = Buffer.from(payload.slice(VERSION.length), "base64url");

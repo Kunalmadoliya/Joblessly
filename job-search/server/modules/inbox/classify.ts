@@ -63,7 +63,6 @@ export async function decide(
     }
   }
 
-  // No AI, or today's inbox AI budget is used: decide by rules and ask the user to review.
   if (!aiEnabled() || !(await takeInboxAiBudget(userId))) {
     return companyId
       ? { category: "company_reply", outcome: "other", confidence: 0.6, decidedBy, companyId, needsReview: true }

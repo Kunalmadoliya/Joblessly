@@ -18,7 +18,6 @@ export const PATCH = authed<{ id: string }>(async ({ user, params, req }) => {
   await db.update(inboxMessages).set({ category, outcome: finalOutcome, decidedBy: "user", needsReview: false, confidence: 1 }).where(eq(inboxMessages.id, id));
   await learnFromCorrection(user.id, { fromDomain: msg.fromDomain, from: msg.fromAddress, subject: msg.subject, snippet: msg.snippet }, category, finalOutcome);
 
-  // The user labelled this reply themselves, so their choice applies even from Selected.
   const target = category === "company_reply" && finalOutcome ? statusForReply(finalOutcome) : null;
   if (target && msg.companyId) {
     const entryId = await ensureEntry(user.id, msg.companyId);

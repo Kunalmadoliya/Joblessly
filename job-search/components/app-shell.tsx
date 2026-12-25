@@ -55,7 +55,6 @@ export function AppShell({ user, isAdmin, children }: { user: User; isAdmin: boo
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Phones and tablets: a slim bar, and the same pages as tabs on their own row. */}
           <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/75 backdrop-blur-xl lg:hidden">
             <div className="flex h-14 items-center gap-3 px-5">
               <Link href="/app" aria-label="Joblessly, home">
@@ -77,7 +76,6 @@ export function AppShell({ user, isAdmin, children }: { user: User; isAdmin: boo
   );
 }
 
-/** The page list in the rail. A soft highlight glides to the page you're on. */
 function SideNav({ items, isActive, pillId = "side-pill" }: { items: Item[]; isActive: (href: string) => boolean; pillId?: string }) {
   return (
     <nav aria-label="Main" className="flex flex-col gap-0.5">
@@ -109,13 +107,11 @@ function SideNav({ items, isActive, pillId = "side-pill" }: { items: Item[]; isA
   );
 }
 
-/** Phones and tablets: a menu button that slides in the same pages, credits and account as the rail. */
 function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href: string) => boolean; user: User }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   const panel = useRef<HTMLDivElement>(null);
 
-  // Close when the page changes.
   const [lastPath, setLastPath] = useState(path);
   if (path !== lastPath) {
     setLastPath(path);
@@ -135,7 +131,6 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
     };
   }, [open]);
 
-  // The header's backdrop blur would trap a fixed drawer inside it, so the drawer renders into <body>.
   const mounted = useSyncExternalStore(() => () => undefined, () => true, () => false);
 
   return (
@@ -203,7 +198,6 @@ function useSearchesLeft() {
   return { left: Math.max(0, site.limit - site.used), limit: site.limit, unlimited: site.unlimited === true };
 }
 
-/** Company searches left: the credit people run out of first. */
 function Credits() {
   const s = useSearchesLeft();
   if (!s) return <div className="tile h-[86px] rounded-xl" />;
@@ -240,7 +234,6 @@ function CreditsChip() {
   );
 }
 
-/** Who you're signed in as; opens Profile, Plan, Invite and Sign out. */
 function AccountMenu({ user, placement }: { user: User; placement: "up" | "down" }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -253,7 +246,6 @@ function AccountMenu({ user, placement }: { user: User; placement: "up" | "down"
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target as Element;
-      // The invite dialog opens from this menu; clicks inside it aren't "outside".
       if (!root.current?.contains(t) && !t.closest("dialog")) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -289,7 +281,6 @@ function AccountMenu({ user, placement }: { user: User; placement: "up" | "down"
           </span>
         )}
       </button>
-      {/* Stays mounted while closed, so the invite dialog it opens isn't torn down with it. */}
       <motion.div
         id={panelId}
         initial={false}

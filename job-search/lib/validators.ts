@@ -41,7 +41,6 @@ export const draftInput = z.object({
   companyId: z.uuid(),
   toAddress: z.email("Enter a valid email address."),
   instructions: z.string().max(500).optional(),
-  // The draft says a resume is attached only when one will be.
   attachResume: z.boolean().optional(),
 });
 
@@ -52,7 +51,6 @@ export const sendInput = z.object({
   attachResume: z.boolean().optional(),
 });
 
-/** Saving a draft: the same fields as sending, without the send options. */
 export const emailEditInput = sendInput.omit({ attachResume: true });
 
 export const profileInput = z.object({
@@ -61,7 +59,6 @@ export const profileInput = z.object({
   targetRoles: z.string().max(300),
   signature: z.string().max(500),
   followUpDays: z.number().int().min(1).max(30),
-  // What AI drafts use on their own. Optional, so older clients that don't send them still save.
   phone: z.string().trim().max(40).regex(/^$|^\+?[\d\s()-]{7,}$/, "Enter a phone number, like +91 98765 43210.").optional(),
   city: z.string().trim().max(80).optional(),
   currentRole: z.string().trim().max(160).optional(),
@@ -90,7 +87,6 @@ export const importRow = z.object({
 });
 export type ImportRow = z.infer<typeof importRow>;
 
-/** The settings form always sends every profile field. */
 export const profileFormInput = profileInput.required();
 
 export const JOB_PORTAL_IDS = ["linkedin", "naukri", "indeed", "foundit", "internshala"] as const;

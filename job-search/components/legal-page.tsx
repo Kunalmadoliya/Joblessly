@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 
 export const SUPPORT_EMAIL = "kunalmadoliya@gmail.com";
 
-/** A plain, readable page for the privacy policy and terms. */
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return (
     <main className="mx-auto max-w-3xl px-5 py-16">

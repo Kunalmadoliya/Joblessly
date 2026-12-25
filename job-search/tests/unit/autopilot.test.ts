@@ -125,9 +125,7 @@ describe("user quiet hours", () => {
     expect(inUserQuietHours(10, 9, 9)).toBe(false);
   });
   it("moves a send to the end of the window (IST)", () => {
-    // 23:00 IST on 2 March = 17:30 UTC; next 08:00 IST = 02:30 UTC on 3 March.
     expect(afterUserQuietHours(new Date("2026-03-02T17:30:00Z"), 22, 8).toISOString()).toBe("2026-03-03T02:30:00.000Z");
-    // 06:00 IST = 00:30 UTC, same day 08:00 IST.
     expect(afterUserQuietHours(new Date("2026-03-03T00:30:00Z"), 22, 8).toISOString()).toBe("2026-03-03T02:30:00.000Z");
     const noon = new Date("2026-03-03T06:30:00Z");
     expect(afterUserQuietHours(noon, 22, 8)).toBe(noon);

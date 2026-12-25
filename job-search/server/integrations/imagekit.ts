@@ -2,8 +2,6 @@ import "server-only";
 import ImageKit, { NotFoundError } from "@imagekit/nodejs";
 import { env, features } from "@/lib/env";
 
-// Thin wrapper around the ImageKit SDK. No business rules here.
-
 const g = globalThis as unknown as { __imagekit?: ImageKit };
 function client() {
   g.__imagekit ??= new ImageKit({ privateKey: env().IMAGEKIT_PRIVATE_KEY });
@@ -14,7 +12,6 @@ export const imagekitEnabled = () => features.imagekit();
 
 export const IMAGEKIT_UPLOAD_URL = "https://upload.imagekit.io/api/v1/files/upload";
 
-/** One-time signature the browser uses to upload a file straight to ImageKit. Valid for 10 minutes. */
 export function uploadSignature() {
   const expire = Math.floor(Date.now() / 1000) + 10 * 60;
   const { token, signature } = client().helper.getAuthenticationParameters(undefined, expire);
@@ -23,7 +20,6 @@ export function uploadSignature() {
 
 export type StoredFile = { fileId: string; filePath: string; size: number; mime: string; isPrivate: boolean };
 
-/** File details from ImageKit, or null if no such file. */
 export async function getFile(fileId: string): Promise<StoredFile | null> {
   try {
     const f = await client().files.get(fileId);
@@ -34,7 +30,6 @@ export async function getFile(fileId: string): Promise<StoredFile | null> {
   }
 }
 
-/** Delete a file. Deleting a file that's already gone is not an error. */
 export async function deleteFile(fileId: string) {
   try {
     await client().files.delete(fileId);
@@ -44,7 +39,6 @@ export async function deleteFile(fileId: string) {
   }
 }
 
-/** Download a private file through a signed URL that expires in 5 minutes. */
 export async function downloadFile(filePath: string): Promise<Uint8Array> {
   const url = client().helper.buildSrc({ urlEndpoint: env().IMAGEKIT_URL_ENDPOINT, src: filePath, expiresIn: 300 });
   const res = await fetch(url);
@@ -54,7 +48,6 @@ export async function downloadFile(filePath: string): Promise<Uint8Array> {
 
 export type ListedFile = { fileId: string; createdAt: Date };
 
-/** Every file in a folder, oldest first, read in pages of 1000. */
 export async function listFolder(folderPath: string): Promise<ListedFile[]> {
   const out: ListedFile[] = [];
   for (let skip = 0; ; skip += 1000) {
@@ -66,7 +59,6 @@ export async function listFolder(folderPath: string): Promise<ListedFile[]> {
   }
 }
 
-/** Delete a folder and everything in it. Deleting a folder that's already gone is not an error. */
 export async function deleteFolder(folderPath: string) {
   try {
     await client().folders.delete({ folderPath });

@@ -29,14 +29,14 @@ describe("buildRawMessage", () => {
 });
 
 describe("buildMime with an attachment", () => {
-  const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]); // "%PDF-1.7"
+  const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
   const attachment = { fileName: "Priya Resume.pdf", mime: "application/pdf", bytes: pdf };
 
   it("sends the text and the file as two parts of one multipart message", () => {
     const mime = buildMime({ ...msg, attachment });
     const boundary = mime.match(/boundary="([^"]+)"/)![1];
     const parts = mime.split(`--${boundary}`);
-    expect(parts).toHaveLength(4); // headers, text, file, closing "--"
+    expect(parts).toHaveLength(4);
     expect(parts[1]).toContain('Content-Type: text/plain; charset="UTF-8"');
     expect(parts[1]).toContain(Buffer.from("Hello").toString("base64"));
     expect(parts[2]).toContain('Content-Type: application/pdf; name="Priya Resume.pdf"');

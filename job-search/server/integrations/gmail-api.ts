@@ -1,7 +1,5 @@
 import "server-only";
 
-// Thin Gmail REST wrapper: every call takes an access token. No token handling here.
-
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 export class GmailApiError extends Error {
@@ -28,24 +26,17 @@ const encodeHeader = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?$
 
 export type Attachment = { fileName: string; mime: string; bytes: Uint8Array };
 
-/** Base64 in 76-character lines, as MIME expects. */
 const base64Lines = (b: Uint8Array | string) => (Buffer.from(b as Uint8Array).toString("base64").match(/.{1,76}/g) ?? []).join("\r\n");
 
-/** A file name safe for MIME headers: plain ASCII for old clients, the exact name (RFC 2231) for the rest. */
 function fileNames(name: string) {
   const clean = noNewlines(name).replace(/["\\]/g, "");
   return { ascii: clean.replace(/[^\x20-\x7e]/g, "_") || "resume", exact: encodeURIComponent(clean) };
 }
 
-/**
- * Build the RFC 822 message. Header values have newlines stripped, so no header injection.
- * With an attachment it's multipart/mixed: the text, then the file.
- */
 export function buildMime(msg: { to: string; subject: string; body: string; fromName: string; attachment?: Attachment; inReplyTo?: string }): string {
   const to = noNewlines(msg.to);
   if (!/^[^@\s<>]+@[^@\s<>]+$/.test(to)) throw new Error("Invalid recipient address.");
   const head = [`To: ${to}`, `Subject: ${encodeHeader(noNewlines(msg.subject))}`, `From: ${encodeHeader(noNewlines(msg.fromName))} <me>`, "MIME-Version: 1.0"];
-  // A reply in the same thread: point at the original so the recipient's mail app threads it too.
   const ref = msg.inReplyTo ? noNewlines(msg.inReplyTo) : "";
   if (/^<[^<>\s]+>$/.test(ref)) head.push(`In-Reply-To: ${ref}`, `References: ${ref}`);
   const text = ['Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", base64Lines(Buffer.from(msg.body, "utf8"))];
@@ -72,20 +63,17 @@ export function buildMime(msg: { to: string; subject: string; body: string; from
   ].join("\r\n");
 }
 
-/** The message as Gmail's "raw" field: base64url of the whole MIME text. */
 export const buildRawMessage = (msg: Parameters<typeof buildMime>[0]) => Buffer.from(buildMime(msg)).toString("base64url");
 
 export function sendMessage(accessToken: string, raw: string, threadId?: string) {
   return gmail<{ id: string; threadId: string }>(accessToken, "/messages/send", { method: "POST", body: JSON.stringify(threadId ? { raw, threadId } : { raw }) });
 }
 
-/** The Message-ID header of a message (to reply to it), or null. */
 export async function getMessageIdHeader(accessToken: string, id: string): Promise<string | null> {
   const m = await gmail<GmailMessage>(accessToken, `/messages/${id}?format=metadata&metadataHeaders=Message-ID`);
   return m.payload?.headers?.find((h) => h.name.toLowerCase() === "message-id")?.value ?? null;
 }
 
-/** Send a whole MIME message through Gmail's upload endpoint, which takes messages up to 35 MB. */
 export async function sendMimeUpload(accessToken: string, mime: string) {
   const res = await fetch("https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media", {
     method: "POST",
@@ -167,7 +155,6 @@ function findPart(p: GmailMessage["payload"], mime: string): string {
   return "";
 }
 
-/** A message's HTML (or its text, wrapped), for job-alert parsing. Read and dropped, never stored. */
 export async function getBodyHtml(accessToken: string, id: string): Promise<string> {
   const m = await gmail<GmailMessage>(accessToken, `/messages/${id}?format=full`);
   const html = findPart(m.payload, "text/html");
@@ -199,7 +186,6 @@ export async function modifyLabels(accessToken: string, id: string, change: { ad
   });
 }
 
-/** Revoke a token at Google. Revoking an access token also revokes its refresh token. */
 export async function revokeToken(token: string) {
   const res = await fetch("https://oauth2.googleapis.com/revoke", {
     method: "POST",

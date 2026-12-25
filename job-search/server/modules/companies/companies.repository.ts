@@ -5,18 +5,11 @@ import { isDomainTakenDown } from "@/server/modules/directory/directory.reposito
 import { roleLabelFor } from "@/server/modules/directory/directory-rules";
 import { mergeDuplicateContacts } from "./contact-rows";
 
-// Database access for companies, their contacts, and crawl jobs.
-// Companies and contacts are shared by all users (one crawl serves everyone);
-// crawl jobs, board entries and emails are per user and always scoped by userId.
-
 export type CompanyRow = typeof companies.$inferSelect;
 export type ContactRow = Omit<typeof contacts.$inferInsert, "companyId" | "id">;
 export type CrawlJobStatus = (typeof crawlJobs.$inferSelect)["status"];
 type CrawlJobUpdate = Partial<Pick<typeof crawlJobs.$inferInsert, "status" | "companyId" | "pagesCrawled" | "error">>;
 
-// ---- Companies (shared) ----
-
-/** Insert a company, or return the existing one for that domain. */
 export async function upsertCompanyByDomain(domain: string, name: string): Promise<CompanyRow> {
   const [row] = await db
     .insert(companies)
@@ -37,7 +30,6 @@ export async function setCompanyCrawlStatus(companyId: string, crawlStatus: Comp
     .where(eq(companies.id, companyId));
 }
 
-/** If a failed crawl left the company marked as crawling, mark it failed so it can be crawled again. */
 export async function markCompanyCrawlFailed(companyId: string) {
   await db
     .update(companies)
@@ -52,13 +44,9 @@ export async function setCompanySummary(
   await db.update(companies).set(s).where(eq(companies.id, companyId));
 }
 
-// ---- Contacts (shared) ----
-
-/** Upsert contacts. A repeat keeps the highest confidence and the first source URL. */
 export async function saveContacts(companyId: string, rows: ContactRow[]) {
   const unique = mergeDuplicateContacts(rows);
   if (!unique.length) return;
-  // A company that asked to be removed gets no contacts saved, from any source.
   const company = await findCompany(companyId);
   if (company && (await isDomainTakenDown(company.domain))) return;
   await db
@@ -70,8 +58,6 @@ export async function saveContacts(companyId: string, rows: ContactRow[]) {
         confidence: sql`greatest(${contacts.confidence}, excluded.confidence)`,
         sourceUrl: sql`coalesce(${contacts.sourceUrl}, excluded.source_url)`,
         verified: sql`${contacts.verified} or excluded.verified`,
-        // Found again: re-checked now. A contact marked stale by reports comes back; one that
-        // failed to send twice, or was removed by a takedown, does not.
         status: sql`case when ${contacts.status} = 'stale' and ${contacts.bounceCount} < 2 then 'active' else ${contacts.status} end`,
         lastVerifiedAt: new Date(),
         updatedAt: new Date(),
@@ -87,8 +73,6 @@ export async function findBestContact(companyId: string) {
     })) ?? null
   );
 }
-
-// ---- Crawl jobs (per user) ----
 
 export async function createCrawlJob(userId: string, query: string) {
   const [row] = await db.insert(crawlJobs).values({ userId, query }).returning({ id: crawlJobs.id });
@@ -110,7 +94,6 @@ export async function updateCrawlJob(userId: string, jobId: string, set: CrawlJo
     .where(and(eq(crawlJobs.id, jobId), eq(crawlJobs.userId, userId)));
 }
 
-/** The user's 60 most recent searches, with contact counts for the result list. */
 export async function listCrawlJobs(userId: string) {
   return db
     .select({
@@ -131,9 +114,6 @@ export async function listCrawlJobs(userId: string) {
     .limit(60);
 }
 
-// ---- Company page ----
-
-/** A company with its contacts, plus this user's board entry, emails and history for it. */
 export async function findCompanyDetailForUser(userId: string, companyId: string) {
   const company = await findCompany(companyId);
   if (!company) return null;

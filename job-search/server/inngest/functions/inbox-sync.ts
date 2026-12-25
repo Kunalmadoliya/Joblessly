@@ -8,7 +8,6 @@ export const inboxSync = inngest.createFunction(
     triggers: [inboxSyncRequested],
     cancelOn: cancelOnAccountDeleted,
     retries: 2,
-    // Never two syncs of the same inbox at once.
     concurrency: [{ key: "event.data.userId", limit: 1 }, { limit: 2 }],
   },
   async ({ event, step }) => {

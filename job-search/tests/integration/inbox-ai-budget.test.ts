@@ -3,7 +3,6 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasTestDb } from "./setup";
 
-// Real Postgres; OpenAI and the Redis counter are faked.
 const fake = vi.hoisted(() => ({ aiCalls: 0, counters: new Map<string, number>(), redisDown: false }));
 vi.mock("@/server/integrations/openai", () => ({
   aiEnabled: () => true,
@@ -33,7 +32,6 @@ describe.skipIf(!hasTestDb)("inbox AI budget", async () => {
     await db.insert(user).values({ id, name: "Test", email: `${id}@test.local` });
     return id;
   }
-  /** A personal-looking email from an unknown sender: rules can't sort it, so AI would. */
   const mail = (i: number) => ({
     id: `m${i}`,
     threadId: `t${i}-${randomUUID()}`,

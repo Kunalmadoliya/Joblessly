@@ -9,8 +9,6 @@ import {
 import { inngest } from "../client";
 import { cancelOnAccountDeleted, resumeUploaded, resumeUploadedData } from "../events";
 
-// Gate first, extraction only if the gate passes. A rejected or unsure file stops after
-// the gate: nothing is extracted and no resume scan is used.
 export const parseResume = inngest.createFunction(
   {
     id: "parse-resume",
@@ -20,7 +18,6 @@ export const parseResume = inngest.createFunction(
     concurrency: { key: "event.data.userId", limit: 1 },
     onFailure: async ({ event, error }) => {
       const { userId, resumeId } = resumeUploadedData.parse(event.data.event.data);
-      // Only errors we raised on purpose carry a message that's safe to show the user.
       await failResumeParse(userId, resumeId, error.name === "NonRetriableError" ? error.message : undefined);
     },
   },

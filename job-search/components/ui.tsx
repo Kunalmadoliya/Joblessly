@@ -41,7 +41,6 @@ export function ButtonLink({
   );
 }
 
-/** A plain link that looks like a button: for tel:, mailto: and other sites. */
 export function AnchorButton({
   tone = "solid",
   size = "md",
@@ -104,7 +103,6 @@ export function Badge({
   );
 }
 
-/** Each stage of the board has its own colour, used for its dot, bar and pill. */
 export const STATUS_UI = {
   to_call: {label: "To call", badge: "dashed", gloss: "gloss-sky"},
   called: {label: "Called", badge: "outline", gloss: "gloss-violet"},
@@ -208,7 +206,6 @@ export function Kicker({
   );
 }
 
-/** The top of every signed-in page: one title, one line on what it's for, and the page's actions. */
 export function PageHeader({
   title,
   description,
@@ -244,7 +241,6 @@ export function PageHeader({
   );
 }
 
-/** A section of a page. Every panel has the same padding and heading, so screens read alike. */
 export function Panel({
   title,
   description,
@@ -288,7 +284,6 @@ export function Panel({
   );
 }
 
-/** Quiet text for an empty list: what goes here, and how to fill it. */
 export function Empty({
   children,
   className,
@@ -299,7 +294,6 @@ export function Empty({
   return <p className={cx("text-[14px] text-muted", className)}>{children}</p>;
 }
 
-/** A small raised pill link with an arrow, for "View all" style actions at the top of a panel. */
 export function ChipLink({
   className,
   children,
@@ -330,7 +324,6 @@ export function ChipLink({
   );
 }
 
-/** A link styled as inline text action, used for small "see all" style links. */
 export function TextLink({className, ...p}: ComponentProps<typeof Link>) {
   return (
     <Link

@@ -24,17 +24,10 @@ export async function updateProfile(userId: string, input: Partial<ProfileFields
   await upsertProfile(userId, input);
 }
 
-/** The fields a resume scan fills in. */
 export type ResumeFields = Pick<ProfileFields, "headline" | "targetRoles" | "signature" | "phone" | "city" | "currentRole" | "portfolioUrl" | "skills" | "candidateType">;
 
-/** Only https links are kept: the email prompt sends this link as is. */
 const httpsOnly = (url: string | undefined) => (url && /^https:\/\/\S+$/i.test(url.trim()) ? url.trim() : "");
 
-/**
- * Put a checked resume on the profile. With fields read from it, they replace the old ones,
- * so a second resume never leaves details from the first behind. Without them (AI off),
- * only the resume text changes.
- */
 export async function applyResumeToProfile(userId: string, resumeText: string, fields?: ResumeFields) {
   if (!fields) {
     await upsertProfile(userId, { resumeText });

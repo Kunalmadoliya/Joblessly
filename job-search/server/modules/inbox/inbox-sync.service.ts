@@ -1,4 +1,3 @@
-
 import { isBlocked } from "@/server/modules/account/account.repository";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -27,17 +26,13 @@ const OUTCOME_TEXT: Record<string, string> = {
   other: "they replied",
 };
 
-/** Read recent Gmail, classify each new message, and move board entries on company replies. */
 export async function syncInbox(userId: string) {
-  // A sync queued before the account was blocked does nothing.
   if (await isBlocked(userId)) return;
   let listing;
   try {
     listing = await listRecentInbox(userId, 2, 50);
   } catch (err) {
     if (err instanceof GmailNotConnected) {
-      // Access was removed: stop syncing. If Google just stopped accepting the token,
-      // keep sync on so it resumes by itself once the user reconnects.
       if (err.missing !== "reconnect") await db.update(userProfiles).set({ inboxSyncEnabled: false }).where(eq(userProfiles.userId, userId));
       return;
     }
@@ -63,11 +58,9 @@ export async function syncInbox(userId: string) {
   for (const m of items) {
     if (seenIds.has(m.id)) continue;
     newCount++;
-    // The body is read at most once, only while processing, and never stored.
     let bodyText: Promise<string> | null = null;
     const readBody = () => (bodyText ??= getBodyText(accessToken, m.id));
 
-    // Behind GMAIL_SYNC_ENABLED: replies and bounces in threads this user started.
     const sent = features.gmailSync() ? await findSentEmailInThread(userId, m.threadId) : null;
     if (sent && isBounceMessage(m)) {
       await handleBounce(userId, sent);
@@ -91,11 +84,9 @@ export async function syncInbox(userId: string) {
     }
 
     await recordMessage(userId, m, d, isArchived);
-    // Job Alert Autopilot: alerts from the portals the user picked (only their extracted jobs are kept).
     if (autopilot && d.category !== "company_reply") await queueJobAlert(userId, m, autopilot);
 
     if (d.category === "company_reply" && sent && tracking) {
-      // Reply tracking: labelled, stored once (label and summary only), and acted on.
       const { label } = await handleReply(userId, m, sent, readBody, d.outcome);
       if (label && label !== "auto_reply" && d.outcome !== "auto_ack") await rememberOutcome(userId, sent.companyId, d.outcome ?? "other").catch(() => undefined);
     } else if (d.category === "company_reply" && d.companyId && d.outcome && !d.needsReview) {

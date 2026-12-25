@@ -3,7 +3,6 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { hasTestDb } from "./setup";
 
-// Real Postgres; AI is off in tests, so memories are saved without embeddings.
 describe.skipIf(!hasTestDb)("memory", async () => {
   const { db } = await import("@/lib/db");
   const { user, userMemories } = await import("@/lib/db/schema");

@@ -2,8 +2,6 @@ import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { callbacks, companies, contacts, pipelineEntries } from "@/lib/db/schema";
 
-// Database access for call-back reminders. Every query is scoped by userId.
-
 export type CallbackRowDb = typeof callbacks.$inferSelect;
 
 export async function insertCallback(userId: string, entryId: string, dueAt: Date, note: string, attempt: number) {
@@ -33,7 +31,6 @@ export async function setCallbackStatus(userId: string, id: string, status: "don
   return row ?? null;
 }
 
-/** Dismiss every pending call-back for one board entry. Returns how many were cancelled. */
 export async function dismissPendingForEntry(userId: string, entryId: string) {
   const rows = await db
     .update(callbacks)
@@ -43,10 +40,6 @@ export async function dismissPendingForEntry(userId: string, entryId: string) {
   return rows.length;
 }
 
-/**
- * Claim a due reminder for notifying: succeeds once per due time. A retry, or a
- * reminder that was closed, snoozed later or already sent, gets null.
- */
 export async function claimDueCallback(userId: string, id: string, now: Date) {
   const [row] = await db
     .update(callbacks)

@@ -9,7 +9,6 @@ export const draftEmail = inngest.createFunction(
     id: "draft-email",
     triggers: [draftRequested],
     cancelOn: cancelOnAccountDeleted,
-    // The user is watching a spinner: retry once for a brief outage, then fail fast.
     retries: 1,
     concurrency: { key: "event.data.userId", limit: 2 },
     onFailure: async ({ event }) => {
@@ -19,13 +18,11 @@ export const draftEmail = inngest.createFunction(
   },
   async ({ event, step }) => {
     const { userId, runId } = event.data;
-    // Two steps: if saving fails and retries, the AI isn't called (or paid for) again.
     const draft = await step.run("compose", async () => {
       try {
         return await composeDraft(userId, runId);
       } catch (err) {
         if (isPermanentAiError(err)) throw new NonRetriableError("OpenAI refused the request.", { cause: err });
-        // Two tries already failed the checks; a third rarely helps, and each costs money.
         if (err instanceof DraftRejected) throw new NonRetriableError(err.message, { cause: err });
         throw err;
       }

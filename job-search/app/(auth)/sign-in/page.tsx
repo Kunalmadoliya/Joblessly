@@ -2,7 +2,6 @@ import { AuthForm } from "@/components/auth-form";
 
 import type { Metadata } from "next";
 
-// Sign-in has nothing for search engines; sign-up is the page to land on.
 export const metadata: Metadata = {
   title: "Sign in",
   alternates: { canonical: "/sign-in" },

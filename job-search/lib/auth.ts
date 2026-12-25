@@ -13,7 +13,6 @@ export const GMAIL_SCOPES = {
 } as const;
 
 async function googleTokensSaved(userId: string) {
-  // Imported here: the Gmail module imports this file.
   const { onGoogleTokensSaved } = await import("@/server/modules/gmail/gmail.service");
   await onGoogleTokensSaved(userId).catch(() => undefined);
 }
@@ -43,8 +42,6 @@ function createAuth() {
       },
     },
     databaseHooks: {
-      // New Google tokens saved (sign-in, reconnect or refresh): Gmail works again,
-      // so clear the "needs reconnect" mark and the cached access token.
       account: {
         create: {
           after: async (acc) => {
@@ -89,7 +86,6 @@ function createAuth() {
     },
     rateLimit: { enabled: true, window: 60, max: 100 },
     advanced: { useSecureCookies: process.env.NODE_ENV === "production" },
-    // dash() reads BETTER_AUTH_API_KEY from the environment.
     plugins: [dash(), nextCookies()],
   });
 }

@@ -21,7 +21,6 @@ export function labelForEmail(local: string): { label: string | null; boost: num
   return { label: null, boost: 0 };
 }
 
-/** Contacts in a page's text, plus its mailto: and tel: link targets. Shared by the HTML and markdown readers. */
 function collectContacts(input: { text: string; mailtos: string[]; tels: string[]; pageUrl: string; companyDomain: string }) {
   const { text, pageUrl, companyDomain } = input;
   const found = new Map<string, FoundContact>();
@@ -61,8 +60,6 @@ function collectContacts(input: { text: string; mailtos: string[]; tels: string[
     if (!m.number.isValid()) continue;
     const raw = text.slice(m.startsAt, m.endsAt);
 
-    // Skip short matches, year ranges ("© 1990-2014") and matches that run across a comma
-    // or semicolon into the next number, such as a street address.
     if (raw.replace(/\D/g, "").length < 10 || /(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}/.test(raw) || /[,;]/.test(raw)) continue;
     const before = text.slice(Math.max(0, m.startsAt - 40), m.startsAt).toLowerCase();
     const label = /hr|career|recruit|hiring/.test(before) ? "Hiring" : /fax/.test(before) ? "Fax" : null;
@@ -95,12 +92,11 @@ export function extractContacts(html: string, pageUrl: string, companyDomain: st
   return { contacts: collectContacts({ text, mailtos, tels, pageUrl, companyDomain }), title, description, text: text.slice(0, 6000), links };
 }
 
-/** The same, for a page Tavily returned as markdown. */
 export function extractContactsFromMarkdown(markdown: string, pageUrl: string, companyDomain: string) {
   const targets = (scheme: string) => [...markdown.matchAll(new RegExp(`${scheme}:([^\\s)\\]>"']+)`, "gi"))].map((m) => m[1]);
   const text = markdown
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ") // images
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // links: keep the words
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[#>*_`|]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();

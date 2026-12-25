@@ -1,10 +1,6 @@
-// Job-alert parsing: which senders count for each portal, and the fields of each job in an
-// alert email. Pure (no network, no database), so every portal has fixture tests.
-// We only read the email the user received. We never open job links or "Easy apply" pages.
 import * as cheerio from "cheerio";
 import type { JobPortal } from "@/lib/db/schema";
 
-/** Sender domains we accept for each portal. Mail from anyone else is never processed. */
 export const PORTAL_SENDERS: Record<JobPortal, readonly string[]> = {
   linkedin: ["linkedin.com"],
   naukri: ["naukri.com"],
@@ -21,7 +17,6 @@ export const PORTAL_NAMES: Record<JobPortal, string> = {
   internshala: "Internshala",
 };
 
-/** The portal this sender belongs to, among the ones the user picked. */
 export function portalForSender(fromDomain: string, picked: readonly JobPortal[]): JobPortal | null {
   const d = fromDomain.toLowerCase();
   for (const p of picked) {
@@ -42,7 +37,6 @@ export type ExtractedJob = {
   jobUrl: string | null;
 };
 
-// Links that point at one job on each portal (tracking redirects included).
 const JOB_LINK: Record<JobPortal, RegExp> = {
   linkedin: /linkedin\.com\/(comm\/)?jobs\/view\//i,
   naukri: /naukri\.com\/(job-listings-|.*jobid=|.*\/job\/)/i,
@@ -56,7 +50,6 @@ const SPLIT = /\s+[·•|]\s+/;
 const LOCATION_HINT = /(remote|hybrid|on-?site|work from home|wfh|india|bengaluru|bangalore|mumbai|delhi|ncr|gurgaon|gurugram|noida|pune|hyderabad|chennai|kolkata|ahmedabad|jaipur|indore|kochi|chandigarh|,)/i;
 const NOISE_LINE = /(apply|easy apply|actively recruiting|promoted|be an early applicant|posted|ago|applicants?|new$|^\d+ (more|new) jobs?|stipend|salary|ctc|lpa|lacs|yrs|years|experience|₹|inr|rs\.?)/i;
 
-/** The text of an HTML fragment with one line per block element. */
 function blockText(html: string): string[] {
   const withBreaks = html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|td|tr|li|h\d|table|a|span|strong|b)>/gi, "\n");
   const text = cheerio.load(withBreaks).text();
@@ -68,7 +61,6 @@ function blockText(html: string): string[] {
 
 const toNumber = (s: string) => Number(s.replace(/,/g, ""));
 
-/** Pay from text like "₹ 6-9 LPA", "5,00,000 - 8,00,000 PA", "₹20,000 /month" or "Stipend: 15000/month". */
 export function parseSalary(text: string): Pick<ExtractedJob, "salaryMin" | "salaryMax" | "salaryPeriod"> {
   const none = { salaryMin: null, salaryMax: null, salaryPeriod: null };
   const lakh = text.match(/(\d+(?:\.\d+)?)\s*(?:-|to|–)\s*(\d+(?:\.\d+)?)\s*(?:lpa|lakhs?|lacs?)/i) ?? text.match(/(\d+(?:\.\d+)?)()\s*(?:lpa|lakhs?|lacs?)/i);
@@ -88,7 +80,6 @@ export function parseSalary(text: string): Pick<ExtractedJob, "salaryMin" | "sal
   return none;
 }
 
-/** Experience from text like "2-5 Yrs", "3+ years" or "Fresher". */
 export function parseExperience(text: string): Pick<ExtractedJob, "experienceMin" | "experienceMax"> {
   const range = text.match(/(\d{1,2})\s*(?:-|to|–)\s*(\d{1,2})\s*(?:yrs?|years?)/i);
   if (range) return { experienceMin: Number(range[1]), experienceMax: Number(range[2]) };
@@ -98,7 +89,6 @@ export function parseExperience(text: string): Pick<ExtractedJob, "experienceMin
   return { experienceMin: null, experienceMax: null };
 }
 
-/** One key per job: Indeed's job id (jk), else the link's path without its query. */
 function jobKey(href: string): string {
   try {
     const u = new URL(href);
@@ -109,7 +99,6 @@ function jobKey(href: string): string {
   }
 }
 
-/** A job URL without tracking parameters (kept only to show the user). */
 function cleanUrl(href: string): string | null {
   try {
     const u = new URL(href);
@@ -121,11 +110,6 @@ function cleanUrl(href: string): string | null {
   }
 }
 
-/**
- * The jobs in one alert email, by the portal's job links. Each link's surrounding block gives
- * the role, company and location. Returns [] when the layout isn't recognised (then the AI
- * fallback reads the text).
- */
 export function parseJobAlert(portal: JobPortal, html: string): ExtractedJob[] {
   const $ = cheerio.load(html);
   const pattern = JOB_LINK[portal];
@@ -138,7 +122,6 @@ export function parseJobAlert(portal: JobPortal, html: string): ExtractedJob[] {
     const key = jobKey(href);
     if (jobs.has(key)) return;
 
-    // The widest block around the link that holds just this one job.
     let card = $(a);
     for (let el = $(a).parent(), i = 0; el.length && i < 8; el = el.parent(), i++) {
       const links = new Set(
@@ -184,7 +167,6 @@ export function parseJobAlert(portal: JobPortal, html: string): ExtractedJob[] {
   return [...jobs.values()].slice(0, 30);
 }
 
-/** Plain text for the AI fallback: links kept inline so it can return a URL. Capped. */
 export function alertText(html: string): string {
   const $ = cheerio.load(html);
   $("script, style, head").remove();

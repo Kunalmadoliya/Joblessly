@@ -2,9 +2,6 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { activities, companies, contacts, pipelineEntries, userProfiles } from "@/lib/db/schema";
 
-// Database access for the board (pipeline entries) and its activity history.
-// Every query is scoped by userId.
-
 export type EntryRow = typeof pipelineEntries.$inferSelect;
 export type ActivityKind = (typeof activities.$inferInsert)["kind"];
 
@@ -12,7 +9,6 @@ export async function findEntry(userId: string, entryId: string): Promise<EntryR
   return (await db.query.pipelineEntries.findFirst({ where: and(eq(pipelineEntries.id, entryId), eq(pipelineEntries.userId, userId)) })) ?? null;
 }
 
-/** Put a company on the board, or return its existing entry. Keeps an already-chosen contact. */
 export async function upsertEntry(userId: string, companyId: string, contactId: string | null) {
   const [row] = await db
     .insert(pipelineEntries)
@@ -51,7 +47,6 @@ export async function findFollowUpDays(userId: string) {
   return row?.followUpDays ?? 5;
 }
 
-/** The whole board, newest activity first. */
 export async function listBoard(userId: string) {
   return db
     .select({

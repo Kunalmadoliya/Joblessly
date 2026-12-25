@@ -6,7 +6,6 @@ import { publish } from "@/server/realtime/publish";
 import { inngest } from "@/server/inngest/client";
 import { crawlRequested, inboxSyncRequested } from "@/server/inngest/events";
 
-/** Queue an inbox sync for every user who turned it on (blocked accounts excluded). One event per user per 10-minute slot. */
 export async function fanOutInboxSync() {
   const users = await db
     .select({ userId: userProfiles.userId })
@@ -19,7 +18,6 @@ export async function fanOutInboxSync() {
   return { users: users.length };
 }
 
-/** Remind users to follow up on companies that haven't replied. */
 export async function remindFollowUps() {
   const due = await db
     .select({ id: pipelineEntries.id, userId: pipelineEntries.userId, name: companies.name })
@@ -34,7 +32,6 @@ export async function remindFollowUps() {
   return { due: due.length };
 }
 
-/** Re-read companies last crawled over 30 days ago. Free for the user: no credit is taken. */
 export async function recrawlStaleCompanies() {
   const stale = await db
     .selectDistinctOn([companies.id], { domain: companies.domain, name: companies.name, userId: pipelineEntries.userId })

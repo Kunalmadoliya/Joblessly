@@ -44,9 +44,6 @@ const NO_SCANS_LEFT = "You've used all your resume scans. Pick a plan for more, 
 
 const folderFor = (userId: string) => `/resumes/${userId}/`;
 
-// ---- Step 1 (API): the browser asks to upload -------------------------------
-
-/** Create a resume row and return what the browser needs to upload the file straight to ImageKit. */
 export async function requestUpload(userId: string, input: UploadRequestInput) {
   if (!imagekitEnabled()) throw new HttpError(503, "Resume upload isn't set up yet. Paste your resume as text below.", "storage_unavailable");
   await rateLimit(`resume:${userId}`, 10, 3600, "resume uploads an hour");
@@ -69,13 +66,6 @@ export async function requestUpload(userId: string, input: UploadRequestInput) {
   };
 }
 
-// ---- Step 2 (API): the browser says the upload finished ---------------------
-
-/**
- * Check the uploaded file really is this user's private file and start the resume gate in
- * the background. No credit is taken here: a resume scan is reserved only once the gate
- * passes and extraction starts. Calling it twice does nothing the second time.
- */
 export async function confirmUpload(userId: string, resumeId: string, fileId: string) {
   const row = await findResume(userId, resumeId);
   if (!row) throw new HttpError(404, "That upload doesn't exist.");
@@ -90,13 +80,11 @@ export async function confirmUpload(userId: string, resumeId: string, fileId: st
         ? "The file is over 5 MB."
         : null;
   if (problem) {
-    // Only delete a file we know sits in this user's folder.
     if (file?.filePath.startsWith(folderFor(userId))) await deleteFile(fileId).catch(() => undefined);
     await updateResume(userId, resumeId, { status: "invalid_file", error: problem });
     throw new HttpError(400, problem, "invalid_upload");
   }
 
-  // Say so now if there are no scans left, rather than after the gate has run.
   if (aiEnabled()) await ensureCredits(userId, "resume_scan");
   const claimed = await transitionResume(userId, resumeId, "awaiting_upload", {
     status: "checking",
@@ -114,10 +102,6 @@ export async function confirmUpload(userId: string, resumeId: string, fileId: st
   return toStatus(claimed);
 }
 
-/**
- * The gate wasn't sure the file is a resume, and the user says it is. Allowed once per upload.
- * Runs the gate again with the override, which then lets it through (ID documents never pass).
- */
 export async function confirmOverride(userId: string, resumeId: string) {
   const row = await findResume(userId, resumeId);
   if (!row) throw new HttpError(404, "That upload doesn't exist.");
@@ -131,8 +115,6 @@ export async function confirmOverride(userId: string, resumeId: string) {
   await inngest.send(resumeUploaded.create({ resumeId, userId }, { id: `resume-${resumeId}-override` }));
   return toStatus(claimed);
 }
-
-// ---- Step 3 (API): the browser checks progress ------------------------------
 
 export async function getResumeStatus(userId: string, resumeId: string) {
   const row = await findResume(userId, resumeId);
@@ -160,11 +142,8 @@ function toStatus(row: ResumeRow) {
   };
 }
 
-// ---- Background steps (called by the parse-resume Inngest function) --------
-
 type Rejection = "invalid_file" | "no_text" | "not_resume";
 
-/** Reject an upload: delete the stored file and its text at once, keep only what the gate decided. */
 async function rejectResume(userId: string, row: ResumeRow, status: Rejection, error: string, gate: { docType?: string; confidence?: number; reason?: string } = {}) {
   if (row.imagekitFileId) await deleteFile(row.imagekitFileId).catch(() => undefined);
   await updateResume(userId, row.id, {
@@ -181,11 +160,6 @@ async function rejectResume(userId: string, row: ResumeRow, status: Rejection, e
 
 export type GateResult = "extract" | "rejected" | "needs_confirmation" | "skipped";
 
-/**
- * The resume gate: file checks, text, a rule-based score, then a cheap AI classifier.
- * Only a file that passes moves to "parsing", with a resume scan reserved. Uses no credit itself.
- * Safe to repeat: it acts only on a resume in "checking".
- */
 export async function runResumeGate(userId: string, resumeId: string): Promise<GateResult> {
   const row = await findResume(userId, resumeId);
   if (!row || row.status !== "checking" || !row.filePath) return "skipped";
@@ -204,7 +178,6 @@ export async function runResumeGate(userId: string, resumeId: string): Promise<G
   const classification: Classification | null = aiEnabled() ? await classifyDocument(text.slice(0, 2000), heuristic.headings) : null;
   const outcome = decideGate(heuristic, classification, row.overrideUsed);
   const gate = { docType: classification?.document_type ?? (heuristic.looksLikeId ? "id_document" : undefined), confidence: classification?.confidence, reason: classification?.reason };
-  // Only the type and confidence are logged, never the document's content.
   console.info("resume-gate", { outcome: outcome.kind, docType: gate.docType ?? null, confidence: gate.confidence ?? null });
 
   if (outcome.kind === "id_document") {
@@ -226,7 +199,6 @@ export async function runResumeGate(userId: string, resumeId: string): Promise<G
     return "needs_confirmation";
   }
 
-  // Passed: reserve one resume scan, then extraction may start.
   const creditKey = aiEnabled() ? await reserve(userId, "resume_scan") : null;
   if (aiEnabled() && !creditKey) {
     await updateResume(userId, resumeId, { status: "failed", error: NO_SCANS_LEFT });
@@ -248,7 +220,6 @@ export async function runResumeGate(userId: string, resumeId: string): Promise<G
   return "extract";
 }
 
-/** Whether the AI's reading of the file has enough of a resume in it: 2 of name, contact, education, experience or projects, skills. */
 function readLikeAResume(profile: ResumeProfile, rawText: string) {
   return (
     profile.isResume &&
@@ -262,7 +233,6 @@ function readLikeAResume(profile: ResumeProfile, rawText: string) {
   );
 }
 
-/** Turn the text into the profile and memory facts. Runs only after the gate. Safe to repeat. */
 export async function buildProfileFromResume(userId: string, resumeId: string) {
   const row = await findResume(userId, resumeId);
   if (!row || row.status !== "parsing" || !row.rawText) return;
@@ -275,7 +245,6 @@ export async function buildProfileFromResume(userId: string, resumeId: string) {
 
   const profile = await profileFromResume(row.rawText);
   if (!readLikeAResume(profile, row.rawText)) {
-    // The scan didn't produce a profile, so it isn't charged.
     if (row.creditKey) await refund(userId, row.creditKey).catch(() => undefined);
     if (!row.overrideUsed) {
       await updateResume(userId, resumeId, { status: "needs_confirmation", error: NO_DETAILS, creditKey: null });
@@ -286,7 +255,6 @@ export async function buildProfileFromResume(userId: string, resumeId: string) {
     return;
   }
 
-  // A new resume replaces what the last one filled in, so details from two resumes never mix.
   await applyResumeToProfile(userId, row.rawText, profile);
   await forgetSource(userId, "resume");
   const facts = await remember(userId, profile.facts.map((content) => ({ content, source: "resume" as const }))).catch(() => 0);
@@ -297,7 +265,6 @@ export async function buildProfileFromResume(userId: string, resumeId: string) {
   await commit(userId, row.creditKey);
 }
 
-/** Keep only the newest resume file: delete older ones from storage. */
 export async function removeOlderResumes(userId: string, keepId: string) {
   for (const old of await listOlderStoredResumes(userId, keepId)) {
     await deleteFile(old.imagekitFileId);
@@ -305,7 +272,6 @@ export async function removeOlderResumes(userId: string, keepId: string) {
   }
 }
 
-/** Called once, after the last retry fails. `userMessage` is set when the error is safe to show. */
 export async function failResumeParse(userId: string, resumeId: string, userMessage?: string) {
   const row = await findResume(userId, resumeId);
   if (!row || (row.status !== "parsing" && row.status !== "checking")) return;
@@ -314,22 +280,11 @@ export async function failResumeParse(userId: string, resumeId: string, userMess
   if (row.creditKey) await refund(userId, row.creditKey).catch(() => undefined);
 }
 
-// ---- Storage cleanup (hourly, and when an account is deleted) ---------------
-
 const HOUR = 60 * 60_000;
-/** An upload not confirmed within this long is abandoned. The upload signature lasts 10 minutes. */
 const UPLOAD_TIMEOUT = HOUR;
-/** Parsing retries finish well within this; a resume still "parsing" after it lost its job. */
 const PARSE_TIMEOUT = 6 * HOUR;
-/** A failed or never-confirmed resume keeps its file this long, then the file and its text are deleted. */
 const FAILED_FILE_TTL = 24 * HOUR;
 
-/**
- * Remove what upload and parsing leave behind:
- * - uploads started but never confirmed, and any file they put in storage;
- * - resumes stuck in "parsing" (marked failed, credit refunded);
- * - files of failed resumes after a day.
- */
 export async function cleanUpResumeStorage(now = new Date()) {
   const result = { staleUploads: 0, strayFiles: 0, stuckParsing: 0, failedFiles: 0 };
   if (!imagekitEnabled()) return result;
@@ -353,7 +308,6 @@ export async function cleanUpResumeStorage(now = new Date()) {
   return result;
 }
 
-/** Delete files in the user's folder that no resume points at, if older than `before`. */
 async function deleteStrayFiles(userId: string, before: Date) {
   const kept = await listStoredFileIds(userId);
   let deleted = 0;
@@ -365,7 +319,6 @@ async function deleteStrayFiles(userId: string, before: Date) {
   return deleted;
 }
 
-/** Delete every resume file a user has in storage. Used after the account is deleted. */
 export async function purgeResumeFiles(userId: string) {
   if (!imagekitEnabled()) return;
   await deleteFolder(folderFor(userId));

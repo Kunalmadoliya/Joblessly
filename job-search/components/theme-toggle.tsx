@@ -28,13 +28,8 @@ function subscribe(onChange: () => void) {
     query.removeEventListener("change", follow);
   };
 }
-// Light until someone picks otherwise.
 const read = () => (document.documentElement.dataset.theme as ThemeMode | undefined) ?? "light";
 
-/**
- * Swap the theme in one go: every colour changes at once (no element easing on its own),
- * and where the browser can, the whole page crossfades from the old look to the new one.
- */
 function choose(mode: ThemeMode) {
   const root = document.documentElement;
   const apply = () => {

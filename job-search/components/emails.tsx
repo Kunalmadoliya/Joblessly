@@ -29,7 +29,6 @@ const FILTERS = [
 ] as const;
 type Filter = (typeof FILTERS)[number]["value"];
 
-/** Every email you've drafted or sent, newest first. */
 export function EmailsList() {
   const { data, isLoading } = useEmails();
   const [filter, setFilter] = useState<Filter>("all");
@@ -95,7 +94,6 @@ export function EmailsList() {
   );
 }
 
-/** One email: read it once it's sent; edit and send it while it's a draft or failed. */
 export function EmailView() {
   const { id } = useParams<{ id: string }>();
   const { data: email, isLoading, error } = useEmail(id);
@@ -169,7 +167,6 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-/** Edit a draft or a failed email, save it, or send it from Gmail. */
 function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
   const qc = useQueryClient();
   const gmail = useGmail();
@@ -187,7 +184,6 @@ function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
     qc.invalidateQueries({ queryKey: keys.company(email.companyId) });
   };
 
-  /** Check the fields the same way the server does. Returns false and shows errors if any are wrong. */
   const check = () => {
     const r = sendInput.safeParse(value);
     if (r.success) return setErrors({}), true;
@@ -206,7 +202,6 @@ function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
   });
   const send = useMutation({
     mutationFn: async () => {
-      // Save first so the email on record is the one that goes out.
       if (dirty) await api(`/api/emails/${email.id}`, { method: "PATCH", json: value });
       return api(`/api/emails/${email.id}/send`, { method: "POST", json: { ...value, attachResume: attach && resumeFile !== null } });
     },
@@ -300,7 +295,6 @@ function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
   );
 }
 
-/** "Attach my resume" with the file's name, or a link to upload one. */
 export function AttachResume({ file, checked, onChange }: { file: { name: string } | null; checked: boolean; onChange: (v: boolean) => void }) {
   if (!file)
     return (

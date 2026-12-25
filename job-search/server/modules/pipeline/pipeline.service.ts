@@ -21,7 +21,6 @@ export type { PipelineRow } from "./pipeline.repository";
 
 export const listPipeline = (userId: string) => listBoard(userId);
 
-/** Put a company on the user's board (or return the existing entry). */
 export const ensureEntry = (userId: string, companyId: string, contactId?: string | null) => upsertEntry(userId, companyId, contactId ?? null);
 
 export const logActivity = (userId: string, entryId: string, kind: ActivityKind, body: string, meta?: Record<string, unknown>) =>
@@ -33,10 +32,6 @@ async function requireEntry(userId: string, entryId: string) {
   return entry;
 }
 
-/**
- * Move a company to a new status: set or clear the follow-up date, record the move,
- * cancel call-backs once a decision is made, and tell open tabs.
- */
 export async function moveEntry(userId: string, entryId: string, status: PipelineStatus, reason: string) {
   const entry = await findEntry(userId, entryId);
   if (!entry) return null;
@@ -52,7 +47,6 @@ export async function moveEntry(userId: string, entryId: string, status: Pipelin
   return updated;
 }
 
-/** Edit an entry from the board: status, notes, follow-up date. */
 export async function patchEntry(userId: string, entryId: string, patch: z.infer<typeof pipelinePatch>) {
   await requireEntry(userId, entryId);
   if (patch.status) await moveEntry(userId, entryId, patch.status, "moved by you");
@@ -70,7 +64,6 @@ export async function removeEntry(userId: string, entryId: string) {
   return { ok: true };
 }
 
-/** Log a call or note. A missed call can schedule a call-back. */
 export async function logCallOrNote(userId: string, entryId: string, input: z.infer<typeof activityInput>) {
   const entry = await requireEntry(userId, entryId);
   const missed = input.kind === "call" && input.noAnswer === true;
@@ -87,7 +80,6 @@ export async function logCallOrNote(userId: string, entryId: string, input: z.in
   return { ok: true, callbackAt: null };
 }
 
-/** Schedule a call-back from the board. */
 export async function addCallback(userId: string, entryId: string, inMinutes: number, note: string) {
   const entry = await requireEntry(userId, entryId);
   if (isClosed(entry.status)) throw new HttpError(409, "This company is already selected or rejected, so there's nothing to call back about.");

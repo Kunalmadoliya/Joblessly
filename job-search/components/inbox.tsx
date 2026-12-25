@@ -50,7 +50,6 @@ const LABELS = [
   { v: "noise:", t: "Not relevant" },
 ];
 
-/** A tab's name and how many messages it holds. Needs-a-label counts stand out: they wait on you. */
 function TabLabel({ id, label }: { id: Filter; label: string }) {
   const n = useInbox(id).data?.length;
   return (

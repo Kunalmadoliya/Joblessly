@@ -8,7 +8,6 @@ import { ShareButton } from "./share";
 import { ThemeToggle } from "./theme-toggle";
 import { Button, PageHeader, Panel, TextLink } from "./ui";
 
-/** Settings: how the app looks, what Gmail may do, and your account. */
 export function AccountSettings() {
   const router = useRouter();
   const user = useSession().data?.user;
@@ -16,7 +15,6 @@ export function AccountSettings() {
   return (
     <div>
       <PageHeader title="Settings" />
-      {/* Gmail first: nothing gets sent until it's connected. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <div className="min-w-0 [&>*]:h-full">
           <GmailPanel />
@@ -56,7 +54,6 @@ export function AccountSettings() {
 
         </div>
       </div>
-      {/* Shown only when Gmail sync is switched on for the app. */}
       <div className="mt-5">
         <AutopilotPanel />
       </div>

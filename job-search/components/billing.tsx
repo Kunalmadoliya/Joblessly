@@ -21,7 +21,6 @@ declare global {
   }
 }
 
-/** One line about when credits refill, for the plan the user is on. */
 export function creditsNote(u: Pick<Usage, "window" | "resetsAt">) {
   if (u.window === "pass" && u.resetsAt) return `Your pass ends ${shortDate(u.resetsAt)}.`;
   if (u.window === "month" && u.resetsAt) return `Power for good: credits refill ${shortDate(u.resetsAt)}.`;
@@ -75,7 +74,7 @@ export function Billing() {
   }
 
   const current = usage?.plan;
-  const forGood = usage?.window === "month"; // an old Lifetime purchase: Power for good
+  const forGood = usage?.window === "month";
   const ids: PlanId[] = ["free", "student", "pro", "power"];
 
   return (

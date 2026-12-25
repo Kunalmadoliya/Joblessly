@@ -3,7 +3,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasTestDb } from "./setup";
 
-// Real Postgres; Inngest, Redis rate limits and realtime events are faked.
 const sent = vi.hoisted(() => [] as { name: string; id?: string; data: Record<string, unknown> }[]);
 vi.mock("@/server/inngest/client", () => ({
   inngest: {
@@ -33,7 +32,6 @@ describe.skipIf(!hasTestDb)("spreadsheet import", async () => {
   }
   const file = (lines: string[]) => new File([lines.join("\n")], "list.csv", { type: "text/csv" });
 
-  /** What the import-sheet function does, step by step. */
   async function runImport(userId: string, runId: string) {
     const chunks = await imp.startImport(userId, runId);
     const parts = [];
@@ -61,7 +59,6 @@ describe.skipIf(!hasTestDb)("spreadsheet import", async () => {
 
     const run = await runImport(userId, runId);
     expect(run.status).toBe("done");
-    // Acme twice (one entry, one crawl), Nameonly looked up by name, Bad repeated (one lookup).
     expect(run.result).toEqual({ added: 2, queued: 3, skipped: [] });
     expect(await crawlCount(userId)).toBe(3);
     expect(await siteUsed(userId)).toBe(3);
@@ -82,12 +79,11 @@ describe.skipIf(!hasTestDb)("spreadsheet import", async () => {
     await imp.startImport(userId, runId);
     await imp.importChunk(userId, runId, 0);
     const firstEvents = crawlEvents().map((e) => e.id);
-    await imp.importChunk(userId, runId, 0); // a retried step
+    await imp.importChunk(userId, runId, 0);
 
     expect(await crawlCount(userId)).toBe(3);
     expect(await siteUsed(userId)).toBe(3);
     expect((await db.select().from(pipelineEntries).where(eq(pipelineEntries.userId, userId))).length).toBe(2);
-    // The repeat re-sends the same events (Inngest drops them by id), with the same credits.
     expect(crawlEvents().map((e) => e.id)).toEqual([...firstEvents, ...firstEvents]);
     const credits = crawlEvents().map((e) => e.data.credit);
     expect(credits.slice(3)).toEqual(credits.slice(0, 3));

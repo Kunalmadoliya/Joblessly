@@ -230,7 +230,6 @@ const features = tableFeatures({
 });
 const col = createColumnHelper<typeof features, Contact>();
 
-/** "Wrong contact": two reports from different people hide it until the company is read again. */
 function ReportContact({ id }: { id: string }) {
   const report = useMutation({ mutationFn: () => api(`/api/v1/directory/contacts/${id}/report`, { method: "POST", json: { reason: "" } }) });
   if (report.isSuccess) return <span className="whitespace-nowrap text-[12px] text-muted">Reported</span>;
@@ -330,12 +329,10 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
   const resumeFile = useProfile().data?.resumeFile ?? null;
   const [attach, setAttach] = useState(true);
   const attachResume = attach && resumeFile !== null;
-  // Opening the writer from a list further up: bring it into view and put the cursor in it.
   const root = useRef<HTMLDivElement>(null);
   const bringIntoView = (target: Element | null, block: ScrollLogicalPosition) => {
     if (!target) return;
     const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // Wait a frame so the enter animation has laid the writer out before scrolling to it.
     requestAnimationFrame(() => target.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block }));
   };
   useEffect(() => {
@@ -375,7 +372,6 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
       form.setFieldValue("subject", d.subject);
       form.setFieldValue("body", d.body);
       setNote(d.needsProfile ? "Add your resume in Profile so drafts can mention your real experience." : null);
-      // The draft lands below the fold: show it.
       bringIntoView(root.current?.querySelector("#body") ?? null, "center");
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.usage }),

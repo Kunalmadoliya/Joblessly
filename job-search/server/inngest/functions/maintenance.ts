@@ -30,7 +30,6 @@ export const cleanResumeStorage = inngest.createFunction(
   async ({ step }) => step.run("clean", () => cleanUpResumeStorage()),
 );
 
-// Company Directory: recount signals and embed new summaries nightly; re-check old contacts weekly.
 export const directoryNightly = inngest.createFunction(
   { id: "directory-nightly", triggers: [cron("TZ=Asia/Kolkata 30 2 * * *")] },
   async ({ step }) => step.run("refresh", () => refreshDirectory()),

@@ -1,16 +1,10 @@
 export type PlanId = "free" | "student" | "pro" | "power";
 export type PaidPlanId = Exclude<PlanId, "free">;
-/**
- * site: one company search. draft: one AI email draft. resume_scan: one resume read.
- * email: a cap on sends per day (IST); sending isn't paid for.
- */
 export type Meter = "email" | "site" | "draft" | "resume_scan";
-/** Meters as stored in usage rows. "ai" is the old shared pool; old rows still hold it. */
 export type LedgerMeter = Meter | "ai";
 
 export const PAID_PLANS: readonly PaidPlanId[] = ["student", "pro", "power"];
 
-/** Yes-or-no plan features, checked in the service layer (see requireFeature). */
 export type PlanFeature = "replyTracking" | "autoFollowUp" | "scheduledSend" | "csvExport" | "priority" | "directoryAccess";
 
 export type PlanSpec = {
@@ -18,25 +12,17 @@ export type PlanSpec = {
   name: string;
   pricePaise: number;
   priceLabel: string;
-  /** site, draft and resume_scan are credits for the whole period; email is a cap per day (IST). */
   limits: Record<Meter, number>;
-  /** once: Free credits are given one time and never refill. pass: a 30-day pass. */
   window: "once" | "pass";
-  /** Most sends in any one hour. */
   hourlySendCap: number;
-  /** Most companies on the user's list. null: no limit. */
   savedCompanies: number | null;
-  /** Most rows read from one imported sheet. */
   bulkImport: number;
-  /** Job Alert Autopilot: jobs processed per month. 0: not in this plan. */
   autopilotJobs: number;
-  /** Companies added from the shared directory per month. */
   directoryAddsPerMonth: number;
   features: Record<PlanFeature, boolean>;
   blurb: string;
 };
 
-/** `hint` says what uses one, in the user's words. */
 export const METER_LABEL: Record<Meter, { one: string; many: string; title: string; hint: string }> = {
   email: { one: "email", many: "emails", title: "Emails today", hint: "Sent from your Gmail. Free, with a daily limit that keeps your account safe." },
   site: { one: "company search", many: "company searches", title: "Company searches", hint: "One for each company we look up for phone numbers and HR emails." },
@@ -44,11 +30,8 @@ export const METER_LABEL: Record<Meter, { one: string; many: string; title: stri
   resume_scan: { one: "resume scan", many: "resume scans", title: "Resume scans", hint: "One each time AI reads your resume to fill in your profile." },
 };
 
-/** Free regenerations of one draft; the next one uses a draft credit. */
 export const FREE_REGENERATIONS = 3;
 
-// Each company search crawls up to 10 pages. Email costs us nothing, so it isn't a
-// credit: the daily cap only keeps the user's Gmail account safe.
 export const PLANS: Record<PlanId, PlanSpec> = {
   free: {
     id: "free",
@@ -112,15 +95,8 @@ export const PLANS: Record<PlanId, PlanSpec> = {
   },
 };
 
-/**
- * Features that are built and switched on. A plan line for a feature appears on the
- * pricing pages only once it's here, so the pages never promise what isn't live.
- */
-// The Gmail features (reply tracking, follow-ups, Autopilot) stay off here until GMAIL_SYNC_ENABLED
-// is on in production; add them then.
 export const LIVE_FEATURES: ReadonlySet<PlanFeature | "autopilot"> = new Set<PlanFeature | "autopilot">(["directoryAccess"]);
 
-/** What a plan gives, in the words the pricing pages use: one concrete thing per line. */
 export function planPoints(p: PlanSpec): string[] {
   const live = (f: PlanFeature | "autopilot") => LIVE_FEATURES.has(f);
   const points = [
@@ -140,7 +116,6 @@ export function planPoints(p: PlanSpec): string[] {
   return points;
 }
 
-/** The "What counts as what" table: what each unit is, and whether it uses a credit. */
 export function creditUnits(): { unit: string; what: string; cost: string }[] {
   const rows = [
     {
@@ -169,7 +144,6 @@ export function creditUnits(): { unit: string; what: string; cost: string }[] {
   return rows;
 }
 
-/** Free in every plan: none of these use a credit. */
 export const PLAN_INCLUDES = [
   "Company brief",
   "Call log and call-back reminders",
@@ -181,8 +155,4 @@ export const PLAN_INCLUDES = [
 export const PASS_DAYS = 30;
 export const isPaidPlan = (p: string): p is PaidPlanId => (PAID_PLANS as readonly string[]).includes(p);
 
-/**
- * The database still holds "lifetime" for users who bought it before these plans.
- * They keep Power for good, with credits refilling each month.
- */
 export const planFromDb = (p: PlanId | "lifetime"): PlanId => (p === "lifetime" ? "power" : p);

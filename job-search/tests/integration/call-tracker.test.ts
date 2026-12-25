@@ -3,7 +3,6 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasTestDb } from "./setup";
 
-// Stand-ins for Redis pub/sub and Inngest, so these tests need only Postgres.
 const published = vi.hoisted(() => [] as { userId: string; event: { type: string } }[]);
 vi.mock("@/server/realtime/publish", () => ({
   publish: async (userId: string, event: { type: string }) => {

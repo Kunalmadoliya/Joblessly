@@ -4,7 +4,6 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
-// One family, Poppins, for headings and text alike.
 const display = Poppins({ variable: "--font-poppins-display", subsets: ["latin"], weight: ["500", "600", "700"] });
 const body = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["400", "500", "600"] });
 

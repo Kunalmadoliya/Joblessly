@@ -4,17 +4,12 @@ import { db } from "@/lib/db";
 import { creditReservations, entitlements, pipelineEntries, usageCounters, usageEvents } from "@/lib/db/schema";
 import type { Entitlement } from "./periods";
 
-// Database access for plans and credits. Every query is scoped by userId,
-// except the cleanup sweep, which works across users by design.
-
 export async function findEntitlement(userId: string): Promise<Entitlement | null> {
   const row = await db.query.entitlements.findFirst({ where: eq(entitlements.userId, userId) });
   if (!row) return null;
-  // An old Lifetime row reads as Power with no end date: Power for good.
   return { plan: planFromDb(row.plan), periodEnd: row.plan === "lifetime" ? null : row.periodEnd, extras: { email: row.extraEmail, site: row.extraSite, draft: row.extraDraft, resume_scan: row.extraScan } };
 }
 
-/** How many companies are on the user's list, and whether this one already is. */
 export async function countSavedCompanies(userId: string, companyId?: string) {
   const [row] = await db
     .select({
@@ -30,11 +25,6 @@ export async function findCounters(userId: string, keys: string[]) {
   return db.query.usageCounters.findMany({ where: and(eq(usageCounters.userId, userId), inArray(usageCounters.periodKey, keys)) });
 }
 
-/**
- * Take `amount` credits if that keeps the counter within `limit`, and record a reservation.
- * The counter update is one atomic statement, so concurrent calls can never pass the limit.
- * Returns the reservation id, or null when there aren't enough credits.
- */
 export async function reserveCredits(userId: string, meter: Meter, periodKey: string, amount: number, limit: number) {
   if (amount > limit) return null;
   return db.transaction(async (tx) => {
@@ -54,7 +44,6 @@ export async function reserveCredits(userId: string, meter: Meter, periodKey: st
   });
 }
 
-/** Give a reservation's credits back. Only the first call for a reservation does anything. */
 export async function releaseReservation(userId: string, reservationId: string) {
   return db.transaction(async (tx) => {
     const [row] = await tx
@@ -72,7 +61,6 @@ export async function releaseReservation(userId: string, reservationId: string) 
   });
 }
 
-/** Mark a reservation as used, so the cleanup sweep leaves it alone. */
 export async function commitReservation(userId: string, reservationId: string) {
   await db
     .update(creditReservations)
@@ -80,7 +68,6 @@ export async function commitReservation(userId: string, reservationId: string) {
     .where(and(eq(creditReservations.id, reservationId), eq(creditReservations.userId, userId), eq(creditReservations.status, "reserved")));
 }
 
-/** Refund for a credit key from before reservations existed (a bare period key). */
 export async function legacyRefund(userId: string, periodKey: string, meter: LedgerMeter, amount: number) {
   await db
     .update(usageCounters)
@@ -89,7 +76,6 @@ export async function legacyRefund(userId: string, periodKey: string, meter: Led
   await db.insert(usageEvents).values({ userId, meter, amount: -amount });
 }
 
-/** Reservations still open after `olderThan`: their job was lost. */
 export async function findAbandonedReservations(olderThan: Date, limit = 500) {
   return db
     .select({ id: creditReservations.id, userId: creditReservations.userId })

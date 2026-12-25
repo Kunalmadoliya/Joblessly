@@ -12,7 +12,6 @@ type ResumeStatus = {
   result: ResumeResult | null;
 };
 
-/** The resume gate wasn't sure the file is a resume. The user may confirm once with confirmResume(). */
 export class ResumeNeedsConfirmation extends Error {
   constructor(
     public resumeId: string,
@@ -27,13 +26,6 @@ const POLL_MS = 1500;
 const GIVE_UP_MS = 3 * 60_000;
 const WORKING = new Set<ResumeStatus["status"]>(["awaiting_upload", "checking", "parsing"]);
 
-/**
- * Upload a resume straight to storage, then wait while the server checks and reads it.
- * 1. Ask our API for a one-time upload signature.
- * 2. Upload the file to ImageKit (it never passes through our server).
- * 3. Tell our API the upload finished; the resume gate and parsing run in the background.
- * 4. Poll until the profile is filled in, the file is turned away, or the user must confirm.
- */
 export async function uploadResume(file: File): Promise<ResumeResult> {
   const ticket = await api<UploadTicket>("/api/v1/resumes/upload-url", {
     method: "POST",
@@ -51,7 +43,6 @@ export async function uploadResume(file: File): Promise<ResumeResult> {
   return waitForResume(status);
 }
 
-/** The user says the file is their resume: read it anyway. Allowed once per upload. */
 export async function confirmResume(resumeId: string): Promise<ResumeResult> {
   const status = await api<ResumeStatus>(`/api/v1/resumes/${resumeId}/confirm-override`, { method: "POST" });
   return waitForResume(status);

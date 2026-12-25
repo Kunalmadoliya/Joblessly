@@ -2,12 +2,8 @@ import { and, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { contactOutreachLog, contacts, emails, suppressionList, userProfiles } from "@/lib/db/schema";
 
-// Database access for the send guard. User data is scoped by userId; the outreach log is
-// read across users by design (the per-contact cap), and holds no message content.
-
 const lower = (s: string) => s.trim().toLowerCase();
 
-/** Emails the user sent since `since` (and, if asked, ones still sending). */
 export async function countSentSince(userId: string, since: Date, includeSending: boolean) {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
@@ -23,7 +19,6 @@ export async function countSentSince(userId: string, since: Date, includeSending
   return row?.n ?? 0;
 }
 
-/** Whether the user already emailed this address since `since`, not counting `exceptEmailId`. */
 export async function sentToAddressSince(userId: string, address: string, since: Date, exceptEmailId?: string) {
   const rows = await db
     .select({ id: emails.id })
@@ -54,7 +49,6 @@ export async function addSuppression(userId: string, address: string, reason: (t
   await db.insert(suppressionList).values({ userId, email: lower(address), reason }).onConflictDoNothing();
 }
 
-/** Outreach emails to this address since `since`, from every user. */
 export async function countOutreachToAddress(address: string, since: Date) {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
@@ -63,7 +57,6 @@ export async function countOutreachToAddress(address: string, since: Date) {
   return row?.n ?? 0;
 }
 
-/** Other email contacts at the company, best first, with their recent outreach counts. */
 export async function otherEmailContacts(companyId: string, exceptAddress: string, since: Date) {
   return db
     .select({
@@ -76,7 +69,6 @@ export async function otherEmailContacts(companyId: string, exceptAddress: strin
     .limit(10);
 }
 
-/** Record one sent outreach email. Safe to repeat for the same email. */
 export async function logOutreach(row: { address: string; userId: string; emailId: string; companyId: string }) {
   const [contact] = await db
     .select({ id: contacts.id })
@@ -104,7 +96,6 @@ export async function setAutomationPause(userId: string, until: Date | null, rea
     .onConflictDoUpdate({ target: userProfiles.userId, set: { automationPausedUntil: until, automationPauseReason: reason } });
 }
 
-/** The user's latest sent emails, newest first, with whether each bounced. */
 export async function latestSends(userId: string, limit: number) {
   const rows = await db
     .select({ bouncedAt: emails.bouncedAt })
@@ -124,10 +115,6 @@ export async function markBounced(userId: string, emailId: string) {
   return row ?? null;
 }
 
-/**
- * Take the next automated send slot for the user: now, or when the last slot's gap ends,
- * whichever is later. One atomic statement, so two sends never get the same slot.
- */
 export async function claimSendSlot(userId: string, gapSeconds: number): Promise<Date> {
   await db.insert(userProfiles).values({ userId }).onConflictDoNothing();
   const [row] = await db
@@ -138,7 +125,6 @@ export async function claimSendSlot(userId: string, gapSeconds: number): Promise
   return new Date(row.slot);
 }
 
-/** Move the next free slot to at least `after` (used when a send is deferred past quiet hours). */
 export async function pushNextSendSlot(userId: string, after: Date) {
   await db
     .update(userProfiles)

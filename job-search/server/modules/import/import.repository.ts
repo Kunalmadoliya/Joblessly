@@ -10,7 +10,6 @@ export async function findCrawlJobByKey(userId: string, key: string) {
   return row ?? null;
 }
 
-/** Create a crawl job under `key`, holding its credit. Returns false if one with that key already exists. */
 export async function createCrawlJobOnce(userId: string, query: string, key: string, creditKey: string) {
   const rows = await db
     .insert(crawlJobs)
@@ -20,7 +19,6 @@ export async function createCrawlJobOnce(userId: string, query: string, key: str
   return rows.length > 0;
 }
 
-/** Add imported contacts to a (shared) company. Existing ones are left alone. Returns the new ids. */
 export async function addImportedContacts(companyId: string, email: string | null, phone: string | null) {
   const rows: (typeof contacts.$inferInsert)[] = [];
   if (email) rows.push({ companyId, kind: "email", value: email, source: "import", confidence: 80, verified: false });

@@ -1,9 +1,5 @@
 import { cx } from "./ui";
 
-/**
- * The Joblessly bag fills up from the bottom, the person appears, then the bag
- * comes close and settles. Pure CSS, so it shows before any JavaScript runs.
- */
 export function BrandLoader({ fullScreen = false, className }: { fullScreen?: boolean; className?: string }) {
   return (
     <div
