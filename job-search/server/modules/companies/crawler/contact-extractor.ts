@@ -13,7 +13,8 @@ const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,24}/gi;
 const JUNK_EMAIL = /\.(png|jpe?g|gif|svg|webp|css|js)$|@(example|domain|email|sentry|wixpress|sentry-next)\.|^(abuse|no-?reply|do-?not-?reply|privacy|legal|dmca|security|postmaster|webmaster|unsubscribe)@/i;
 export const isJunkEmail = (v: string) => JUNK_EMAIL.test(v);
 const HIRING_LOCALS = /^(hr|careers?|jobs?|recruit(ment|ing|er)?|talent|hiring|people)$/i;
-const GENERAL_LOCALS = /^(info|contact|hello|enquir(y|ies)|support|admin|office)$/i;
+const PHONE_CONTEXT = /phone|\bph\b|\btel\b|telephone|mobile|\bmob\b|\bcall|contact|whats\s?app|helpline|landline|office|\bhr\b|career|recruit|hiring|reach|enquir|support|☎|📞|✆/i;
+const GENERAL_LOCALS =/^(info|contact|hello|enquir(y|ies)|support|admin|office)$/i;
 
 export function labelForEmail(local: string): { label: string | null; boost: number } {
   if (HIRING_LOCALS.test(local)) return { label: "Hiring", boost: 30 };
@@ -62,8 +63,9 @@ function collectContacts(input: { text: string; mailtos: string[]; tels: string[
 
     if (raw.replace(/\D/g, "").length < 10 || /(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}/.test(raw) || /[,;]/.test(raw)) continue;
     const before = text.slice(Math.max(0, m.startsAt - 40), m.startsAt).toLowerCase();
-    const label = /hr|career|recruit|hiring/.test(before) ? "Hiring" : /fax/.test(before) ? "Fax" : null;
+    const label = /\bhr\b|career|recruit|hiring/.test(before) ? "Hiring" : /fax/.test(before) ? "Fax" : null;
     if (label === "Fax") continue;
+    if (!raw.trim().startsWith("+") && !PHONE_CONTEXT.test(before)) continue;
     addPhone(m.number.number, label, label ? 65 : 50);
   }
   return [...found.values()];

@@ -1,8 +1,10 @@
+import * as cheerio from "cheerio";
 import OpenAI from "openai";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { z } from "zod";
 import { isJunkEmail, labelForEmail } from "./crawler/contact-extractor";
 import { normalizeDomain } from "./crawler/domain";
+import { fetchHtml } from "./crawler/safe-fetch";
 import { env, features } from "@/lib/env";
 import { OPENAI_TIMEOUT_MS } from "@/server/integrations/openai";
 
@@ -49,7 +51,8 @@ export async function webLookup(company: string, domain?: string | null): Promis
     input: [
       `Search the web for the company "${company}"${domain ? ` (website ${domain})` : ""}, most likely based in India.`,
       "Find its official website and the phone numbers and email addresses it publicly lists for contact, careers or HR.",
-      "Use only what appears on real pages: the company's site, its job listings, business directories or its official social profiles. Never guess or construct an address.",
+      "Use only what appears on real pages: the company's own site first, then its job listings or official social profiles. Never guess or construct an address.",
+      "Every number and address must be one this exact company publishes as its own. Skip numbers of other businesses with a similar name, government or directory helplines, and the forwarding numbers that sites like JustDial or IndiaMART show. Give the URL of a web page (not an image or PDF) where the value is written.",
       'Reply with JSON only: {"website": "example.com" | null, "contacts": [{"kind": "phone" | "email", "value": "...", "label": "HR" | "Careers" | "General" | null, "source_url": "https://page-where-you-saw-it"}]}',
     ].join("\n"),
   });
@@ -58,9 +61,17 @@ export async function webLookup(company: string, domain?: string | null): Promis
   if (!parsed.success) return { website: null, contacts: [] };
 
   const website = parsed.data.website ? normalizeDomain(parsed.data.website) : null;
+  const candidates = toCandidates(parsed.data.contacts, website);
+  const contacts = await verifyWebContacts(candidates, { company, domain: domain ?? null, website }, fetchPageText);
+  return { website, contacts: contacts.slice(0, 12) };
+}
+
+export type Candidate = { contact: WebContact; needle: string };
+
+function toCandidates(raw: z.infer<typeof reply>["contacts"], website: string | null): Candidate[] {
   const seen = new Set<string>();
-  const contacts: WebContact[] = [];
-  for (const c of parsed.data.contacts) {
+  const out: Candidate[] = [];
+  for (const c of raw) {
     if (!/^https?:\/\//.test(c.source_url)) continue;
     if (c.kind === "email") {
       const value = c.value.trim().toLowerCase();
@@ -69,17 +80,81 @@ export async function webLookup(company: string, domain?: string | null): Promis
       const [local, host] = value.split("@");
       const own = website ? host === website || host.endsWith(`.${website}`) : false;
       const { label, boost } = labelForEmail(local);
-      contacts.push({ kind: "email", value, label: label ?? c.label ?? null, sourceUrl: c.source_url, confidence: Math.min(90, (own ? 50 : 30) + boost) });
+      out.push({
+        contact: { kind: "email", value, label: label ?? c.label ?? null, sourceUrl: c.source_url, confidence: Math.min(90, (own ? 50 : 30) + boost) },
+        needle: flatten(value),
+      });
     } else {
       const phone = parsePhoneNumberFromString(c.value, "IN");
       if (!phone?.isValid()) continue;
       const value = phone.number;
       if (seen.has(value)) continue;
       seen.add(value);
-      contacts.push({ kind: "phone", value, label: c.label ?? null, sourceUrl: c.source_url, confidence: 55 });
+      out.push({ contact: { kind: "phone", value, label: c.label ?? null, sourceUrl: c.source_url, confidence: 55 }, needle: String(phone.nationalNumber) });
     }
   }
-  return { website, contacts: contacts.slice(0, 12) };
+  return out;
+}
+
+const COMPANY_SUFFIX = /\b(private|pvt|limited|ltd|llp|inc|corp(oration)?|co|company|technologies|technology|tech|solutions|services|india|group|the)\b\.?/g;
+const NEAR_CHARS = 250;
+
+export function companyTokens(company: string, domains: (string | null)[]): string[] {
+  const tokens = new Set<string>();
+  const core = company.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(COMPANY_SUFFIX, " ").replace(/\s+/g, " ").trim();
+  if (core.length >= 3) tokens.add(core);
+  for (const d of domains) {
+    const label = d?.split(".")[0];
+    if (label && label.length >= 3) tokens.add(label);
+  }
+  return [...tokens];
+}
+
+const flatten = (s: string) => s.toLowerCase().replace(/[\s\-().\/]+/g, "");
+
+const onSite = (url: string, site: string | null) => {
+  if (!site) return false;
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    return host === site || host.endsWith(`.${site}`);
+  } catch {
+    return false;
+  }
+};
+
+export async function verifyWebContacts(
+  candidates: Candidate[],
+  who: { company: string; domain: string | null; website: string | null },
+  fetchText: (url: string) => Promise<string | null>,
+): Promise<WebContact[]> {
+  const urls = [...new Set(candidates.map((c) => c.contact.sourceUrl))].slice(0, 8);
+  const pages = new Map(await Promise.all(urls.map(async (u) => [u, await fetchText(u).catch(() => null)] as const)));
+  const tokens = companyTokens(who.company, [who.domain, who.website]).map(flatten);
+  const out: WebContact[] = [];
+  for (const c of candidates) {
+    const own = onSite(c.contact.sourceUrl, who.domain) || onSite(c.contact.sourceUrl, who.website);
+    const text = pages.get(c.contact.sourceUrl);
+    if (!text) continue;
+    const flat = flatten(text);
+    const at = flat.indexOf(c.needle);
+    if (at < 0) continue;
+    if (!own) {
+      const near = flat.slice(Math.max(0, at - NEAR_CHARS), at + c.needle.length + NEAR_CHARS);
+      if (!tokens.some((t) => near.includes(t))) continue;
+    }
+    const confidence = own ? Math.min(90, c.contact.confidence + 10) : Math.max(30, c.contact.confidence - 10);
+    out.push({ ...c.contact, confidence });
+  }
+  return out;
+}
+
+async function fetchPageText(url: string): Promise<string | null> {
+  const page = await fetchHtml(url);
+  if (!page) return null;
+  const $ = cheerio.load(page.html);
+  $("script, style, noscript, svg").remove();
+  const tels = $("a[href^='tel:'], a[href^='mailto:']").map((_, el) => $(el).attr("href") ?? "").get().join(" ");
+  return `${$("body").text()} ${tels}`;
 }
 
 export const webContactsToRows = (found: WebContact[]) =>

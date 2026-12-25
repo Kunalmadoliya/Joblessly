@@ -76,6 +76,21 @@ describe("extractContacts: phones", () => {
     expect(phones(r)).toEqual([]);
   });
 
+  it("skips bare digit runs with no phone word before them", () => {
+    const r = extractContacts(page(`<p>Order ID 9876543210 shipped</p><p>CIN U72900 9876543212</p>`), "https://acme.in/", "acme.in");
+    expect(phones(r)).toEqual([]);
+  });
+
+  it("keeps numbers written with a country code even without a phone word", () => {
+    const r = extractContacts(page(`<p>Bengaluru +91 98765 43210</p>`), "https://acme.in/", "acme.in");
+    expect(phones(r)).toEqual(["+919876543210"]);
+  });
+
+  it("does not read 'hr' inside other words as a hiring line", () => {
+    const r = extractContacts(page(`<p>Open through the week, call 98765 43210</p>`), "https://acme.in/", "acme.in");
+    expect(r.contacts[0].label).toBeNull();
+  });
+
   it("labels numbers near hiring words", () => {
     const r = extractContacts(page(`<p>For HR call 98765 43210</p>`), "https://acme.in/", "acme.in");
     expect(r.contacts[0]).toMatchObject({ kind: "phone", label: "Hiring", confidence: 65 });
