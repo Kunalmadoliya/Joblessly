@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { autopilotSettings, contacts, emails, jobAlertSources, jobPostings, type JobPortal } from "@/lib/db/schema";
+import { autopilotSettings, contacts, emails, jobAlertSources, jobPostings, userProfiles, type JobPortal } from "@/lib/db/schema";
 
 export type AutopilotSettingsRow = typeof autopilotSettings.$inferSelect;
 export type JobPostingRow = typeof jobPostings.$inferSelect;
@@ -10,6 +10,10 @@ export type JobPostingStatus = JobPostingRow["status"];
 export async function findSettings(userId: string): Promise<AutopilotSettingsRow | null> {
   const [row] = await db.select().from(autopilotSettings).where(eq(autopilotSettings.userId, userId));
   return row ?? null;
+}
+
+export async function enableInboxSync(userId: string) {
+  await db.insert(userProfiles).values({ userId, inboxSyncEnabled: true }).onConflictDoUpdate({ target: userProfiles.userId, set: { inboxSyncEnabled: true } });
 }
 
 export async function saveSettings(userId: string, patch: Partial<Omit<AutopilotSettingsRow, "userId" | "createdAt" | "updatedAt">>) {

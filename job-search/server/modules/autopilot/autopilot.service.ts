@@ -5,7 +5,7 @@ import { features } from "@/lib/env";
 import type { JobPortal } from "@/lib/db/schema";
 import type { autopilotSettingsInput, sendInput } from "@/lib/validators";
 import { inngest } from "@/server/inngest/client";
-import { jobAlertReceived } from "@/server/inngest/events";
+import { inboxSyncRequested, jobAlertReceived } from "@/server/inngest/events";
 import { aiEnabled, extractAlertJobs } from "@/server/integrations/openai";
 import type { InboxItem } from "@/server/integrations/gmail-api";
 import { assertRoomForCompany, autopilotJobLimit, refund, reserve } from "@/server/modules/billing/billing.service";
@@ -20,6 +20,7 @@ import { createRun, findRun } from "@/server/modules/runs/runs.repository";
 import { publish } from "@/server/realtime/publish";
 import {
   countProcessedSince,
+  enableInboxSync,
   findBestEmailContact,
   findPosting,
   findSettings,
@@ -32,7 +33,7 @@ import {
   type AutopilotSettingsRow,
   type JobPostingStatus,
 } from "./autopilot.repository";
-import { alertText, parseJobAlert, portalForSender, type ExtractedJob } from "./job-alert-parsers";
+import { alertText, parseAlertEmail, portalForSender, type ExtractedJob } from "./job-alert-parsers";
 import { dedupeHash, experienceOf, jobPostingText, scoreJob } from "./job-match";
 
 const DAY = 86_400_000;
@@ -75,6 +76,10 @@ export async function updateAutopilot(userId: string, input: z.infer<typeof auto
     if (!(await gmailAccess(userId)).canRead) throw new HttpError(412, "Turn on inbox sorting in Settings first, so Joblessly can read your job alerts.", "gmail_read_needed");
   }
   await saveSettings(userId, { ...input, mode: "review" });
+  if (input.enabled) {
+    await enableInboxSync(userId);
+    await inngest.send(inboxSyncRequested.create({ userId }, { id: `inbox-${userId}-autopilot-${Date.now()}` }));
+  }
   return getAutopilot(userId);
 }
 
@@ -94,10 +99,12 @@ export async function queueJobAlert(userId: string, m: InboxItem, s: AutopilotSe
 
 export async function extractJobs(userId: string, gmailMessageId: string, portal: JobPortal): Promise<{ jobs: ExtractedJob[]; parsedBy: "parser" | "ai" | "none" }> {
   const html = await readMessageHtml(userId, gmailMessageId);
-  const parsed = parseJobAlert(portal, html);
-  if (parsed.length) return { jobs: parsed, parsedBy: "parser" };
-  if (!aiEnabled()) return { jobs: [], parsedBy: "none" };
-  const out = await extractAlertJobs(portal, alertText(html));
+  const { jobs: parsed, expected } = parseAlertEmail(portal, html);
+  const parsedBy = parsed.length ? ("parser" as const) : ("none" as const);
+  if (parsed.length && parsed.length >= expected) return { jobs: parsed, parsedBy };
+  if (!aiEnabled()) return { jobs: parsed, parsedBy };
+  const out = parsed.length ? await extractAlertJobs(portal, alertText(html)).catch(() => null) : await extractAlertJobs(portal, alertText(html));
+  if (!out) return { jobs: parsed, parsedBy };
   const jobs = out.jobs
     .filter((j) => j.role.trim() && j.company.trim())
     .map((j) => ({
@@ -111,7 +118,8 @@ export async function extractJobs(userId: string, gmailMessageId: string, portal
       experienceMax: j.experience_max,
       jobUrl: j.job_url && /^https?:\/\//.test(j.job_url) ? j.job_url.slice(0, 500) : null,
     }));
-  return { jobs, parsedBy: jobs.length ? "ai" : "none" };
+  if (jobs.length > parsed.length) return { jobs, parsedBy: "ai" };
+  return { jobs: parsed, parsedBy };
 }
 
 export async function saveAlertJobs(userId: string, gmailMessageId: string, portal: JobPortal, jobs: ExtractedJob[], parsedBy: "parser" | "ai" | "none") {

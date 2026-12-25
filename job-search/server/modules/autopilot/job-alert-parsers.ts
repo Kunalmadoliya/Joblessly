@@ -50,6 +50,8 @@ const SPLIT = /\s+[·•|]\s+/;
 const LOCATION_HINT = /(remote|hybrid|on-?site|work from home|wfh|india|bengaluru|bangalore|mumbai|delhi|ncr|gurgaon|gurugram|noida|pune|hyderabad|chennai|kolkata|ahmedabad|jaipur|indore|kochi|chandigarh|,)/i;
 const NOISE_LINE = /(apply|easy apply|actively recruiting|promoted|be an early applicant|posted|ago|applicants?|new$|^\d+ (more|new) jobs?|stipend|salary|ctc|lpa|lacs|yrs|years|experience|₹|inr|rs\.?)/i;
 
+const isJunkLine = (l: string) => BLOCK_JUNK.test(l) || l.length > 120 || /https?:\/\/|@/.test(l);
+
 function blockText(html: string): string[] {
   const withBreaks = html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|td|tr|li|h\d|table|a|span|strong|b)>/gi, "\n");
   const text = cheerio.load(withBreaks).text();
@@ -165,6 +167,64 @@ export function parseJobAlert(portal: JobPortal, html: string): ExtractedJob[] {
   });
 
   return [...jobs.values()].slice(0, 30);
+}
+
+const APPLY_BUTTON = /^(apply( now)?|quick apply|easy apply|easily apply)$/i;
+const BLOCK_JUNK = /\?$|→|^view all|^hi\b|^hello\b|^get the app|^top jobs|^jobs? (for you|matching)|^unsubscribe/i;
+
+export function countApplyButtons(html: string): number {
+  const $ = cheerio.load(html);
+  $("script, style, head").remove();
+  return blockText($.html() ?? "").filter((l) => APPLY_BUTTON.test(l)).length;
+}
+
+export function parseAlertBlocks(html: string): ExtractedJob[] {
+  const $ = cheerio.load(html);
+  $("script, style, head").remove();
+  const buttonLinks = $("a[href]")
+    .toArray()
+    .filter((a) => APPLY_BUTTON.test($(a).text().replace(/\s+/g, " ").trim()))
+    .map((a) => cleanUrl($(a).attr("href") ?? ""));
+  const lines = blockText($.html() ?? "");
+  const jobs: ExtractedJob[] = [];
+  let from = 0;
+  let button = 0;
+  lines.forEach((line, i) => {
+    if (!APPLY_BUTTON.test(line)) return;
+    const block = lines.slice(from, i);
+    from = i + 1;
+    const jobUrl = buttonLinks[button++] ?? null;
+    const last3 = block.slice(-3);
+    if (last3.length < 2) return;
+    let role: string;
+    let company: string;
+    let location = "";
+    if (last3.length === 3 && !last3.some(isJunkLine)) {
+      [role, company, location] = last3;
+    } else {
+      const two = last3.slice(-2);
+      if (two.some(isJunkLine)) return;
+      [role, company] = two;
+    }
+    if (!role || !company || role.length > 160 || company.length > 160) return;
+    const text = block.slice(-4).join(" \n ");
+    jobs.push({ role, company, location: location.slice(0, 160), ...parseSalary(text), ...parseExperience(text), jobUrl });
+  });
+  const seen = new Set<string>();
+  return jobs
+    .filter((j) => {
+      const key = `${j.role.toLowerCase()}|${j.company.toLowerCase()}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 30);
+}
+
+export function parseAlertEmail(portal: JobPortal, html: string): { jobs: ExtractedJob[]; expected: number } {
+  const byLinks = parseJobAlert(portal, html);
+  const byBlocks = parseAlertBlocks(html);
+  return { jobs: byBlocks.length > byLinks.length ? byBlocks : byLinks, expected: countApplyButtons(html) };
 }
 
 export function alertText(html: string): string {

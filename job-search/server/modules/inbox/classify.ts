@@ -14,7 +14,7 @@ export type Decision = {
   needsReview: boolean;
 };
 
-const JOB_BOARDS = /(^|\.)(naukri|linkedin|indeed|foundit|monster|instahyre|cutshort|wellfound|glassdoor|internshala|hirist|iimjobs|apna)\.(com|in|co)$/;
+const JOB_BOARDS = /(^|\.)(naukri|linkedin|indeed|indeedemail|foundit|monster|monsterindia|instahyre|cutshort|wellfound|glassdoor|internshala|hirist|iimjobs|apna)\.(com|in|co)$/;
 const REVIEW_BELOW = 0.75;
 
 export async function decide(

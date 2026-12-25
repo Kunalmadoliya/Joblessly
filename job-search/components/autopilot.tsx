@@ -75,6 +75,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
     },
     onError: (e) => setError(e.message),
   });
+  const scan = useMutation({ mutationFn: () => api("/api/inbox/sync", { method: "POST" }) });
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => {
     setSaved(false);
     setS((p) => ({ ...p, [k]: v }));
@@ -153,7 +154,13 @@ function SettingsForm({ initial }: { initial: Settings }) {
       <div className="flex items-center gap-3">
         <Button type="submit" size="sm" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
         {saved && <span className="text-[13px] font-semibold text-good">Saved</span>}
+        {initial.enabled && (
+          <Button type="button" tone="outline" size="sm" disabled={scan.isPending || scan.isSuccess} onClick={() => scan.mutate()}>
+            {scan.isSuccess ? "Scanning your inbox…" : "Scan my inbox now"}
+          </Button>
+        )}
       </div>
+      {scan.error && <p className="text-[13px] font-semibold" role="alert">{scan.error.message}</p>}
       {error && <p className="text-[13px] font-semibold" role="alert">{error}</p>}
     </form>
   );

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { alertText, parseExperience, parseJobAlert, parseSalary, portalForSender } from "@/server/modules/autopilot/job-alert-parsers";
+import { alertText, parseAlertEmail, parseExperience, parseJobAlert, parseSalary, portalForSender } from "@/server/modules/autopilot/job-alert-parsers";
 import { afterUserQuietHours, dedupeHash, experienceOf, inUserQuietHours, jobPostingText, scoreJob, type MatchPrefs } from "@/server/modules/autopilot/job-match";
 
 const fixture = (name: string) => readFileSync(join(__dirname, "../fixtures/job-alerts", `${name}.html`), "utf8");
@@ -129,5 +129,53 @@ describe("user quiet hours", () => {
     expect(afterUserQuietHours(new Date("2026-03-03T00:30:00Z"), 22, 8).toISOString()).toBe("2026-03-03T02:30:00.000Z");
     const noon = new Date("2026-03-03T06:30:00Z");
     expect(afterUserQuietHours(noon, 22, 8)).toBe(noon);
+  });
+});
+
+describe("Foundit 'Top jobs matching your profile' email (tracked links)", () => {
+  const html = readFileSync(join(__dirname, "../fixtures/job-alerts/foundit-top-jobs.html"), "utf8");
+
+  it("finds all nine jobs by their Apply buttons even though no link looks like a job link", () => {
+    const { jobs, expected } = parseAlertEmail("foundit", html);
+    expect(expected).toBe(9);
+    expect(jobs).toHaveLength(9);
+    expect(jobs.map((j) => j.company)).toEqual([
+      "coalition against financial crime (cafc)",
+      "cxo lanes",
+      "Crimson Education",
+      "rawwgear",
+      "Talent Connections",
+      "JobSphere",
+      "Guidance Tech & HR Solutions",
+      "sja pathway",
+      "Guidance Tech & HR Solutions",
+    ]);
+  });
+
+  it("keeps role and location with the right company, and ignores the header and survey lines", () => {
+    const { jobs } = parseAlertEmail("foundit", html);
+    expect(jobs[1]).toMatchObject({ role: "Frontend Developer", company: "cxo lanes", location: "India" });
+    expect(jobs[2]).toMatchObject({ role: "Web Development Support Specialist - Capstone", company: "Crimson Education", location: "Delhi" });
+    expect(jobs[6]).toMatchObject({ company: "Guidance Tech & HR Solutions", location: "Delhi & Other Locations" });
+    expect(jobs.some((j) => /relevance|top jobs|view all/i.test(`${j.role} ${j.company}`))).toBe(false);
+  });
+
+  it("keeps each job's own Apply link", () => {
+    const { jobs } = parseAlertEmail("foundit", html);
+    expect(jobs[0].jobUrl).toContain("click.mail.foundit.in/r/0x9ab");
+    expect(new Set(jobs.map((j) => j.jobUrl)).size).toBe(9);
+  });
+
+  it("tells the engine when it found fewer jobs than there are buttons, so the AI can finish the job", () => {
+    const odd = html.replace("</body>", `<table><tr><td><a href="https://click.mail.foundit.in/z">Apply now</a></td></tr></table></body>`);
+    const { jobs, expected } = parseAlertEmail("foundit", odd);
+    expect(expected).toBe(10);
+    expect(jobs).toHaveLength(9);
+  });
+
+  it("still reads the old link-style Foundit mail", () => {
+    const old = readFileSync(join(__dirname, "../fixtures/job-alerts/foundit.html"), "utf8");
+    const { jobs } = parseAlertEmail("foundit", old);
+    expect(jobs.map((j) => j.company)).toEqual(["Adventure Works", "Proseware"]);
   });
 });
