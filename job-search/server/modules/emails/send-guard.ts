@@ -1,5 +1,6 @@
 import "server-only";
 import { HttpError } from "@/lib/api";
+import { rateLimit } from "@/server/cache/rate-limit";
 import { currentPlan, usage } from "@/server/modules/billing/billing.service";
 import { billingPeriod } from "@/server/modules/billing/periods";
 import { gmailAccess } from "@/server/modules/gmail/gmail.service";
@@ -34,6 +35,14 @@ export type SendRequest = {
 
 const DAY = 86_400_000;
 const isAutomated = (kind: SendKind) => kind !== "manual";
+
+const PERSONAL_SENDS_PER_HOUR = 30;
+
+export async function guardPersonalSend(userId: string, to: string): Promise<void> {
+  if (!(await gmailAccess(userId)).canSend) throw new HttpError(412, "Connect Gmail before sending.", "gmail_not_connected");
+  if (await isSuppressed(userId, to)) throw new HttpError(403, "This person asked not to get more emails from you, so we won't send it.", "suppressed");
+  await rateLimit(`personal-send:${userId}`, PERSONAL_SENDS_PER_HOUR, 3600, "emails an hour from your inbox");
+}
 
 export async function guardSend(userId: string, req: SendRequest, now = new Date()): Promise<void> {
   if (!(await gmailAccess(userId)).canSend) throw new HttpError(412, "Connect Gmail before sending.", "gmail_not_connected");

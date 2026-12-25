@@ -1,4 +1,5 @@
 import "server-only";
+import * as cheerio from "cheerio";
 import { mapPool } from "@/lib/pool";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -134,6 +135,60 @@ export async function listRecentMessages(accessToken: string, newerThanDays: num
   const q = encodeURIComponent(`newer_than:${newerThanDays}d -in:sent -in:chats -in:drafts`);
   const list = await gmail<{ messages?: { id: string }[] }>(accessToken, `/messages?q=${q}&maxResults=${max}&includeSpamTrash=true`);
   return mapPool(list.messages ?? [], 10, ({ id }) => fetchSummary(accessToken, id));
+}
+
+export async function listMailbox(accessToken: string, opts: { pageToken?: string; q?: string; max: number }): Promise<{ items: InboxItem[]; nextPageToken: string | null }> {
+  const params = new URLSearchParams({ labelIds: "INBOX", maxResults: String(opts.max) });
+  if (opts.pageToken) params.set("pageToken", opts.pageToken);
+  if (opts.q) params.set("q", opts.q);
+  const list = await gmail<{ messages?: { id: string }[]; nextPageToken?: string }>(accessToken, `/messages?${params}`);
+  const items = await mapPool(list.messages ?? [], 10, ({ id }) => fetchSummary(accessToken, id));
+  return { items, nextPageToken: list.nextPageToken ?? null };
+}
+
+export type FullMail = {
+  id: string;
+  threadId: string;
+  from: string;
+  replyTo: string;
+  to: string;
+  cc: string;
+  subject: string;
+  messageIdHeader: string | null;
+  receivedAt: Date;
+  unread: boolean;
+  text: string;
+};
+
+function htmlToText(html: string) {
+  const $ = cheerio.load(html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|li|h\d|table)>/gi, "\n"));
+  $("script, style, head").remove();
+  $("a[href]").each((_, a) => {
+    const href = $(a).attr("href") ?? "";
+    const label = $(a).text().trim();
+    if (/^https?:/i.test(href) && label && label !== href) $(a).append(` (${href})`);
+  });
+  return $.root().text();
+}
+
+export async function getMessageFull(accessToken: string, id: string): Promise<FullMail> {
+  const m = await gmail<GmailMessage>(accessToken, `/messages/${id}?format=full`);
+  const headers = Object.fromEntries((m.payload?.headers ?? []).map((h) => [h.name.toLowerCase(), h.value]));
+  const plain = findPart(m.payload, "text/plain");
+  const raw = plain || htmlToText(findPart(m.payload, "text/html"));
+  return {
+    id: m.id,
+    threadId: m.threadId,
+    from: headers["from"] ?? "",
+    replyTo: headers["reply-to"] ?? "",
+    to: headers["to"] ?? "",
+    cc: headers["cc"] ?? "",
+    subject: headers["subject"] ?? "(no subject)",
+    messageIdHeader: headers["message-id"]?.trim() ?? null,
+    receivedAt: new Date(Number(m.internalDate)),
+    unread: (m.labelIds ?? []).includes("UNREAD"),
+    text: raw.replace(/\r\n/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 60_000),
+  };
 }
 
 function decodePart(p: GmailMessage["payload"]): string {

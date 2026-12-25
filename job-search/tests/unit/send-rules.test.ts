@@ -83,10 +83,15 @@ describe("every send path", () => {
       return statSync(p).isDirectory() ? files(p) : /\.(ts|tsx)$/.test(f) ? [p] : [];
     });
 
-  it("calls guardSend wherever Gmail sending is called", () => {
+  it("calls a send guard wherever Gmail sending is called", () => {
     const callers = files("server").filter((f) => !f.endsWith("gmail.service.ts") && /\bsendGmail\(/.test(readFileSync(f, "utf8")));
     expect(callers.length).toBeGreaterThan(0);
-    for (const f of callers) expect(readFileSync(f, "utf8"), f).toMatch(/\bguardSend\(/);
+    for (const f of callers) expect(readFileSync(f, "utf8"), f).toMatch(/\bguard(?:Personal)?Send\(/);
+  });
+
+  it("guards every inbox send with the personal guard", () => {
+    const src = readFileSync(join("server", "modules", "inbox", "mailbox.service.ts"), "utf8");
+    expect(src.match(/\bsendGmail\(/g)?.length).toBe(src.match(/\bguardPersonalSend\(/g)?.length);
   });
 
   it("calls guardSend before queueing a send", () => {

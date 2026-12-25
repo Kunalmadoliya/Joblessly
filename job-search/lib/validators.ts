@@ -104,3 +104,13 @@ export const autopilotSettingsInput = z.object({
 });
 
 export const autopilotJobsView = z.enum(["review", "working", "done", "all"]).default("review");
+
+export const mailReplyInput = z.object({
+  body: z.string().trim().min(1, "Write a reply first.").max(20_000),
+});
+
+export const mailSendInput = z.object({
+  to: z.email("Enter one email address."),
+  subject: z.string().trim().min(1, "Add a subject.").max(200),
+  body: z.string().trim().min(1, "Write your email first.").max(20_000),
+});

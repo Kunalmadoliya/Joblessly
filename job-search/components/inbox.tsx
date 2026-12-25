@@ -9,6 +9,7 @@ import type { InboxRow } from "@/lib/data";
 import type { SyncResult } from "@/server/modules/inbox/inbox-sync.service";
 import type { SentRow } from "@/server/modules/inbox/inbox.repository";
 import { decodeEntities, timeAgo } from "./format";
+import { AllMail } from "./all-mail";
 import { BrandLoader } from "./brand-loader";
 import { Segmented } from "./motion";
 import { Badge, Button, ButtonLink, Card, PageHeader, cx, type BadgeVariant } from "./ui";
@@ -17,6 +18,7 @@ const TABS = [
   { id: "replies", label: "Replies" },
   { id: "sent", label: "Sent" },
   { id: "alerts", label: "Job alerts" },
+  { id: "all", label: "All mail" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
@@ -47,6 +49,7 @@ const EMPTY: Record<Tab, [string, string]> = {
   replies: ["No replies yet", "When a company answers your email, it shows up here."],
   sent: ["Nothing sent yet", "Emails you send from Joblessly show up here."],
   alerts: ["No job alerts", "Alerts from job portals land here."],
+  all: ["", ""],
 };
 
 const sentKey = ["inbox", "sent"] as const;
@@ -60,6 +63,11 @@ function Count({ n }: { n: number | undefined }) {
 }
 
 function TabLabel({ id, label }: { id: Tab; label: string }) {
+  if (id === "all") return <>{label}</>;
+  return <CountedLabel id={id} label={label} />;
+}
+
+function CountedLabel({ id, label }: { id: Exclude<Tab, "all">; label: string }) {
   const inbox = useInbox(id === "sent" ? "replies" : id);
   const sent = useSent();
   return (
@@ -135,7 +143,7 @@ export function Inbox() {
             itemClassName="h-9 px-3.5 text-[13px]"
           />
         </div>
-        {tab === "sent" ? <SentList /> : <SortedList filter={tab} />}
+        {tab === "all" ? <AllMail onLeave={() => setTab("replies")} /> : tab === "sent" ? <SentList /> : <SortedList filter={tab} />}
       </Card>
     </div>
   );

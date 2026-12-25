@@ -106,6 +106,14 @@ export async function listRecentInbox(userId: string, newerThanDays = 2, max = 5
   return withToken(userId, "modify", async (accessToken) => ({ accessToken, items: await api.listRecentMessages(accessToken, newerThanDays, max) }));
 }
 
+export async function listMailbox(userId: string, opts: { pageToken?: string; q?: string }) {
+  return withToken(userId, "modify", (t) => api.listMailbox(t, { ...opts, max: 25 }));
+}
+
+export async function readMail(userId: string, id: string) {
+  return withToken(userId, "modify", (t) => api.getMessageFull(t, id));
+}
+
 export const getBodyText = api.getBodyText;
 export const ensureLabel = api.ensureLabel;
 export const archiveWithLabel = (accessToken: string, id: string, labelId: string) => api.modifyLabels(accessToken, id, { add: [labelId], remove: ["INBOX"] });
