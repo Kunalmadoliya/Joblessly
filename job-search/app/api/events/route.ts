@@ -28,12 +28,18 @@ export async function GET(req: Request) {
       sub.subscribe(keys.userChannel(user.id)).catch(() => undefined);
       send(": connected\n\n");
       ping = setInterval(() => send(": ping\n\n"), 25_000);
-      req.signal.addEventListener("abort", () => {
+      const close = () => {
+        clearTimeout(limit);
         stop();
         try {
           controller.close();
         } catch {}
-      });
+      };
+      const limit = setTimeout(() => {
+        send("retry: 1000\n\n");
+        close();
+      }, (maxDuration - 15) * 1000);
+      req.signal.addEventListener("abort", close);
     },
     cancel: stop,
   });
