@@ -551,8 +551,12 @@ a.tile:hover, .tile-hover:hover {
 }
 .bl-scene * { transform-box: view-box; }
 .bl-body { animation: bl-bob var(--bl-step) ease-in-out infinite; }
-.bl-leg-front { animation: bl-swing-a var(--bl-step) ease-in-out infinite alternate; }
-.bl-leg-back { animation: bl-swing-b var(--bl-step) ease-in-out infinite alternate; }
+.bl-thigh-front { animation: bl-thigh calc(var(--bl-step) * 2) linear infinite; }
+.bl-thigh-back { animation: bl-thigh calc(var(--bl-step) * 2) linear calc(var(--bl-step) * -1) infinite; }
+.bl-shin-front { animation: bl-shin calc(var(--bl-step) * 2) linear infinite; }
+.bl-shin-back { animation: bl-shin calc(var(--bl-step) * 2) linear calc(var(--bl-step) * -1) infinite; }
+.bl-fore-front { animation: bl-fore-a var(--bl-step) ease-in-out infinite alternate; }
+.bl-fore-back { animation: bl-fore-b var(--bl-step) ease-in-out infinite alternate; }
 .bl-arm-front { animation: bl-arm-a var(--bl-step) ease-in-out infinite alternate; }
 .bl-arm-back { animation: bl-arm-b var(--bl-step) ease-in-out infinite alternate; }
 .bl-bag { animation: bl-bag var(--bl-step) cubic-bezier(0.34, 1.45, 0.64, 1) -0.36s infinite alternate; }
@@ -584,13 +588,25 @@ a.tile:hover, .tile-hover:hover {
   0%, 100% { transform: translateY(1.5px); }
   50% { transform: translateY(-2.5px); }
 }
-@keyframes bl-swing-a {
-  from { transform: rotate(-27deg); }
-  to { transform: rotate(27deg); }
+@keyframes bl-thigh {
+  0% { transform: rotate(-26deg); animation-timing-function: ease-in-out; }
+  50% { transform: rotate(24deg); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(-26deg); }
 }
-@keyframes bl-swing-b {
-  from { transform: rotate(27deg); }
-  to { transform: rotate(-27deg); }
+@keyframes bl-shin {
+  0%, 40% { transform: rotate(3deg); }
+  54% { transform: rotate(46deg); }
+  70% { transform: rotate(72deg); }
+  86% { transform: rotate(26deg); }
+  100% { transform: rotate(3deg); }
+}
+@keyframes bl-fore-a {
+  from { transform: rotate(4deg); }
+  to { transform: rotate(-30deg); }
+}
+@keyframes bl-fore-b {
+  from { transform: rotate(-28deg); }
+  to { transform: rotate(4deg); }
 }
 @keyframes bl-arm-a {
   from { transform: rotate(26deg); }

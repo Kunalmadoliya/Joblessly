@@ -43,7 +43,6 @@ export function BrandLoader({ fullScreen = false, className }: { fullScreen?: bo
             </mask>
           </defs>
 
-          <circle cx="100" cy="70" r="50" fill="var(--color-brand-tint)" />
           <g mask="url(#bl-edges)">
             <g className="bl-clouds" fill="var(--color-line)">
               <Clouds />
@@ -57,31 +56,81 @@ export function BrandLoader({ fullScreen = false, className }: { fullScreen?: bo
           <ellipse className="bl-shadow" cx="100" cy="114" rx="20" ry="2.6" fill="var(--color-ink)" opacity="0.12" />
 
           <g transform="translate(100 0)">
-            <g className="bl-body" stroke="var(--color-ink)" strokeLinecap="round" strokeLinejoin="round" fill="none">
-              <g transform="translate(0 57)">
-                <line className="bl-arm-back" x1="0" y1="0" x2="0" y2="21" strokeWidth="5" opacity="0.45" />
+            <g className="bl-body" strokeLinecap="round" strokeLinejoin="round">
+              <g transform="translate(0 39)">
+                <g className="bl-arm-back">
+                  <path d="M-3.4 -1.5h6.8l-.9 15.5h-5z" fill="#d9a07c" stroke="#d9a07c" strokeWidth="1.2" />
+                  <path d="M-4.2 -2.2h8.4l-.5 8.2h-7.4z" fill="#d68f26" stroke="#d68f26" strokeWidth="1.6" />
+                  <g transform="translate(0 14)">
+                    <g className="bl-fore-back">
+                      <path d="M-2.9 0h5.8l-.7 11.5h-4.4z" fill="#d9a07c" stroke="#d9a07c" strokeWidth="1.2" />
+                      <ellipse cx="0.6" cy="13" rx="3" ry="3.4" fill="#d9a07c" />
+                    </g>
+                  </g>
+                </g>
               </g>
-              <g transform="translate(0 82)">
-                <path className="bl-leg-back" d="M0 0v26.5h5" strokeWidth="5.5" opacity="0.45" />
-                <path className="bl-leg-front" d="M0 0v26.5h5" strokeWidth="5.5" />
-              </g>
-              <rect x="-6.5" y="51" width="13" height="34" rx="6.5" fill="var(--color-ink)" stroke="none" />
-              <path d="M-3 53l3 5 3-5" stroke="var(--color-canvas)" strokeWidth="1.6" />
-              <g className="bl-head">
-                <circle cx="1" cy="39" r="11" fill="var(--color-canvas)" strokeWidth="4" />
-                <circle cx="5" cy="37.5" r="1.4" fill="var(--color-ink)" stroke="none" />
-                <circle cx="9.5" cy="37.5" r="1.4" fill="var(--color-ink)" stroke="none" />
-                <path d="M3.5 42.5q3.4 2.8 7 0" strokeWidth="1.8" />
-              </g>
-              <g transform="translate(0 57)">
-                <g className="bl-arm-front">
-                  <line x1="0" y1="0" x2="0" y2="21" strokeWidth="5" />
+
+              <g transform="translate(0 70)">
+                <g className="bl-thigh-back">
+                  <path d="M-5.6 -3h11.2l-1 24h-9z" fill="#27344a" stroke="#27344a" strokeWidth="1.6" />
                   <g transform="translate(0 21)">
-                    <g className="bl-bag">
-                      <path d="M-4.5 6V3a2.5 2.5 0 0 1 2.5-2.5h4A2.5 2.5 0 0 1 4.5 3v3" strokeWidth="2.4" />
-                      <rect x="-11" y="5.5" width="22" height="16" rx="4" fill="var(--color-brand)" stroke="none" />
-                      <rect x="-11" y="11" width="22" height="2.4" fill="var(--color-on-brand)" opacity="0.35" stroke="none" />
-                      <rect x="-2.2" y="9.8" width="4.4" height="4.8" rx="1.2" fill="var(--color-on-brand)" stroke="none" />
+                    <g className="bl-shin-back">
+                      <path d="M-4.4 0h8.8l-1 17.5h-6.8z" fill="#27344a" stroke="#27344a" strokeWidth="1.6" />
+                      <g transform="translate(0 17.5)">
+                        <path d="M-4.4 -1.2h8l1.1 2.6c4.6.5 6.3 1.6 6.3 4v1.4h-15.4z" fill="var(--color-ink)" opacity="0.7" stroke="none" />
+                      </g>
+                    </g>
+                  </g>
+                </g>
+              </g>
+
+              <rect x="-8.6" y="60" width="17.2" height="15" rx="6" fill="#33435e" />
+              <path d="M-9.2 41c0-4.6 3.9-7 9.2-7s9.2 2.4 9.2 7l-.9 25.5c0 3.2-3.6 4.2-8.3 4.2s-8.3-1-8.3-4.2z" fill="#f2a83b" />
+              <path d="M-8.6 66.2h17.2" stroke="#d68f26" strokeWidth="1.4" opacity="0.7" />
+
+              <g transform="translate(0 70)">
+                <g className="bl-thigh-front">
+                  <path d="M-5.6 -3h11.2l-1 24h-9z" fill="#3a4a66" stroke="#3a4a66" strokeWidth="1.6" />
+                  <g transform="translate(0 21)">
+                    <g className="bl-shin-front">
+                      <path d="M-4.4 0h8.8l-1 17.5h-6.8z" fill="#3a4a66" stroke="#3a4a66" strokeWidth="1.6" />
+                      <g transform="translate(0 17.5)">
+                        <path d="M-4.4 -1.2h8l1.1 2.6c4.6.5 6.3 1.6 6.3 4v1.4h-15.4z" fill="var(--color-ink)" stroke="none" />
+                        <path d="M-4.4 5.4h15.4" stroke="var(--color-canvas)" strokeWidth="1.1" opacity="0.7" />
+                      </g>
+                    </g>
+                  </g>
+                </g>
+              </g>
+
+              <rect x="-2.6" y="27" width="6.4" height="9" rx="2.4" fill="#e2a982" />
+              <g className="bl-head">
+                <ellipse cx="1.6" cy="20.5" rx="8" ry="8.8" fill="#f0b895" />
+                <path d="M9.5 20.8c1 .9 1 2-.2 2.6" fill="none" stroke="#d99d76" strokeWidth="1" />
+                <path d="M-6.9 19.6C-8 11.4-2.2 7.6 3.6 7.9c5.6.3 8.4 4 7.7 8.6-1.4-2.8-4.2-4.4-7.6-4.1-3.6.3-6.4 2.5-7 5.9-.3 1.7-.7 3.4-1.7 1.3z" fill="#3b2a20" />
+                <path d="M-6.6 17.4c-1.8 3.4-1.4 7.6 1.2 10.2l2.2-2.8c-1.6-2-1.8-4.6-.6-7.2z" fill="#3b2a20" />
+                <ellipse cx="0.2" cy="21.6" rx="1.7" ry="2.2" fill="#e2a982" />
+                <circle cx="6.4" cy="19.6" r="1.15" fill="#1d1d1d" />
+                <path d="M4.6 16.6q2.1-1.2 4.2 0" fill="none" stroke="#3b2a20" strokeWidth="1.1" />
+                <path d="M3.4 24.4q2.6 2.3 4.6.1" fill="none" stroke="#a5503f" strokeWidth="1.2" />
+              </g>
+
+              <g transform="translate(0 39)">
+                <g className="bl-arm-front">
+                  <path d="M-3.6 -1.5h7.2l-.9 15.5h-5.4z" fill="#f0b895" stroke="#f0b895" strokeWidth="1.2" />
+                  <path d="M-4.6 -2.4h9.2l-.5 8.6h-8.2z" fill="#f2a83b" stroke="#f2a83b" strokeWidth="1.8" />
+                  <g transform="translate(0 14)">
+                    <g className="bl-fore-front">
+                      <path d="M-3 0h6l-.7 11.5h-4.6z" fill="#f0b895" stroke="#f0b895" strokeWidth="1.2" />
+                      <ellipse cx="0.6" cy="13" rx="3.2" ry="3.6" fill="#f0b895" />
+                      <g transform="translate(0 14)">
+                        <g className="bl-bag">
+                          <path d="M-4.5 6V3a2.5 2.5 0 0 1 2.5-2.5h4A2.5 2.5 0 0 1 4.5 3v3" fill="none" stroke="var(--color-ink)" strokeWidth="2.2" />
+                          <rect x="-11" y="5.5" width="22" height="16" rx="4" fill="var(--color-brand)" />
+                          <rect x="-11" y="11" width="22" height="2.4" fill="var(--color-on-brand)" opacity="0.35" />
+                          <rect x="-2.2" y="9.8" width="4.4" height="4.8" rx="1.2" fill="var(--color-on-brand)" />
+                        </g>
+                      </g>
                     </g>
                   </g>
                 </g>
