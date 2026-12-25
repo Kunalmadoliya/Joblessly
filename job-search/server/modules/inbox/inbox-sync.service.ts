@@ -4,7 +4,10 @@ import { db } from "@/lib/db";
 import { companies, emails, inboxMessages, userProfiles } from "@/lib/db/schema";
 import { remember } from "@/server/modules/memory/memory.service";
 import { decide, type Decision } from "@/server/modules/inbox/classify";
-import { addLabel, archiveWithLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox, type InboxItem } from "@/server/modules/gmail/gmail.service";
+import { addLabel, ensureLabel, getBodyText, GmailNotConnected, listRecentInbox, type InboxItem } from "@/server/modules/gmail/gmail.service";
+import { mapPool } from "@/lib/pool";
+import { keys } from "@/server/cache/keys";
+import { tryLock } from "@/server/cache/redis-safe";
 import { ensureEntry, logActivity, moveEntry } from "@/server/modules/pipeline/pipeline.service";
 import { autoMoveAllowed, statusForReply } from "@/server/modules/pipeline/transitions";
 import { findEntry } from "@/server/modules/pipeline/pipeline.repository";
@@ -26,65 +29,96 @@ const OUTCOME_TEXT: Record<string, string> = {
   other: "they replied",
 };
 
-export async function syncInbox(userId: string) {
-  if (await isBlocked(userId)) return;
+export type SyncResult = { status: "done" | "busy" | "off"; newMessages: number; replies: number };
+
+const SYNC_LOCK_MS = 5 * 60_000;
+const CLASSIFY_AT_ONCE = 5;
+
+export async function syncInbox(userId: string, opts: { deadline?: number } = {}): Promise<SyncResult> {
+  if (await isBlocked(userId)) return { status: "off", newMessages: 0, replies: 0 };
+  const lock = await tryLock(keys.inboxSyncLock(userId), SYNC_LOCK_MS);
+  if (lock.status === "held") return { status: "busy", newMessages: 0, replies: 0 };
+  try {
+    return await runSync(userId, opts.deadline ?? Number.POSITIVE_INFINITY);
+  } finally {
+    if (lock.status === "acquired") await lock.release();
+  }
+}
+
+type SentInThread = Awaited<ReturnType<typeof findSentEmailInThread>>;
+type Sorted = { m: InboxItem; sent: SentInThread | null; bounce: boolean; d: Decision; readBody: () => Promise<string> };
+
+async function runSync(userId: string, deadline: number): Promise<SyncResult> {
   let listing;
   try {
     listing = await listRecentInbox(userId, 2, 50);
   } catch (err) {
     if (err instanceof GmailNotConnected) {
       if (err.missing !== "reconnect") await db.update(userProfiles).set({ inboxSyncEnabled: false }).where(eq(userProfiles.userId, userId));
-      return;
+      return { status: "off", newMessages: 0, replies: 0 };
     }
     throw err;
   }
   const { accessToken, items } = listing;
-  if (!items.length) return;
+  const done = async (newMessages: number, replies: number): Promise<SyncResult> => {
+    await db.update(userProfiles).set({ inboxLastSyncedAt: new Date() }).where(eq(userProfiles.userId, userId));
+    if (newMessages) await publish(userId, { type: "inbox.synced", newMessages, companyReplies: replies, archived: 0 });
+    return { status: "done", newMessages, replies };
+  };
+  if (!items.length) return done(0, 0);
 
   const seen = await db
     .select({ id: inboxMessages.gmailMessageId })
     .from(inboxMessages)
     .where(and(eq(inboxMessages.userId, userId), inArray(inboxMessages.gmailMessageId, items.map((i) => i.id))));
   const seenIds = new Set(seen.map((s) => s.id));
+  const fresh = items.filter((m) => !seenIds.has(m.id)).sort((x, y) => x.receivedAt.getTime() - y.receivedAt.getTime());
 
-  let noiseLabel: string | null = null;
-  let replyLabel: string | null = null;
+  const sorted = await mapPool(fresh, CLASSIFY_AT_ONCE, async (m): Promise<Sorted | null> => {
+    if (Date.now() > deadline) return null;
+    let bodyText: Promise<string> | null = null;
+    const readBody = () => (bodyText ??= getBodyText(accessToken, m.id));
+    const sent = features.gmailSync() ? await findSentEmailInThread(userId, m.threadId) : null;
+    const bounce = Boolean(sent && isBounceMessage(m));
+    const d: Decision = bounce
+      ? { category: "noise", outcome: null, confidence: 1, decidedBy: "thread", needsReview: false, companyId: sent?.companyId ?? null }
+      : await decide(userId, m, readBody);
+    return { m, sent, bounce, d, readBody };
+  });
+
+  let replyLabel: Promise<string> | null = null;
   let newCount = 0;
   let replies = 0;
-  let archived = 0;
   const tracking = await replyTrackingOn(userId);
   const autopilot = features.gmailSync() ? await activeAutopilot(userId) : null;
 
-  for (const m of items) {
-    if (seenIds.has(m.id)) continue;
-    newCount++;
-    let bodyText: Promise<string> | null = null;
-    const readBody = () => (bodyText ??= getBodyText(accessToken, m.id));
-
-    const sent = features.gmailSync() ? await findSentEmailInThread(userId, m.threadId) : null;
-    if (sent && isBounceMessage(m)) {
+  for (const item of sorted) {
+    if (!item) continue;
+    const { m, sent, d, readBody } = item;
+    const archived = !m.labelIds.includes("INBOX");
+    if (item.bounce && sent) {
       await handleBounce(userId, sent);
-      await recordMessage(userId, m, { category: "noise", outcome: null, confidence: 1, decidedBy: "thread", needsReview: false, companyId: sent.companyId }, !m.labelIds.includes("INBOX"));
+      await recordMessage(userId, m, d, archived);
+      newCount++;
       continue;
     }
-
-    const d = await decide(userId, m, readBody);
-
-    let isArchived = !m.labelIds.includes("INBOX");
-    if (d.category === "noise" && !isArchived && !d.needsReview) {
-      noiseLabel ??= await ensureLabel(accessToken, "Joblessly/Sorted out");
-      await archiveWithLabel(accessToken, m.id, noiseLabel);
-      isArchived = true;
-      archived++;
+    if (autopilot && d.category !== "company_reply") {
+      const queued = await queueJobAlert(userId, m, autopilot).then(
+        () => true,
+        (err) => {
+          console.error("inbox sync: job alert not queued", err);
+          return false;
+        },
+      );
+      if (!queued) continue;
     }
     if (d.category === "company_reply") {
       replies++;
-      replyLabel ??= await ensureLabel(accessToken, "Joblessly/Company replies");
-      await addLabel(accessToken, m.id, replyLabel).catch(() => undefined);
+      replyLabel ??= ensureLabel(accessToken, "Joblessly/Company replies");
+      await replyLabel.then((id) => addLabel(accessToken, m.id, id)).catch(() => undefined);
     }
-
-    await recordMessage(userId, m, d, isArchived);
-    if (autopilot && d.category !== "company_reply") await queueJobAlert(userId, m, autopilot);
+    await recordMessage(userId, m, d, archived);
+    newCount++;
 
     if (d.category === "company_reply" && sent && tracking) {
       const { label } = await handleReply(userId, m, sent, readBody, d.outcome);
@@ -99,8 +133,7 @@ export async function syncInbox(userId: string) {
     }
   }
 
-  await db.update(userProfiles).set({ inboxLastSyncedAt: new Date() }).where(eq(userProfiles.userId, userId));
-  if (newCount) await publish(userId, { type: "inbox.synced", newMessages: newCount, companyReplies: replies, archived });
+  return done(newCount, replies);
 }
 
 async function recordMessage(

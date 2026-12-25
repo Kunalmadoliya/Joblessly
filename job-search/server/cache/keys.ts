@@ -5,4 +5,5 @@ export const keys = {
   userFeed: (userId: string) => `feed:user:${userId}`,
   inboxAiDay: (userId: string, day: string) => `inbox-ai:${userId}:${day}`,
   rateLimit: (name: string, window: number) => `rl:${name}:${window}`,
+  inboxSyncLock: (userId: string) => `lock:inbox-sync:${userId}`,
 };

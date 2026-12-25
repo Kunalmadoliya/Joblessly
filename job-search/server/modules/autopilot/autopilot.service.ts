@@ -92,7 +92,7 @@ export async function updateAutopilot(userId: string, input: z.infer<typeof auto
   await saveSettings(userId, { ...input, mode: "review" });
   if (sources?.gmailRead) {
     await enableInboxSync(userId);
-    await inngest.send(inboxSyncRequested.create({ userId }, { id: `inbox-${userId}-autopilot-${Date.now()}` }));
+    await inngest.send(inboxSyncRequested.create({ userId }, { id: `inbox-${userId}-autopilot-${Date.now()}` })).catch((err) => console.error("autopilot: first check not queued", err));
   }
   return getAutopilot(userId);
 }

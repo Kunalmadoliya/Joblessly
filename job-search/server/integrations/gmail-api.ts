@@ -1,4 +1,5 @@
 import "server-only";
+import { mapPool } from "@/lib/pool";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 
@@ -108,30 +109,31 @@ export type InboxItem = {
   headers: Record<string, string>;
 };
 
+const SUMMARY_HEADERS = ["From", "Subject", "List-Unsubscribe", "Precedence", "Auto-Submitted", "List-Id"];
+
+async function fetchSummary(accessToken: string, id: string): Promise<InboxItem> {
+  const m = await gmail<GmailMessage>(accessToken, `/messages/${id}?format=metadata&${SUMMARY_HEADERS.map((h) => `metadataHeaders=${h}`).join("&")}`);
+  const headers = Object.fromEntries((m.payload?.headers ?? []).map((h) => [h.name.toLowerCase(), h.value]));
+  const from = headers["from"] ?? "";
+  const fromAddress = (from.match(/<([^>]+)>/)?.[1] ?? from).trim().toLowerCase();
+  return {
+    id: m.id,
+    threadId: m.threadId,
+    labelIds: m.labelIds ?? [],
+    from,
+    fromAddress,
+    fromDomain: fromAddress.split("@")[1] ?? "",
+    subject: headers["subject"] ?? "(no subject)",
+    snippet: m.snippet ?? "",
+    receivedAt: new Date(Number(m.internalDate)),
+    headers,
+  };
+}
+
 export async function listRecentMessages(accessToken: string, newerThanDays: number, max: number): Promise<InboxItem[]> {
   const q = encodeURIComponent(`newer_than:${newerThanDays}d -in:sent -in:chats -in:drafts`);
   const list = await gmail<{ messages?: { id: string }[] }>(accessToken, `/messages?q=${q}&maxResults=${max}&includeSpamTrash=true`);
-  const wanted = ["From", "Subject", "List-Unsubscribe", "Precedence", "Auto-Submitted", "List-Id"];
-  const items: InboxItem[] = [];
-  for (const { id } of list.messages ?? []) {
-    const m = await gmail<GmailMessage>(accessToken, `/messages/${id}?format=metadata&${wanted.map((h) => `metadataHeaders=${h}`).join("&")}`);
-    const headers = Object.fromEntries((m.payload?.headers ?? []).map((h) => [h.name.toLowerCase(), h.value]));
-    const from = headers["from"] ?? "";
-    const fromAddress = (from.match(/<([^>]+)>/)?.[1] ?? from).trim().toLowerCase();
-    items.push({
-      id: m.id,
-      threadId: m.threadId,
-      labelIds: m.labelIds ?? [],
-      from,
-      fromAddress,
-      fromDomain: fromAddress.split("@")[1] ?? "",
-      subject: headers["subject"] ?? "(no subject)",
-      snippet: m.snippet ?? "",
-      receivedAt: new Date(Number(m.internalDate)),
-      headers,
-    });
-  }
-  return items;
+  return mapPool(list.messages ?? [], 10, ({ id }) => fetchSummary(accessToken, id));
 }
 
 function decodePart(p: GmailMessage["payload"]): string {

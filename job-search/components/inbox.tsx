@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api, type Jsonify } from "@/lib/client/api";
 import { keys, useGmail, useInbox } from "@/lib/client/queries";
 import type { InboxRow } from "@/lib/data";
+import type { SyncResult } from "@/server/modules/inbox/inbox-sync.service";
 import { decodeEntities, timeAgo } from "./format";
 import { BrandLoader } from "./brand-loader";
 import { Segmented } from "./motion";
@@ -75,7 +76,14 @@ export function Inbox() {
   const [tab, setTab] = useState<Filter>("replies");
   const gmail = useGmail();
   const list = useInbox(tab);
-  const sync = useMutation({ mutationFn: () => api("/api/inbox/sync", { method: "POST" }) });
+  const qc = useQueryClient();
+  const sync = useMutation({
+    mutationFn: () => api<SyncResult>("/api/inbox/sync", { method: "POST" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["inbox"] });
+      qc.invalidateQueries({ queryKey: keys.gmail });
+    },
+  });
 
   if (gmail.data && !gmail.data.inboxSyncEnabled) {
     return (
@@ -107,13 +115,18 @@ export function Inbox() {
         description={gmail.data?.lastSyncedAt ? `Checked ${timeAgo(gmail.data.lastSyncedAt)}` : "Company replies, sorted from the noise."}
         actions={
           <>
-            <Button tone="outline" size="sm" disabled={sync.isPending || sync.isSuccess} onClick={() => sync.mutate()}>
-              {sync.isSuccess ? "Checking now…" : "Check now"}
+            <Button tone="outline" size="sm" disabled={sync.isPending} onClick={() => sync.mutate()}>
+              {sync.isPending ? "Checking…" : "Check now"}
             </Button>
           </>
         }
       />
       {sync.error && <p className="-mt-3 mb-4 text-[14px] font-medium text-brand" role="alert">{sync.error.message}</p>}
+      {sync.data && (
+        <p className="-mt-3 mb-4 text-[14px] text-muted" role="status">
+          {sync.data.status === "busy" ? "Already checking. The list updates when it's done." : sync.data.newMessages ? `${sync.data.newMessages} new ${sync.data.newMessages === 1 ? "email" : "emails"} checked.` : "No new email."}
+        </p>
+      )}
 
       <Card className="overflow-hidden">
         <div className="overflow-x-auto p-3 [scrollbar-width:none]">
