@@ -53,7 +53,7 @@ export async function syncInbox(userId: string) {
   let replies = 0;
   let archived = 0;
   const tracking = await replyTrackingOn(userId);
-  const autopilot = await activeAutopilot(userId);
+  const autopilot = features.gmailSync() ? await activeAutopilot(userId) : null;
 
   for (const m of items) {
     if (seenIds.has(m.id)) continue;

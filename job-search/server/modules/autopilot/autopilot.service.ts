@@ -14,6 +14,7 @@ import { requestSend } from "@/server/modules/emails/outreach.service";
 import { isSuppressed, sentToAddressSince } from "@/server/modules/emails/send-guard.repository";
 import { SEND_RULES } from "@/server/modules/emails/send-rules";
 import { gmailAccess, readMessageHtml } from "@/server/modules/gmail/gmail.service";
+import { findInboundHtml, findAlias } from "@/server/modules/inbound/inbound.repository";
 import { findProfile } from "@/server/modules/profile/profile.repository";
 import { findLatestParsedResume } from "@/server/modules/resume/resume.repository";
 import { createRun, findRun } from "@/server/modules/runs/runs.repository";
@@ -47,15 +48,24 @@ const istDayStart = (now: Date) => {
   return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - IST_MS);
 };
 
+const autopilotAvailable = () => features.gmailSync() || features.inbound();
+
+async function alertSources(userId: string) {
+  const [gmail, alias] = await Promise.all([features.gmailSync() ? gmailAccess(userId) : null, features.inbound() ? findAlias(userId) : null]);
+  return { gmailRead: Boolean(gmail?.canRead), forwarding: Boolean(alias) };
+}
+
 export async function getAutopilot(userId: string) {
-  const [row, limit, used] = await Promise.all([findSettings(userId), autopilotJobLimit(userId), countProcessedSince(userId, new Date(Date.now() - MONTH))]);
+  const [row, limit, used, sources] = await Promise.all([findSettings(userId), autopilotJobLimit(userId), countProcessedSince(userId, new Date(Date.now() - MONTH)), alertSources(userId)]);
   const s = row ?? DEFAULTS;
   return {
-    available: features.gmailSync(),
+    available: autopilotAvailable(),
+    canForward: features.inbound(),
+    canScan: sources.gmailRead,
     jobsPerMonth: limit,
     usedThisMonth: used,
     settings: {
-      enabled: s.enabled && features.gmailSync() && limit !== 0,
+      enabled: s.enabled && autopilotAvailable() && limit !== 0,
       mode: "review" as const,
       portals: s.portals,
       dailyCap: s.dailyCap,
@@ -71,12 +81,16 @@ export async function getAutopilot(userId: string) {
 
 export async function updateAutopilot(userId: string, input: z.infer<typeof autopilotSettingsInput>) {
   if (input.enabled) {
-    if (!features.gmailSync()) throw new HttpError(503, "Autopilot isn't switched on for this app yet.", "autopilot_off");
+    if (!autopilotAvailable()) throw new HttpError(503, "Autopilot isn't switched on for this app yet.", "autopilot_off");
     if ((await autopilotJobLimit(userId)) === 0) throw new HttpError(402, "Job Alert Autopilot is in the Pro and Power plans. Pick one to use it.", "feature_locked");
-    if (!(await gmailAccess(userId)).canRead) throw new HttpError(412, "Turn on inbox sorting in Settings first, so Joblessly can read your job alerts.", "gmail_read_needed");
+  }
+  const sources = input.enabled ? await alertSources(userId) : null;
+  if (sources && !sources.gmailRead && !sources.forwarding) {
+    const how = features.inbound() ? "Get your forwarding address below and forward your job alerts to it" : "Turn on inbox sorting in Settings first";
+    throw new HttpError(412, `${how}, so Joblessly can see your job alerts.`, "alert_source_needed");
   }
   await saveSettings(userId, { ...input, mode: "review" });
-  if (input.enabled) {
+  if (sources?.gmailRead) {
     await enableInboxSync(userId);
     await inngest.send(inboxSyncRequested.create({ userId }, { id: `inbox-${userId}-autopilot-${Date.now()}` }));
   }
@@ -84,7 +98,7 @@ export async function updateAutopilot(userId: string, input: z.infer<typeof auto
 }
 
 export async function activeAutopilot(userId: string): Promise<AutopilotSettingsRow | null> {
-  if (!features.gmailSync()) return null;
+  if (!autopilotAvailable()) return null;
   const s = await findSettings(userId);
   if (!s?.enabled || !s.portals.length) return null;
   return (await autopilotJobLimit(userId)) === 0 ? null : s;
@@ -97,8 +111,9 @@ export async function queueJobAlert(userId: string, m: InboxItem, s: AutopilotSe
   return true;
 }
 
-export async function extractJobs(userId: string, gmailMessageId: string, portal: JobPortal): Promise<{ jobs: ExtractedJob[]; parsedBy: "parser" | "ai" | "none" }> {
-  const html = await readMessageHtml(userId, gmailMessageId);
+export async function extractJobs(userId: string, gmailMessageId: string, portal: JobPortal, inboundId?: string): Promise<{ jobs: ExtractedJob[]; parsedBy: "parser" | "ai" | "none" }> {
+  const html = inboundId ? await findInboundHtml(userId, inboundId) : await readMessageHtml(userId, gmailMessageId);
+  if (!html?.trim()) return { jobs: [], parsedBy: "none" };
   const { jobs: parsed, expected } = parseAlertEmail(portal, html);
   const parsedBy = parsed.length ? ("parser" as const) : ("none" as const);
   if (parsed.length && parsed.length >= expected) return { jobs: parsed, parsedBy };

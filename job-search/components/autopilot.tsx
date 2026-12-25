@@ -4,11 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Jsonify } from "@/lib/client/api";
 import type { getAutopilot, listJobs } from "@/server/modules/autopilot/autopilot.service";
+import type { getForwarding } from "@/server/modules/inbound/inbound.service";
 import { Button, Empty, Label, Panel, TextLink, cx, inputCls, textareaCls } from "./ui";
 
 type Autopilot = Awaited<ReturnType<typeof getAutopilot>>;
 type Settings = Autopilot["settings"];
 type JobItem = Jsonify<Awaited<ReturnType<typeof listJobs>>[number]>;
+type Forwarding = Jsonify<Awaited<ReturnType<typeof getForwarding>>>;
 
 const PORTALS = [
   { id: "linkedin", name: "LinkedIn" },
@@ -20,6 +22,7 @@ const PORTALS = [
 
 const autopilotKey = ["autopilot"] as const;
 const useAutopilot = () => useQuery({ queryKey: [...autopilotKey, "settings"], queryFn: () => api<Autopilot>("/api/v1/autopilot") });
+const forwardingKey = [...autopilotKey, "forwarding"] as const;
 const useReviewQueue = (enabled: boolean) =>
   useQuery({ queryKey: [...autopilotKey, "review"], enabled, queryFn: () => api<{ items: JobItem[] }>("/api/v1/autopilot/jobs?view=review") });
 
@@ -48,7 +51,10 @@ export function AutopilotPanel() {
         </Empty>
       ) : (
         <div className="grid gap-8 lg:grid-cols-2">
-          <SettingsForm initial={data.settings} />
+          <div className="space-y-8">
+            {data.canForward && <ForwardingCard />}
+            <SettingsForm initial={data.settings} canScan={data.canScan} />
+          </div>
           <ReviewQueue enabled={data.settings.enabled} />
         </div>
       )}
@@ -58,7 +64,7 @@ export function AutopilotPanel() {
 
 const lpa = (inr: number | null) => (inr == null ? "" : String(inr / 100_000));
 
-function SettingsForm({ initial }: { initial: Settings }) {
+function SettingsForm({ initial, canScan }: { initial: Settings; canScan: boolean }) {
   const qc = useQueryClient();
   const [s, setS] = useState(initial);
   const [floor, setFloor] = useState(lpa(initial.salaryFloor));
@@ -72,6 +78,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
       setS(res.settings);
       qc.setQueryData([...autopilotKey, "settings"], res);
       qc.invalidateQueries({ queryKey: [...autopilotKey, "review"] });
+      qc.invalidateQueries({ queryKey: forwardingKey });
     },
     onError: (e) => setError(e.message),
   });
@@ -154,7 +161,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
       <div className="flex items-center gap-3">
         <Button type="submit" size="sm" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
         {saved && <span className="text-[13px] font-semibold text-good">Saved</span>}
-        {initial.enabled && (
+        {initial.enabled && canScan && (
           <Button type="button" tone="outline" size="sm" disabled={scan.isPending || scan.isSuccess} onClick={() => scan.mutate()}>
             {scan.isSuccess ? "Scanning your inbox…" : "Scan my inbox now"}
           </Button>
@@ -163,6 +170,96 @@ function SettingsForm({ initial }: { initial: Settings }) {
       {scan.error && <p className="text-[13px] font-semibold" role="alert">{scan.error.message}</p>}
       {error && <p className="text-[13px] font-semibold" role="alert">{error}</p>}
     </form>
+  );
+}
+
+function CopyField({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="mt-2 flex items-center gap-2">
+      <input readOnly aria-label={label} className={cx(inputCls, "font-mono text-[13px]")} value={value} onFocus={(e) => e.currentTarget.select()} />
+      <Button
+        type="button"
+        tone="outline"
+        size="sm"
+        onClick={() =>
+          navigator.clipboard
+            .writeText(value)
+            .then(() => setCopied(true))
+            .catch(() => setCopied(false))
+        }
+      >
+        {copied ? "Copied" : "Copy"}
+      </Button>
+    </div>
+  );
+}
+
+const whenText = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+function ForwardingCard() {
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: forwardingKey,
+    queryFn: () => api<Forwarding>("/api/v1/autopilot/forwarding"),
+    refetchInterval: (q) => {
+      const d = q.state.data;
+      return d?.available && d.address && !d.lastReceivedAt ? 10_000 : false;
+    },
+  });
+  const create = useMutation({
+    mutationFn: () => api<Forwarding>("/api/v1/autopilot/forwarding", { method: "POST" }),
+    onSuccess: (res) => qc.setQueryData(forwardingKey, res),
+  });
+  if (!data?.available) return null;
+
+  return (
+    <section className="tile rounded-xl p-4" aria-labelledby="fwd-title">
+      <h3 id="fwd-title" className="text-[15px] font-semibold">Forward your job alerts</h3>
+      {!data.address ? (
+        <>
+          <p className="mt-1 text-[13px] text-muted">No inbox access needed. You get a private Joblessly address, and a Gmail filter sends only your job alerts to it.</p>
+          <Button type="button" size="sm" className="mt-3" disabled={create.isPending} onClick={() => create.mutate()}>
+            {create.isPending ? "Making your address…" : "Get my forwarding address"}
+          </Button>
+          {create.error && <p className="mt-2 text-[13px] font-semibold" role="alert">{create.error.message}</p>}
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-[13px] text-muted">Your private address. Only job alerts from the portals you pick are read; everything else is dropped.</p>
+          <CopyField label="Your forwarding address" value={data.address} />
+          <ol className="mt-4 list-decimal space-y-3 pl-5 text-[13px]">
+            <li>In Gmail, open Settings, then See all settings, then Forwarding and POP/IMAP. Click Add a forwarding address and paste the address above.</li>
+            <li>
+              Gmail sends a confirmation code to that address.{" "}
+              {data.code ? (
+                <>
+                  Your code is <strong className="font-mono">{data.code}</strong>
+                  {data.link && (
+                    <>
+                      , or{" "}
+                      <a href={data.link} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
+                        confirm it in Gmail
+                      </a>
+                    </>
+                  )}
+                  .
+                </>
+              ) : (
+                <span className="text-muted">It shows up here within a minute.</span>
+              )}
+            </li>
+            <li>
+              Leave &ldquo;Forward a copy of incoming mail&rdquo; off. Instead, search Gmail with this, click Create filter, tick Forward it to and pick your Joblessly address:
+              <CopyField label="Gmail filter" value={data.filter} />
+            </li>
+          </ol>
+          <p className="mt-3 text-[12px] text-muted" aria-live="polite">
+            {data.lastReceivedAt ? `Last alert received ${whenText(data.lastReceivedAt)}.` : "No alerts received yet."} Each alert is read once, then deleted.
+          </p>
+        </>
+      )}
+    </section>
   );
 }
 

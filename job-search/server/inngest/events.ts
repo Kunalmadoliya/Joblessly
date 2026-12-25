@@ -60,7 +60,7 @@ export const followUpScheduled = eventType("followup/scheduled", {
 });
 
 export const jobAlertReceived = eventType("autopilot/alert.received", {
-  schema: z.object({ userId: z.string(), gmailMessageId: z.string(), portal: z.enum(["linkedin", "naukri", "indeed", "foundit", "internshala"]) }),
+  schema: z.object({ userId: z.string(), gmailMessageId: z.string(), portal: z.enum(["linkedin", "naukri", "indeed", "foundit", "internshala"]), inboundId: z.string().optional() }),
 });
 export const jobPostingQueuedData = z.object({ userId: z.string(), postingId: z.string() });
 export const jobPostingQueued = eventType("autopilot/job.queued", { schema: jobPostingQueuedData });

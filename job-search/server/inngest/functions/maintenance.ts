@@ -3,6 +3,7 @@ import { fanOutInboxSync, recrawlStaleCompanies, remindFollowUps } from "@/serve
 import { cleanUpResumeStorage } from "@/server/modules/resume/resume.service";
 import { releaseAbandonedReservations } from "@/server/modules/billing/billing.service";
 import { refreshDirectory, reverifyContacts } from "@/server/modules/directory/directory.service";
+import { purgeOldInboundEmails } from "@/server/modules/inbound/inbound.service";
 import { inngest } from "../client";
 
 export const inboxFanout = inngest.createFunction(
@@ -28,6 +29,11 @@ export const releaseAbandonedCredits = inngest.createFunction(
 export const cleanResumeStorage = inngest.createFunction(
   { id: "clean-resume-storage", triggers: [cron("45 * * * *")] },
   async ({ step }) => step.run("clean", () => cleanUpResumeStorage()),
+);
+
+export const purgeInboundMail = inngest.createFunction(
+  { id: "purge-inbound-mail", triggers: [cron("50 * * * *")] },
+  async ({ step }) => step.run("purge", () => purgeOldInboundEmails()),
 );
 
 export const directoryNightly = inngest.createFunction(

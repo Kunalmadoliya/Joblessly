@@ -20,6 +20,8 @@ const schema = z.object({
   IMAGEKIT_URL_ENDPOINT: z.string().default(""),
   TOKEN_ENCRYPTION_KEY: z.string().default(""),
   GMAIL_SYNC_ENABLED: z.enum(["true", "false"]).default("false"),
+  INBOUND_ADDRESS: z.string().default(""),
+  INBOUND_WEBHOOK_SECRET: z.string().default(""),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -48,4 +50,5 @@ export const features = {
   razorpay: () => Boolean(env().RAZORPAY_KEY_ID && env().RAZORPAY_KEY_SECRET),
   imagekit: () => Boolean(env().IMAGEKIT_PUBLIC_KEY && env().IMAGEKIT_PRIVATE_KEY && env().IMAGEKIT_URL_ENDPOINT),
   gmailSync: () => env().GMAIL_SYNC_ENABLED === "true",
+  inbound: () => Boolean(env().INBOUND_ADDRESS.includes(".") && env().INBOUND_WEBHOOK_SECRET.length >= 16),
 };

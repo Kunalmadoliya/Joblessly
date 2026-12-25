@@ -1,4 +1,5 @@
 import { extractJobs, claimJob, failJob, finishJobDraft, saveAlertJobs, startJobDraft } from "@/server/modules/autopilot/autopilot.service";
+import { deleteInboundEmail } from "@/server/modules/inbound/inbound.repository";
 import { inngest } from "../client";
 import { cancelOnAccountDeleted, jobAlertReceived, jobPostingQueued, jobPostingQueuedData } from "../events";
 import { crawlCompany } from "./crawl-company";
@@ -7,9 +8,10 @@ import { draftEmail } from "./draft-email";
 export const jobAlertIngest = inngest.createFunction(
   { id: "job-alert-ingest", triggers: [jobAlertReceived], cancelOn: cancelOnAccountDeleted, retries: 2, concurrency: { key: "event.data.userId", limit: 1 } },
   async ({ event, step }) => {
-    const { userId, gmailMessageId, portal } = event.data;
-    const { jobs, parsedBy } = await step.run("parse", () => extractJobs(userId, gmailMessageId, portal));
+    const { userId, gmailMessageId, portal, inboundId } = event.data;
+    const { jobs, parsedBy } = await step.run("parse", () => extractJobs(userId, gmailMessageId, portal, inboundId));
     const ids = await step.run("save", () => saveAlertJobs(userId, gmailMessageId, portal, jobs, parsedBy));
+    if (inboundId) await step.run("forget-mail", () => deleteInboundEmail(userId, inboundId));
     if (ids.length) {
       await step.sendEvent(
         "queue-jobs",

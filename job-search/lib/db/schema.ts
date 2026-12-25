@@ -777,3 +777,29 @@ export const teaserEvents = pgTable(
   },
   (t) => [index("teaser_events_user_idx").on(t.userId, t.createdAt)],
 );
+
+export const inboundAliases = pgTable("inbound_aliases", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  forwardingCode: text("forwarding_code"),
+  forwardingLink: text("forwarding_link"),
+  lastReceivedAt: timestamp("last_received_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const inboundEmails = pgTable(
+  "inbound_emails",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    portal: text("portal").$type<JobPortal>().notNull(),
+    messageId: text("message_id").notNull(),
+    html: text("html").notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("inbound_emails_user_msg_uq").on(t.userId, t.messageId), index("inbound_emails_received_idx").on(t.receivedAt)],
+);
