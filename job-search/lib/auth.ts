@@ -68,9 +68,8 @@ function createAuth() {
           google: {
             clientId: e.GOOGLE_CLIENT_ID,
             clientSecret: e.GOOGLE_CLIENT_SECRET,
-
             accessType: "offline",
-            prompt: "select_account consent",
+            prompt: "select_account",
           },
         }
       : undefined,

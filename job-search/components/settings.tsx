@@ -570,7 +570,12 @@ export function GmailPanel() {
 
   const link = async (scopes: string[]) => {
     setError(null);
-    const res = await authClient.linkSocial({ provider: "google", scopes, callbackURL: "/app/account#gmail" });
+    const res = await authClient.linkSocial({
+      provider: "google",
+      scopes,
+      callbackURL: "/app/account#gmail",
+      additionalParams: { prompt: "select_account consent" },
+    });
     if (res.error) setError(res.error.message ?? "Google didn't connect. Try again.");
   };
   const toggle = useMutation({
