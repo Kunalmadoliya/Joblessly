@@ -63,6 +63,7 @@ export function BrandLoader({ fullScreen = false, className }: { fullScreen?: bo
                   <path d="M-4.2 -2.2h8.4l-.5 8.2h-7.4z" fill="#d68f26" stroke="#d68f26" strokeWidth="1.6" />
                   <g transform="translate(0 14)">
                     <g className="bl-fore-back">
+                      <circle r="3.6" fill="#d9a07c" />
                       <path d="M-2.9 0h5.8l-.7 11.5h-4.4z" fill="#d9a07c" stroke="#d9a07c" strokeWidth="1.2" />
                       <ellipse cx="0.6" cy="13" rx="3" ry="3.4" fill="#d9a07c" />
                     </g>
@@ -75,6 +76,7 @@ export function BrandLoader({ fullScreen = false, className }: { fullScreen?: bo
                   <path d="M-5.6 -3h11.2l-1 24h-9z" fill="#27344a" stroke="#27344a" strokeWidth="1.6" />
                   <g transform="translate(0 21)">
                     <g className="bl-shin-back">
+                      <circle r="5.3" fill="#27344a" />
                       <path d="M-4.4 0h8.8l-1 17.5h-6.8z" fill="#27344a" stroke="#27344a" strokeWidth="1.6" />
                       <g transform="translate(0 17.5)">
                         <path d="M-4.4 -1.2h8l1.1 2.6c4.6.5 6.3 1.6 6.3 4v1.4h-15.4z" fill="var(--color-ink)" opacity="0.7" stroke="none" />
@@ -93,6 +95,7 @@ export function BrandLoader({ fullScreen = false, className }: { fullScreen?: bo
                   <path d="M-5.6 -3h11.2l-1 24h-9z" fill="#3a4a66" stroke="#3a4a66" strokeWidth="1.6" />
                   <g transform="translate(0 21)">
                     <g className="bl-shin-front">
+                      <circle r="5.3" fill="#3a4a66" />
                       <path d="M-4.4 0h8.8l-1 17.5h-6.8z" fill="#3a4a66" stroke="#3a4a66" strokeWidth="1.6" />
                       <g transform="translate(0 17.5)">
                         <path d="M-4.4 -1.2h8l1.1 2.6c4.6.5 6.3 1.6 6.3 4v1.4h-15.4z" fill="var(--color-ink)" stroke="none" />
@@ -121,6 +124,7 @@ export function BrandLoader({ fullScreen = false, className }: { fullScreen?: bo
                   <path d="M-4.6 -2.4h9.2l-.5 8.6h-8.2z" fill="#f2a83b" stroke="#f2a83b" strokeWidth="1.8" />
                   <g transform="translate(0 14)">
                     <g className="bl-fore-front">
+                      <circle r="3.7" fill="#f0b895" />
                       <path d="M-3 0h6l-.7 11.5h-4.6z" fill="#f0b895" stroke="#f0b895" strokeWidth="1.2" />
                       <ellipse cx="0.6" cy="13" rx="3.2" ry="3.6" fill="#f0b895" />
                       <g transform="translate(0 14)">
