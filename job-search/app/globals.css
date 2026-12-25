@@ -572,14 +572,6 @@ a.tile:hover, .tile-hover:hover {
 }
 .bl-ground { animation: bl-ground var(--bl-step) linear infinite; }
 .bl-clouds { animation: bl-clouds 16s linear infinite; }
-.bl-dot {
-  display: inline-block;
-  width: 4px;
-  height: 4px;
-  border-radius: 99px;
-  background: currentColor;
-  animation: bl-dot 1.2s ease-in-out infinite;
-}
 
 @keyframes bl-in {
   from { opacity: 0; transform: translateY(6px) scale(0.97); }
@@ -634,10 +626,6 @@ a.tile:hover, .tile-hover:hover {
 @keyframes bl-clouds {
   to { transform: translateX(-200px); }
 }
-@keyframes bl-dot {
-  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
-  30% { opacity: 1; transform: translateY(-2px); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .bl-scene, .bl-scene *, .bl-dot { animation: none !important; }
+  .bl-scene, .bl-scene * { animation: none !important; }
 }

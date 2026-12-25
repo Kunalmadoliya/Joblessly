@@ -143,15 +143,7 @@ export function BrandLoader({ fullScreen = false, className }: { fullScreen?: bo
           </g>
         </svg>
 
-        <div className="flex flex-col items-center gap-1.5">
-          <p className="font-display text-[22px] font-bold tracking-[-0.04em] text-ink sm:text-[26px]">Joblessly</p>
-          <p className="flex items-center gap-1 text-[13px] text-muted">
-            On the way
-            <span className="bl-dot" />
-            <span className="bl-dot [animation-delay:150ms]" />
-            <span className="bl-dot [animation-delay:300ms]" />
-          </p>
-        </div>
+        <p className="font-display text-[22px] font-bold tracking-[-0.04em] text-ink sm:text-[26px]">Joblessly</p>
       </div>
     </div>
   );
