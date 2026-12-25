@@ -1,16 +1,18 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, exists, gte, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { companies, inboxMessages } from "@/lib/db/schema";
+import { companies, emails, inboxMessages } from "@/lib/db/schema";
+import { REPLY_MIN_CONFIDENCE } from "./mail-signals";
 
-export type InboxFilter = "replies" | "review" | "alerts" | "archived" | "all";
+export type InboxFilter = "replies" | "alerts";
 
 export async function listInbox(userId: string, filter: InboxFilter) {
   const where = {
-    replies: and(eq(inboxMessages.userId, userId), eq(inboxMessages.category, "company_reply")),
-    review: and(eq(inboxMessages.userId, userId), eq(inboxMessages.needsReview, true)),
+    replies: and(
+      eq(inboxMessages.userId, userId),
+      eq(inboxMessages.category, "company_reply"),
+      or(inArray(inboxMessages.decidedBy, ["thread", "user"]), gte(inboxMessages.confidence, REPLY_MIN_CONFIDENCE)),
+    ),
     alerts: and(eq(inboxMessages.userId, userId), eq(inboxMessages.category, "job_alert")),
-    archived: and(eq(inboxMessages.userId, userId), inArray(inboxMessages.category, ["noise"])),
-    all: eq(inboxMessages.userId, userId),
   }[filter];
   return db
     .select({
@@ -22,10 +24,6 @@ export async function listInbox(userId: string, filter: InboxFilter) {
       receivedAt: inboxMessages.receivedAt,
       category: inboxMessages.category,
       outcome: inboxMessages.outcome,
-      confidence: inboxMessages.confidence,
-      decidedBy: inboxMessages.decidedBy,
-      needsReview: inboxMessages.needsReview,
-      archived: inboxMessages.archived,
       companyName: companies.name,
       companyId: inboxMessages.companyId,
     })
@@ -36,3 +34,30 @@ export async function listInbox(userId: string, filter: InboxFilter) {
     .limit(100);
 }
 export type InboxRow = Awaited<ReturnType<typeof listInbox>>[number];
+
+export async function listSent(userId: string) {
+  const replied = db
+    .select({ one: sql`1` })
+    .from(inboxMessages)
+    .where(and(eq(inboxMessages.userId, userId), eq(inboxMessages.gmailThreadId, emails.gmailThreadId), eq(inboxMessages.category, "company_reply")));
+  return db
+    .select({
+      id: emails.id,
+      toAddress: emails.toAddress,
+      subject: emails.subject,
+      snippet: sql<string>`left(${emails.body}, 200)`,
+      sentAt: emails.sentAt,
+      threadId: emails.gmailThreadId,
+      kind: emails.kind,
+      bounced: sql<boolean>`${emails.bouncedAt} is not null`,
+      replied: exists(replied).mapWith(Boolean),
+      companyName: companies.name,
+      companyId: emails.companyId,
+    })
+    .from(emails)
+    .innerJoin(companies, eq(companies.id, emails.companyId))
+    .where(and(eq(emails.userId, userId), eq(emails.status, "sent")))
+    .orderBy(desc(emails.sentAt))
+    .limit(100);
+}
+export type SentRow = Awaited<ReturnType<typeof listSent>>[number];

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { classificationFeedback, companies, emails, pipelineEntries, senderMemory } from "@/lib/db/schema";
 import type { InboxItem } from "@/server/integrations/gmail-api";
 import { takeInboxAiBudget } from "./inbox-ai-budget";
+import { aiReplyAccepted, isAtsSender, isBulk, isJobBoard, looksJobRelated, REPLY_MIN_CONFIDENCE } from "./mail-signals";
 
 export type Decision = {
   category: MailVerdict["category"];
@@ -14,7 +15,6 @@ export type Decision = {
   needsReview: boolean;
 };
 
-const JOB_BOARDS = /(^|\.)(naukri|linkedin|indeed|indeedemail|foundit|monster|monsterindia|instahyre|cutshort|wellfound|glassdoor|internshala|hirist|iimjobs|apna)\.(com|in|co)$/;
 const REVIEW_BELOW = 0.75;
 
 export async function decide(
@@ -31,8 +31,11 @@ export async function decide(
   });
   let companyId = sent?.companyId ?? null;
   let decidedBy: Decision["decidedBy"] = sent ? "thread" : "ai";
+  const bulk = isBulk(m);
+  const jobWords = looksJobRelated(m.subject, m.snippet);
+  const ats = isAtsSender(m.fromDomain);
 
-  if (!companyId && m.fromDomain) {
+  if (!companyId && m.fromDomain && !bulk && jobWords) {
     const root = m.fromDomain.split(".").slice(-3).join(".");
     const [hit] = await db
       .select({ id: companies.id })
@@ -56,17 +59,15 @@ export async function decide(
   }
 
   if (!companyId) {
-    if (JOB_BOARDS.test(m.fromDomain)) return { ...base, category: "job_alert", outcome: null, confidence: 0.9, decidedBy: "rules" };
-    const bulk = Boolean(m.headers["list-unsubscribe"] || m.headers["list-id"]) || /bulk|list/i.test(m.headers["precedence"] ?? "");
-    if (bulk || m.labelIds.includes("CATEGORY_PROMOTIONS") || m.labelIds.includes("CATEGORY_SOCIAL")) {
-      return { ...base, category: "noise", outcome: null, confidence: 0.85, decidedBy: m.labelIds.some((l) => l.startsWith("CATEGORY_")) ? "gmail" : "rules" };
-    }
+    if (isJobBoard(m.fromDomain)) return { ...base, category: "job_alert", outcome: null, confidence: 0.9, decidedBy: "rules" };
+    if (!ats && bulk) return { ...base, category: "noise", outcome: null, confidence: 0.85, decidedBy: m.labelIds.some((l) => l.startsWith("CATEGORY_")) ? "gmail" : "rules" };
+    if (!jobWords) return { ...base, category: "noise", outcome: null, confidence: 0.8, decidedBy: "rules" };
   }
 
   if (!aiEnabled() || !(await takeInboxAiBudget(userId))) {
-    return companyId
-      ? { category: "company_reply", outcome: "other", confidence: 0.6, decidedBy, companyId, needsReview: true }
-      : { ...base, category: "unknown", outcome: null, confidence: 0.3, decidedBy: "rules", needsReview: true };
+    if (companyId) return { category: "company_reply", outcome: "other", confidence: REPLY_MIN_CONFIDENCE, decidedBy, companyId, needsReview: true };
+    if (ats) return { ...base, category: "company_reply", outcome: "other", confidence: REPLY_MIN_CONFIDENCE, decidedBy: "rules", needsReview: true };
+    return { ...base, category: "unknown", outcome: null, confidence: 0.3, decidedBy: "rules", needsReview: true };
   }
 
   const body = await readBody().catch(() => m.snippet);
@@ -75,7 +76,7 @@ export async function decide(
   const company = companyId ? await db.query.companies.findFirst({ where: eq(companies.id, companyId) }) : null;
   const v = await classifyMail({ from: m.from, subject: m.subject, snippet: body, knownCompany: company?.name ?? null, examples });
 
-  const category = companyId ? "company_reply" : v.category;
+  const category = companyId ? "company_reply" : v.category === "company_reply" && !aiReplyAccepted(v.confidence, { companyId, ats }) ? "unknown" : v.category;
   const confidence = companyId ? Math.max(v.confidence, 0.8) : v.confidence;
   return {
     category,

@@ -133,6 +133,7 @@ export async function classifyMail(input: {
 category: company_reply = a person or ATS at a company responding about the sender's application or outreach; job_alert = job board digests and recommendations; noise = marketing, newsletters, unrelated; unknown = can't tell.
 outcome (only for company_reply, else null): selected (offer / you're through), interview (invite or scheduling), assessment (test / assignment), rejected (not moving forward), auto_ack (automatic receipt), info_request (they ask for CV, details), other.
 Rejections are often polite ("we've decided to move forward with other candidates"): label them rejected.
+Only use company_reply when the email is about this person's own application, interview or outreach. Account and security notices, OTPs, receipts, bank and shopping mail, newsletters, event invites, mail from friends or family, and general hiring news are noise, even if they mention jobs. If unsure, use unknown with low confidence.
 The user's own corrected examples override your general judgement.`,
     `${shots ? `${shots}\n\n` : ""}Now classify:
 From: ${input.from}${input.knownCompany ? ` (a company the sender contacted: ${input.knownCompany})` : ""}
