@@ -28,11 +28,11 @@ export async function deleteMemoriesFrom(userId: string, source: MemorySource) {
   await db.delete(userMemories).where(and(eq(userMemories.userId, userId), eq(userMemories.source, source)));
 }
 
-export async function nearestMemories(userId: string, vector: number[], k: number) {
+export async function nearestMemories(userId: string, vector: number[], k: number, sources?: MemorySource[]) {
   const rows = await db
     .select({ content: userMemories.content })
     .from(userMemories)
-    .where(and(eq(userMemories.userId, userId), isNotNull(userMemories.embedding)))
+    .where(and(eq(userMemories.userId, userId), isNotNull(userMemories.embedding), sources ? inArray(userMemories.source, sources) : undefined))
     .orderBy(sql`${userMemories.embedding} <=> ${JSON.stringify(vector)}::vector`)
     .limit(k);
   return rows.map((r) => r.content);

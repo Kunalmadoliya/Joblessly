@@ -49,10 +49,49 @@ export function factIsGrounded(fact: string, inputs: string): boolean {
 export type DraftToCheck = { subject: string; body: string; used_facts: string[] };
 export type DraftFacts = { name: string; phone: string; inputs: string; internshipRole?: boolean };
 
-export function checkDraft(draft: DraftToCheck, facts: DraftFacts): string[] {
+export const isStudentText = (text: string) => STUDENT.some((s) => s.phrase.test(text));
+
+export function withoutStudentBits(text: string): string {
+  return text
+    .split(/\s*[,|;•·]\s*|\s+-\s+/)
+    .filter((part) => part.trim() && !isStudentText(part))
+    .join(", ")
+    .trim();
+}
+
+const digitsOf = (s: string) => s.replace(/\D/g, "");
+const SIGN_OFF = /^\s*(thank you|thanks|many thanks|regards|best regards|kind regards|warm regards|thanks and regards|sincerely|best)[,.]?\s*$/i;
+
+export function repairDraft(draft: { subject: string; body: string }, name: string, phone: string) {
+  const lines = draft.body.replace(/!/g, ".").replace(/\.{2,}/g, ".").split("\n");
+  let end = lines.length;
+  for (let i = lines.length - 1; i >= Math.max(0, lines.length - 6); i--) {
+    if (SIGN_OFF.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+  if (end === lines.length) {
+    const phoneDigits = digitsOf(phone);
+    while (end > 0) {
+      const l = lines[end - 1].trim();
+      const isName = name.trim() && l.toLowerCase() === name.trim().toLowerCase();
+      const isPhone = phoneDigits.length >= 7 && digitsOf(l).endsWith(phoneDigits.slice(-10)) && l.replace(/[\d\s+()-]/g, "") === "";
+      if (l === "" || isName || isPhone) end--;
+      else break;
+    }
+  }
+  const signature = ["Thank you,", name.trim(), phone.trim()].filter(Boolean).join("\n");
+  const body = `${lines.slice(0, end).join("\n").trimEnd()}\n\n${signature}`;
+  return { subject: draft.subject.replace(/!/g, "").trim(), body };
+}
+
+export function checkDraft(draft: DraftToCheck, facts: DraftFacts, opts: { lenient?: boolean } = {}): string[] {
   const problems: string[] = [];
   const words = countWords(draft.body);
-  if (words < BODY_WORDS.min || words > BODY_WORDS.max) {
+  const min = opts.lenient ? BODY_WORDS.min - 15 : BODY_WORDS.min;
+  const max = opts.lenient ? BODY_WORDS.max + 30 : BODY_WORDS.max;
+  if (words < min || words > max) {
     problems.push(`The body has ${words} words. Keep it between 70 and 120 words.`);
   }
   const subjectWords = countWords(draft.subject);
@@ -66,12 +105,13 @@ export function checkDraft(draft: DraftToCheck, facts: DraftFacts): string[] {
   if (links.length > 1) problems.push("Use at most one link: the portfolio.");
 
   const ungrounded = draft.used_facts.filter((f) => !factIsGrounded(f, facts.inputs));
-  if (ungrounded.length) problems.push(`These facts are not in the inputs; use only provided facts: ${ungrounded.map((f) => `"${f}"`).join(", ")}.`);
+  if (ungrounded.length && !opts.lenient) problems.push(`These facts are not in the inputs; use only provided facts: ${ungrounded.map((f) => `"${f}"`).join(", ")}.`);
 
   if (facts.name.trim() && !draft.body.includes(facts.name.trim())) {
     problems.push(`Sign off with the candidate's name exactly as given: ${facts.name.trim()}.`);
   }
-  if (facts.phone.trim() && !draft.body.includes(facts.phone.trim())) {
+  const phoneDigits = digitsOf(facts.phone);
+  if (phoneDigits.length >= 7 && !digitsOf(draft.body).includes(phoneDigits)) {
     problems.push(`Put the phone number in the sign-off exactly as given: ${facts.phone.trim()}.`);
   }
   return problems;

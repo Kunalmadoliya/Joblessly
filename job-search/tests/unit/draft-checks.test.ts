@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkDraft, countWords, factIsGrounded } from "@/server/modules/emails/draft-checks";
+import { checkDraft, countWords, factIsGrounded, isStudentText, repairDraft, withoutStudentBits } from "@/server/modules/emails/draft-checks";
 import { buildDraftUserMessage, draftInputText, DRAFT_SYSTEM_PROMPT, firstSentences, type DraftContext } from "@/server/modules/emails/draft-prompt";
 
 const ctx: DraftContext = {
@@ -156,5 +156,56 @@ describe("factIsGrounded: labelled facts", () => {
       expect(factIsGrounded(f, inputs)).toBe(true);
     }
     expect(factIsGrounded("name: Rahul Gupta", inputs)).toBe(false);
+  });
+});
+
+describe("repairDraft", () => {
+  it("writes the sign-off with the exact name and phone, replacing the model's version", () => {
+    const body = goodBody.replace("Thank you,\nRiya Sharma\n+91 90000 11111", "Best regards,\nRiya\n+91-9000011111");
+    const out = repairDraft({ subject: "Hi!", body }, "Riya Sharma", "+91 90000 11111");
+    expect(out.body.endsWith("Thank you,\nRiya Sharma\n+91 90000 11111")).toBe(true);
+    expect(out.body).not.toMatch(/Best regards/);
+    expect(out.subject).toBe("Hi");
+    expect(checkDraft({ ...good, body: out.body }, facts)).toEqual([]);
+  });
+
+  it("adds a sign-off when the model left it out, and drops exclamation marks", () => {
+    const body = goodBody.replace("\n\nThank you,\nRiya Sharma\n+91 90000 11111", "").replace("short chat", "short chat!");
+    const out = repairDraft({ subject: "s", body }, "Riya Sharma", "+91 90000 11111");
+    expect(out.body).not.toMatch(/!/);
+    expect(out.body.endsWith("\n\nThank you,\nRiya Sharma\n+91 90000 11111")).toBe(true);
+  });
+
+  it("leaves out the phone line when there is no phone", () => {
+    const out = repairDraft({ subject: "s", body: "Hello,\n\nText.\n\nThanks,\nRiya" }, "Riya Sharma", "");
+    expect(out.body).toBe("Hello,\n\nText.\n\nThank you,\nRiya Sharma");
+  });
+});
+
+describe("checkDraft: phone format", () => {
+  it("accepts the same phone written with different separators", () => {
+    expect(checkDraft({ ...good, body: goodBody.replace("+91 90000 11111", "+91-90000-11111") }, facts)).toEqual([]);
+  });
+});
+
+describe("checkDraft: lenient last try", () => {
+  it("lets through a slightly long draft or a paraphrased used fact", () => {
+    const longer = goodBody.replace("Are you open", `${"We can talk more. ".repeat(6)}Are you open`);
+    const draft = { ...good, body: longer, used_facts: [...good.used_facts, "5 years at Google"] };
+    expect(checkDraft(draft, facts).length).toBeGreaterThan(0);
+    expect(checkDraft(draft, facts, { lenient: true })).toEqual([]);
+  });
+
+  it("still blocks student wording", () => {
+    const body = goodBody.replace("a frontend developer", "a final-year B.Tech student");
+    expect(checkDraft({ ...good, body }, facts, { lenient: true }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("withoutStudentBits", () => {
+  it("drops student and degree parts of a resume headline", () => {
+    expect(withoutStudentBits("Final-year B.Tech CSE, React and Node.js, 2 internships")).toBe("React and Node.js, 2 internships");
+    expect(withoutStudentBits("MERN developer | BCA student")).toBe("MERN developer");
+    expect(isStudentText("Built 3 web apps")).toBe(false);
   });
 });

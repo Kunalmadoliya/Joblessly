@@ -11,9 +11,13 @@ export const draftEmail = inngest.createFunction(
     cancelOn: cancelOnAccountDeleted,
     retries: 1,
     concurrency: { key: "event.data.userId", limit: 2 },
-    onFailure: async ({ event }) => {
+    onFailure: async ({ event, error }) => {
       const { userId, runId } = runEventData.parse(event.data.event.data);
-      await failDraftRun(userId, runId, "AI couldn't write the draft right now. Try again in a minute.");
+      const reason = error?.message ?? "";
+      const message = reason.startsWith("The AI draft kept breaking")
+        ? `${reason.slice(0, 400)} Edit your profile headline or add a note, then try again.`
+        : `AI couldn't write the draft right now. Try again in a minute.${reason ? ` (${reason.slice(0, 160)})` : ""}`;
+      await failDraftRun(userId, runId, message);
     },
   },
   async ({ event, step }) => {

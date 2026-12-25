@@ -4,7 +4,7 @@ import { aiEnabled, writeEmailDraft } from "@/server/integrations/openai";
 import { HttpError } from "@/lib/api";
 import { commit, spend } from "@/server/modules/billing/billing.service";
 import { guardSend } from "./send-guard";
-import { recall, remember } from "@/server/modules/memory/memory.service";
+import { CANDIDATE_FACT_SOURCES, recall, remember } from "@/server/modules/memory/memory.service";
 import { rateLimit } from "@/server/cache/rate-limit";
 import type { draftInput, sendInput } from "@/lib/validators";
 import { inngest } from "@/server/inngest/client";
@@ -24,7 +24,9 @@ import {
   returnFreeRegeneration,
   upsertDraft,
 } from "./emails.repository";
-import { checkDraft } from "./draft-checks";
+import { checkDraft, factIsGrounded, isStudentText, repairDraft, withoutStudentBits } from "./draft-checks";
+
+const DRAFT_ATTEMPTS = 3;
 import { buildDraftUserMessage, draftInputText, DRAFT_SYSTEM_PROMPT, firstSentences, type DraftContext } from "./draft-prompt";
 import { tidyDraftBody } from "./tidy-draft";
 
@@ -85,16 +87,24 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
   const company = await findCompany(input.companyId);
   if (!company) throw new Error("Company no longer exists.");
   const [profile, senderName, resumeFile] = await Promise.all([findProfile(userId), findUserName(userId), findLatestParsedResume(userId)]);
-  const memories = await recall(userId, [company.name, company.summary ?? "", company.hiringRoles.join(", "), input.instructions ?? ""].join("\n"), 3).catch(() => []);
+  const memories = await recall(
+    userId,
+    [company.summary ?? "", company.hiringRoles.join(", "), input.targetRole ?? "", input.jobPosting ?? ""].join("\n"),
+    3,
+    CANDIDATE_FACT_SOURCES,
+  ).catch(() => []);
   const resumeText = profile?.resumeText ?? "";
+  const internshipRole = /\bintern/i.test(input.targetRole ?? "");
+  const clean = (s: string) => (internshipRole ? s : withoutStudentBits(s));
+  const facts = memories.filter((m) => internshipRole || !isStudentText(m));
 
   const ctx: DraftContext = {
     candidate: {
       name: senderName,
-      headline: profile?.headline ?? "",
+      headline: clean(profile?.headline ?? ""),
       city: profile?.city ?? "",
       currentRole: profile?.currentRole ?? "",
-      topProjects: memories.length ? memories : resumeText ? [resumeText.slice(0, 800)] : [],
+      topProjects: facts.length ? facts : resumeText ? [resumeText.slice(0, 800)] : [],
       skills: profile?.skills ?? "",
       portfolio: profile?.portfolioUrl ?? "",
       phone: profile?.phone || phoneFrom(profile?.signature ?? ""),
@@ -110,25 +120,25 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
     senderNotes: input.instructions ?? "",
   };
   const user = buildDraftUserMessage(ctx);
-  const facts = { name: ctx.candidate.name, phone: ctx.candidate.phone, inputs: draftInputText(ctx), internshipRole: /\bintern/i.test(ctx.targetRole) };
+  const draftFacts = { name: ctx.candidate.name, phone: ctx.candidate.phone, inputs: draftInputText(ctx), internshipRole };
+  const done = (draft: { subject: string; body: string; used_facts: string[]; skipped_because_missing: string[] }) => ({
+    subject: draft.subject,
+    body: draft.body,
+    needsProfile: !resumeText,
+    remembered: facts.length,
+    usedFacts: draft.used_facts.filter((f) => factIsGrounded(f, draftFacts.inputs)),
+    skippedBecauseMissing: draft.skipped_because_missing,
+  });
 
   let problems: string[] = [];
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < DRAFT_ATTEMPTS; attempt++) {
     const raw = await writeEmailDraft(DRAFT_SYSTEM_PROMPT, user, problems);
-    const draft = { ...raw, body: tidyDraftBody(raw.body) };
-    problems = checkDraft(draft, facts);
-    if (!problems.length) {
-      return {
-        subject: draft.subject,
-        body: draft.body,
-        needsProfile: !resumeText,
-        remembered: memories.length,
-        usedFacts: draft.used_facts,
-        skippedBecauseMissing: draft.skipped_because_missing,
-      };
-    }
+    const draft = { ...raw, ...repairDraft({ subject: raw.subject, body: tidyDraftBody(raw.body) }, ctx.candidate.name, ctx.candidate.phone) };
+    problems = checkDraft(draft, draftFacts);
+    if (!problems.length) return done(draft);
+    if (attempt === DRAFT_ATTEMPTS - 1 && !checkDraft(draft, draftFacts, { lenient: true }).length) return done(draft);
   }
-  throw new DraftRejected(`The draft broke the email rules twice: ${problems.join(" ")}`);
+  throw new DraftRejected(`The AI draft kept breaking the email rules: ${problems.join(" ")}`);
 }
 
 export async function saveDraft(userId: string, runId: string, draft: ComposedDraft) {

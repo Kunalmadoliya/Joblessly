@@ -29,10 +29,12 @@ export async function remember(userId: string, items: { content: string; source:
 
 export const forgetSource = (userId: string, source: MemorySource) => deleteMemoriesFrom(userId, source);
 
-export async function recall(userId: string, query: string, k = 8): Promise<string[]> {
+export const CANDIDATE_FACT_SOURCES: MemorySource[] = ["resume", "manual"];
+
+export async function recall(userId: string, query: string, k = 8, sources?: MemorySource[]): Promise<string[]> {
   const vector = query.trim() ? await embed(query).catch(() => null) : null;
-  if (vector) return nearestMemories(userId, vector, k);
-  return (await latestMemories(userId, k)).map((r) => r.content);
+  if (vector) return nearestMemories(userId, vector, k, sources);
+  return (await latestMemories(userId, k, sources)).map((r) => r.content);
 }
 
 export const listMemories = (userId: string) => latestMemories(userId, LIST_LIMIT);
