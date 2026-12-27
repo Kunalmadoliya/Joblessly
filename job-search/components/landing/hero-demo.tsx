@@ -16,7 +16,7 @@ const CONTACTS = [
   { value: GUESSED, tag: "Guessed" },
 ];
 const BODY = "Hi team,\n\nI built a live shipment tracker in React for my final year project. Could I show it to you this week?\n\nAarav";
-const START = [["Swiggy", "TCS", "Meta"], ["Flipkart"], ["Razorpay"], ["Zoho"]];
+const START = [["Swiggy", "TCS", "Meta"], ["Airtel"], ["Razorpay"], ["PhonePe"]];
 const ICONS = [
   "M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z",
   "M3.5 6h17v12.5h-17zM4 7l8 6.5L20 7",
@@ -66,7 +66,7 @@ export function HeroDemo() {
   const cursor = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const lookupTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const auto = useAutoplay(root, () => {
+  const auto = useAutoplay(root, 0.55, () => {
     setView(0);
     setQuery(COMPANY);
     setLookup("found");
@@ -198,7 +198,7 @@ export function HeroDemo() {
                     {lookup === "found" && (
                       <>
                         <div className="ld-in mb-4 flex items-center gap-3.5">
-                          <CompanyMark name="Meta" className="size-11 rounded-xl text-[17px]" />
+                          <CompanyMark name="Meta" className="size-11 rounded-xl" />
                           <div>
                             <p className="text-[18px] font-medium leading-snug">Meta</p>
                             <p className="text-[14.5px] leading-snug text-muted">facebook.com</p>
@@ -226,7 +226,7 @@ export function HeroDemo() {
                       <div className="ld-in rounded-xl bg-sheet px-5 py-9 text-center">
                         <p className="text-[18px] font-medium">This demo only knows Meta</p>
                         <p className="mx-auto mt-1 max-w-[36ch] text-[15.5px] text-muted">Create a free account to look up any company.</p>
-                        <Link href="/sign-up" className={cx(primary, "mt-4")}>Search it for free</Link>
+                        <Link href={`/sign-up?q=${encodeURIComponent(query.trim())}`} className={cx(primary, "mt-4")}>Search it for free</Link>
                       </div>
                     )}
                     {lookup === "busy" && <p className="py-16 text-center text-[16px] text-muted">Reading the company&rsquo;s public pages…</p>}
@@ -236,7 +236,7 @@ export function HeroDemo() {
                 <div className="ld-view" data-show={view === 1 || undefined} inert={view !== 1}>
                   <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-sheet p-4 sm:p-7">
                     <div className="flex items-center gap-3">
-                      <CompanyMark name="Meta" className="size-11 rounded-xl text-[17px]" />
+                      <CompanyMark name="Meta" className="size-11 rounded-xl" />
                       <div className="min-w-0">
                         <p className="truncate text-[16px] sm:text-[18px] font-medium leading-snug">Frontend fresher, 2026 batch</p>
                         <p className="text-[14.5px] leading-snug text-muted">To {to}</p>

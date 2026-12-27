@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { cx } from "@/components/ui";
+import { LOGOS } from "./logos";
 
 const COLUMNS = [
   ["To call", "#2f80ed"],
@@ -10,20 +11,11 @@ const COLUMNS = [
   ["Selected", "#22a565"],
 ] as const;
 
-const BRAND: Record<string, string> = {
-  Meta: "#0866ff",
-  Zoho: "#d9412b",
-  Infosys: "#0b74b8",
-  Razorpay: "#2b5bf7",
-  Swiggy: "#d9530a",
-  TCS: "#6a3fb5",
-  Flipkart: "#2160c4",
-};
-
 export function CompanyMark({ name, className }: { name: string; className?: string }) {
+  const logo = LOGOS.find((l) => l.name === name);
   return (
-    <span aria-hidden className={cx("grid shrink-0 place-items-center font-semibold text-white", className ?? "size-9 rounded-[11px] text-[15px]")} style={{ background: BRAND[name] }}>
-      {name[0]}
+    <span aria-hidden className={cx("grid shrink-0 place-items-center", className ?? "size-9 rounded-[11px]")} style={{ background: logo?.color }}>
+      <svg viewBox="0 0 24 24" className="size-[62%]" fill="#fff"><path d={logo?.path} /></svg>
     </span>
   );
 }
@@ -146,7 +138,7 @@ export function MiniBoard({ cols, onMove, className, roomy = false }: { cols: st
                   move(name, to);
                 }}
               >
-                <CompanyMark name={name} className="size-7 rounded-lg text-[13px]" />
+                <CompanyMark name={name} className="size-7 rounded-lg" />
                 <span className="truncate">{name}</span>
               </button>
             ))}

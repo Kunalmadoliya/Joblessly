@@ -66,6 +66,64 @@ html.dark .landing {
   border-radius: 0.16em 0.16em 0 0;
 }
 
+/* a line of companies, moving slowly; it stops for a pointer or the keyboard */
+.ld-marquee {
+  max-width: 1100px;
+  margin-inline: auto;
+  overflow: hidden;
+  padding-block: 12px 42px; /* room for the label under a company */
+  margin-block: 6px -28px;
+  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+}
+.ld-marquee-track { display: flex; width: max-content; animation: ld-marquee 48s linear infinite; }
+.ld-marquee:is(:hover, :focus-within) .ld-marquee-track { animation-play-state: paused; }
+@keyframes ld-marquee { to { transform: translateX(-50%); } }
+.ld-marquee-list { display: flex; gap: 10px; padding-right: 10px; }
+.ld-logo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 52px;
+  padding: 0 18px 0 11px;
+  border-radius: 16px;
+  color: var(--color-ink-soft);
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease, transform 220ms var(--arrive);
+}
+.ld-logo-mark { width: 32px; height: 32px; border-radius: 10px; transition: transform 320ms cubic-bezier(0.34, 1.7, 0.5, 1); }
+.ld-logo-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: var(--color-ink);
+  color: var(--color-sheet);
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0;
+  transform: translate(-50%, -6px) scale(0.94);
+  transform-origin: 50% 0;
+  transition: opacity 140ms ease, transform 220ms var(--arrive);
+  pointer-events: none;
+}
+.ld-logo:focus-visible { outline-offset: -2px; }
+.ld-logo:active { transform: scale(0.97); }
+@media (hover: hover) {
+  .ld-marquee:hover .ld-logo:not(:hover) { opacity: 0.45; }
+  .ld-logo:hover { background: var(--color-sheet); box-shadow: 0 0 0 1px var(--color-line), 0 14px 28px -18px rgb(16 32 52 / 0.45); color: var(--color-ink); }
+  .ld-logo:hover .ld-logo-mark { transform: scale(1.14) rotate(-7deg); }
+  .ld-logo:hover .ld-logo-tip { opacity: 1; transform: translate(-50%, 0); }
+}
+.ld-logo:focus-visible .ld-logo-tip { opacity: 1; transform: translate(-50%, 0); }
+
+/* the feature card whose turn it is */
+.ld-turn { transition: border-color 300ms ease, box-shadow 300ms ease; }
+.ld-turn[data-active] { border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand), 0 24px 48px -36px color-mix(in srgb, var(--color-brand) 60%, transparent); }
+
 /* the demo window */
 .ld-screen {
   position: relative;
@@ -136,6 +194,9 @@ html.dark .landing {
 .ld-fold[data-open] { grid-template-rows: 1fr; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ld-in, .ld-tap { animation: none; }
+  .ld-in, .ld-tap, .ld-marquee-track { animation: none; }
+  .ld-marquee { overflow-x: auto; }
+  .ld-marquee-list[aria-hidden] { display: none; }
+  .ld-logo, .ld-logo-mark, .ld-logo-tip { transition: none; }
   .ld-nav, .ld-view, .ld-fold, .ld-cursor { transition: none; }
 }

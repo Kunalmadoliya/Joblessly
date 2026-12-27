@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Features } from "@/components/landing/features";
 import { HeroDemo } from "@/components/landing/hero-demo";
+import { LogoMarquee } from "@/components/landing/logo-marquee";
 import { PlanCards } from "@/components/landing/plan-cards";
 import { CtaButton, FaqList, Heading, LandingShell, faqLd, type QA } from "@/components/landing/shell";
 import { ShareButton } from "@/components/share";
@@ -95,15 +95,7 @@ function Hero() {
   return (
     <section className="px-5 pt-12 md:pt-16">
       <div className="text-center">
-        <p className="rise-sm flex items-center justify-center gap-2.5 whitespace-nowrap text-[15px] text-muted sm:gap-3 sm:text-[16px]">
-          <span className="flex -space-x-2">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Image key={n} src={`/people/${n}.jpg`} alt="" width={34} height={34} className="size-7 rounded-full sm:size-[34px] border-2 border-[var(--landing-bg)] object-cover" />
-            ))}
-          </span>
-          Talk to people, not portals
-        </p>
-        <h1 className="hero-type rise-sm mt-6 text-[clamp(3rem,7.4vw,4.75rem)] [--i:1]">
+        <h1 className="hero-type rise-sm text-[clamp(3rem,7.4vw,4.75rem)] [--i:1]">
           Stop applying.{" "}
           <span className="block">
             Start <span className="ld-case">calling.</span>
@@ -113,8 +105,12 @@ function Hero() {
         <div className="rise-sm mt-8 [--i:3]">
           <CtaButton href="/sign-up">Get started free</CtaButton>
         </div>
+        <div className="rise-sm mt-12 [--i:4]">
+          <p className="text-[16px] text-muted">Works with any company. Pick one to try it.</p>
+          <LogoMarquee />
+        </div>
       </div>
-      <div className="rise-sm mt-14 [--i:4] md:mt-[72px]">
+      <div className="rise-sm mt-14 [--i:5] md:mt-[72px]">
         <HeroDemo />
       </div>
     </section>

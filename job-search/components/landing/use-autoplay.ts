@@ -11,7 +11,7 @@ const subscribeReduce = (cb: () => void) => {
 const IDLE = 8000;
 
 /** Plays while on screen. `take` hands it to the visitor, and it starts over once they have left it alone. */
-export function useAutoplay(ref: RefObject<HTMLElement | null>, onRestart: () => void) {
+export function useAutoplay(ref: RefObject<HTMLElement | null>, threshold: number, onRestart: () => void) {
   const [visible, setVisible] = useState(false);
   const [mine, setMine] = useState(false);
   const still = useSyncExternalStore(subscribeReduce, () => matchMedia(REDUCE).matches, () => true);
@@ -19,13 +19,13 @@ export function useAutoplay(ref: RefObject<HTMLElement | null>, onRestart: () =>
   const restart = useEffectEvent(onRestart);
 
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.2 });
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold });
     if (ref.current) io.observe(ref.current);
     return () => {
       io.disconnect();
       clearTimeout(idle.current);
     };
-  }, [ref]);
+  }, [ref, threshold]);
 
   useEffect(() => {
     if (!mine) return;
@@ -52,5 +52,5 @@ export function useAutoplay(ref: RefObject<HTMLElement | null>, onRestart: () =>
     };
   }, [mine, ref]);
 
-  return { running: visible && !mine && !still, still, take: () => setMine(true) };
+  return { running: visible && !mine && !still, still, mine, take: () => setMine(true) };
 }

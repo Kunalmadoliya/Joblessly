@@ -57,7 +57,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     <div>
       <h1 className="display text-[44px]">{mode === "sign-up" ? "Start free." : "Welcome back."}</h1>
       <p className="mt-3 text-[15px] text-muted">
-        {mode === "sign-up" ? "Create your account. Free credits to start." : "Sign in to see who to call today."}
+        {q ? <>{mode === "sign-up" ? "Create your account" : "Sign in"} to find contacts at <span className="font-medium text-ink [overflow-wrap:anywhere]">{q.slice(0, 60)}</span>.</> : mode === "sign-up" ? "Create your account. Free credits to start." : "Sign in to see who to call today."}
       </p>
 
       <Button type="button" tone="outline" size="lg" className="mt-8 w-full" onClick={google}>
