@@ -28,9 +28,9 @@ function useTurn({ playing, round, onDone }: Turn, beat: (i: number) => number |
 }
 
 const DRAFTS = [
-  "Hi team, I built a live shipment tracker in React for my final year. Could I show it to you this week?",
-  "Hi, I'm a 2026 graduate who ships React apps. My shipment tracker is live. Do you have ten minutes?",
-  "Hello, I'm looking for a frontend role. I built and run a live shipment tracker. May I send you the link?",
+  "Hi team, my name is Aarav. I’m a 2026 graduate looking for a frontend role. My resume is attached.",
+  "Hello, I’m Aarav, a React developer from the 2026 batch. Is your team hiring freshers this month?",
+  "Hi, I’m Aarav and I build web apps in React. Could we have a short call about frontend roles?",
 ];
 
 function Drafts(turn: Turn) {
@@ -113,30 +113,36 @@ function Replies(turn: Turn) {
   );
 }
 
-const TIMES = ["In 1 hour", "Tomorrow 11 am"];
+// The same choices the app offers after a missed call.
+const TIMES = [
+  ["In 15 min", "in 15 minutes"],
+  ["In 1 hour", "in 1 hour"],
+  ["In 3 hours", "in 3 hours"],
+  ["Tomorrow 10 am", "tomorrow at 10 am"],
+];
 
 function Remind(turn: Turn) {
-  const [pick, setPick] = useState<number | null>(1);
+  const [pick, setPick] = useState<number | null>(3);
   useTurn(turn, (i) => {
     if (i === 3) return null;
-    setPick([null, 0, 1][i]);
+    setPick([null, 1, 3][i]);
     return i === 0 ? 900 : 1500;
   });
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       <div className="flex items-center gap-3 rounded-2xl bg-paper px-3.5 py-3 text-[16px]">
         <CompanyMark name="Swiggy" />
         <span className="font-medium">Swiggy</span>
         <span className="ml-auto text-[14.5px] text-muted">No answer</span>
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        {TIMES.map((t, i) => (
-          <button key={t} type="button" aria-pressed={pick === i} onClick={() => setPick(pick === i ? null : i)} className={cx(small, "whitespace-nowrap !px-1", pick === i ? "bg-brand-tint text-brand shadow-[inset_0_0_0_1.5px_var(--color-brand)]" : "shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-paper")}>
+      <div className="mt-2 grid flex-1 auto-rows-fr grid-cols-2 gap-2">
+        {TIMES.map(([t], i) => (
+          <button key={t} type="button" aria-pressed={pick === i} onClick={() => setPick(pick === i ? null : i)} className={cx(small, "!h-auto min-h-11 whitespace-nowrap !px-1 lg:max-xl:text-[13.5px]", pick === i ? "bg-brand-tint text-brand shadow-[inset_0_0_0_1.5px_var(--color-brand)]" : "shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-paper")}>
             {t}
           </button>
         ))}
       </div>
-      <p key={pick} className="ld-in mt-4 text-[15px] text-muted">{pick === null ? "No reminder set" : `We’ll remind you ${pick ? "tomorrow at 11 am" : "in 1 hour"}`}</p>
+      <p key={pick} className="ld-in mt-3 text-[15px] text-muted">{pick === null ? "No reminder set" : `Reminder ${TIMES[pick][1]}`}</p>
     </div>
   );
 }
@@ -206,7 +212,7 @@ export function Features() {
           <article key={title} data-active={active === i || undefined} onPointerDownCapture={take} onKeyDownCapture={take} className={cx("ld-turn flex min-w-0 flex-col rounded-[22px] border border-line bg-sheet p-5 sm:p-7", span)}>
             <h3 className="text-[20px] font-semibold tracking-[-0.015em]">{title}</h3>
             <p className="mt-1 text-[16px] text-muted">{sub}</p>
-            <div className="mt-auto pt-7">
+            <div className="flex flex-1 flex-col justify-end pt-7">
               <Demo
                 playing={auto.running && active === i}
                 round={round}

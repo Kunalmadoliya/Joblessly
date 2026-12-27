@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Logo, cx } from "@/components/ui";
 import { CompanyMark, MiniBoard, moveCard } from "./mini-board";
+import { ResumePage } from "./resume-page";
 import { useAutoplay } from "./use-autoplay";
 
 const VIEWS = ["Find contacts", "Send email", "Track companies"];
@@ -15,7 +16,16 @@ const CONTACTS = [
   { value: "metacareers.com", tag: "Careers page", href: "https://www.metacareers.com" },
   { value: GUESSED, tag: "Guessed" },
 ];
-const BODY = "Hi team,\n\nI built a live shipment tracker in React for my final year project. Could I show it to you this week?\n\nAarav";
+const BODY = `Hi team,
+
+My name is Aarav Sharma, a 2026 computer science graduate. I’m looking for a frontend developer role at Meta.
+
+I work with React and TypeScript, and my final year project is a live order tracking app. My resume is attached.
+
+Is your team hiring freshers? I’m free for a short call any day this week.
+
+Thank you,
+Aarav Sharma`;
 const START = [["Swiggy", "TCS", "Meta"], ["Airtel"], ["Razorpay"], ["PhonePe"]];
 const ICONS = [
   "M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z",
@@ -27,16 +37,17 @@ const btn = "inline-flex h-10 shrink-0 items-center justify-center whitespace-no
 const primary = cx(btn, "bg-brand text-on-brand hover:bg-brand-soft");
 const outline = cx(btn, "shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-paper");
 
-type Act = "write" | "draft" | "send" | "board" | "move" | "leave" | "reset" | "type" | "find";
+type Act = "write" | "draft" | "attach" | "send" | "board" | "move" | "leave" | "reset" | "type" | "find";
 type Cue = { at: string; wait: number; act: Act; upTo?: number };
 const WORDS = BODY.split(/(?<=\s)/);
 
 /* What the demo points at, how long it stays there, and what it does next. It loops. */
 const CUES: Cue[] = [
   { at: "write", wait: 1300, act: "write" },
-  ...WORDS.map((_, i): Cue => ({ at: "send", wait: 55, act: "draft", upTo: i + 1 })),
-  { at: "send", wait: 700, act: "send" },
-  { at: "send", wait: 1100, act: "board" },
+  ...WORDS.map((_, i): Cue => ({ at: "email", wait: 50, act: "draft", upTo: i + 1 })),
+  { at: "attach", wait: 1000, act: "attach" },
+  { at: "send", wait: 1500, act: "send" },
+  { at: "send", wait: 1300, act: "board" },
   { at: "Meta", wait: 1000, act: "move" },
   { at: "col3", wait: 1700, act: "leave" },
   { at: "field", wait: 600, act: "reset" },
@@ -44,7 +55,7 @@ const CUES: Cue[] = [
   { at: "find", wait: 750, act: "find" },
   { at: "find", wait: 1300, act: "reset" },
 ];
-const CLICKS: Act[] = ["write", "send", "move", "find"];
+const CLICKS: Act[] = ["write", "attach", "send", "move", "find"];
 
 type Lookup = "idle" | "busy" | "found" | "unknown";
 
@@ -56,6 +67,7 @@ export function HeroDemo() {
   const [lookup, setLookup] = useState<Lookup>("found");
   const [to, setTo] = useState(GUESSED);
   const [body, setBody] = useState(BODY);
+  const [attached, setAttached] = useState(true);
   const [sent, setSent] = useState(false);
   const [cols, setCols] = useState(START);
 
@@ -65,6 +77,7 @@ export function HeroDemo() {
   const screen = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
+  const email = useRef<HTMLTextAreaElement>(null);
   const lookupTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const auto = useAutoplay(root, 0.55, () => {
     setView(0);
@@ -72,6 +85,7 @@ export function HeroDemo() {
     setLookup("found");
     setSent(false);
     setBody(BODY);
+    setAttached(true);
     setCols(START);
     setStep(0);
   });
@@ -86,6 +100,7 @@ export function HeroDemo() {
   const write = (address: string) => {
     setTo(address);
     setBody(BODY);
+    setAttached(true);
     setSent(false);
     setView(1);
   };
@@ -98,7 +113,9 @@ export function HeroDemo() {
     if (act === "write") {
       write(GUESSED);
       setBody("");
+      setAttached(false);
     } else if (act === "draft") setBody(WORDS.slice(0, upTo).join(""));
+    else if (act === "attach") setAttached(true);
     else if (act === "send") send();
     else if (act === "board") setView(2);
     else if (act === "move") setCols((c) => moveCard(c, "Meta", 3));
@@ -128,10 +145,18 @@ export function HeroDemo() {
     return () => clearTimeout(t);
   }, [running, step]);
 
+  // On small screens the email is longer than its box, so it follows the last word.
+  useEffect(() => {
+    if (running && email.current) email.current.scrollTop = email.current.scrollHeight;
+  }, [running, body]);
+
   const take = () => {
     auto.take();
     // A half-written draft is finished for them, so they never inherit a broken sentence.
-    if (running && view === 1) setBody(BODY);
+    if (running && view === 1) {
+      setBody(BODY);
+      setAttached(true);
+    }
   };
   const show = (i: number) => {
     take();
@@ -234,24 +259,37 @@ export function HeroDemo() {
                 </div>
 
                 <div className="ld-view" data-show={view === 1 || undefined} inert={view !== 1}>
-                  <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-sheet p-4 sm:p-7">
-                    <div className="flex items-center gap-3">
-                      <CompanyMark name="Meta" className="size-11 rounded-xl" />
-                      <div className="min-w-0">
-                        <p className="truncate text-[16px] sm:text-[18px] font-medium leading-snug">Frontend fresher, 2026 batch</p>
-                        <p className="text-[14.5px] leading-snug text-muted">To {to}</p>
+                  <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-2xl bg-sheet p-4 sm:p-6 lg:flex-row lg:gap-7">
+                    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                      <div className="flex items-center gap-3">
+                        <CompanyMark name="Meta" className="size-11 rounded-xl" />
+                        <div className="min-w-0">
+                          <p className="truncate text-[16px] font-medium leading-snug sm:text-[18px]">Frontend fresher, 2026 batch</p>
+                          <p className="text-[14.5px] leading-snug text-muted">To {to}</p>
+                        </div>
                       </div>
+                      <textarea ref={email} data-t="email" aria-label="Email" value={body} onChange={(e) => setBody(e.target.value)} readOnly={sent} spellCheck={false} className="mt-4 min-h-0 flex-1 resize-none bg-transparent text-[16px] leading-[1.6] text-ink-soft outline-none" />
                     </div>
-                    <textarea aria-label="Email" value={body} onChange={(e) => setBody(e.target.value)} readOnly={sent} spellCheck={false} className="mt-5 min-h-0 flex-1 resize-none bg-transparent text-[16px] leading-[1.7] text-ink-soft outline-none sm:text-[17px]" />
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3">
-                      <button type="button" data-t="send" disabled={sent} onClick={send} className={cx(primary, sent && "!bg-good !text-white")}>{sent ? "Sent" : "Send from Gmail"}</button>
-                      <p role="status" className="text-[14.5px] text-muted">
-                        {sent ? (
-                          <>Just a demo, nothing was sent. <button type="button" onClick={() => setView(2)} className="font-medium text-brand hover:underline">See the board</button></>
+
+                    <div className="flex shrink-0 flex-col gap-3 lg:w-[232px]">
+                      <div className="flex items-center gap-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:items-stretch">
+                        {attached ? (
+                          <ResumePage className="ld-in ld-resume" />
                         ) : (
-                          "Aarav_resume.pdf attached"
+                          <button type="button" data-t="attach" disabled={sent} onClick={() => setAttached(true)} className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong text-[15px] font-medium text-muted transition-colors enabled:hover:border-brand enabled:hover:text-brand lg:flex-col">
+                            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" /></svg>
+                            {sent ? "No resume" : "Attach resume"}
+                          </button>
                         )}
-                      </p>
+                        <p role="status" className={cx("flex min-w-0 items-center justify-between gap-2 text-[14.5px] text-muted lg:h-6 lg:flex-none", attached || sent ? "flex-1" : "max-lg:hidden")}>
+                          {sent ? (
+                            <>Only a demo <button type="button" onClick={() => setView(2)} className="font-medium text-brand hover:underline">See the board</button></>
+                          ) : attached ? (
+                            <><span className="truncate font-medium text-ink">Aarav_resume.pdf</span> <button type="button" onClick={() => setAttached(false)} className="hover:text-ink hover:underline">Remove</button></>
+                          ) : null}
+                        </p>
+                      </div>
+                      <button type="button" data-t="send" disabled={sent} onClick={send} className={cx(primary, "w-full", sent && "!bg-good !text-white")}>{sent ? "Sent" : "Send from Gmail"}</button>
                     </div>
                   </div>
                 </div>

@@ -129,7 +129,7 @@ html.dark .landing {
   position: relative;
   display: grid;
   grid-template-rows: 46px 1fr;
-  height: 510px;
+  height: 530px;
   max-width: 1100px;
   margin-inline: auto;
   overflow: hidden;
@@ -154,6 +154,14 @@ html.dark .landing {
 .ld-in { animation: ld-in 380ms var(--arrive) backwards; }
 @keyframes ld-in { from { opacity: 0; transform: translateY(10px); } }
 
+/* the attached resume: a thumbnail on phones, a page on wide screens */
+.ld-resume { flex: none; width: 42px; height: 52px; overflow: hidden; border: 1px solid var(--color-line-strong); border-radius: 8px; background: #fff; }
+.ld-resume > span { transform: scale(0.18); transform-origin: 0 0; }
+@media (min-width: 1024px) {
+  .ld-resume { flex: 1 1 0; width: auto; height: auto; min-height: 0; border-radius: 12px; }
+  .ld-resume > span { transform: none; }
+}
+
 .ld-cursor {
   position: absolute;
   z-index: 6;
@@ -168,7 +176,7 @@ html.dark .landing {
 @keyframes ld-tap { 50% { transform: scale(0.8); } }
 
 @media (max-width: 639px) {
-  .ld-screen { height: 500px; border-radius: 20px; }
+  .ld-screen { height: 530px; border-radius: 20px; }
   .ld-view { padding: 14px 12px; }
 }
 
