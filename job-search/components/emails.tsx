@@ -18,6 +18,7 @@ import { Segmented } from "./motion";
 import { Badge, Button, CompanyAvatar, FieldError, Label, PageHeader, TextLink, cx, inputCls, textareaCls, type BadgeVariant } from "./ui";
 
 const MailBody = dynamic(() => import("./mail-body"), { loading: () => <p className="text-muted">Opening…</p> });
+const MailFrame = dynamic(() => import("./mail-frame"), { loading: () => <p className="text-muted">Opening…</p> });
 
 type MailPage = Jsonify<Awaited<ReturnType<typeof listMail>>>;
 type FullMail = Jsonify<Awaited<ReturnType<typeof openMail>>>;
@@ -190,7 +191,7 @@ export function EmailsPage() {
   }));
 
   return (
-    <div className="lg:flex lg:h-[calc(100svh-64px)] lg:min-h-[540px] lg:flex-col">
+    <div className="lg:flex lg:h-[calc(100svh-64px)] lg:min-h-[440px] lg:flex-col">
       <PageHeader
         title="Emails"
         className={cx("!mb-4", reading && "max-lg:hidden")}
@@ -229,12 +230,12 @@ export function EmailsPage() {
         )}
       </div>
 
-      <div className="surface overflow-hidden rounded-card lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(320px,410px)_minmax(0,1fr)]">
+      <div className="surface overflow-hidden rounded-card lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(280px,min(410px,36%))_minmax(0,1fr)]">
         {needsGmail && !writing ? (
           <GmailPrompt canRead={gmail.data!.canRead} canSend={gmail.data!.canSend} />
         ) : (
           <>
-            <div className={cx("lg:min-h-0 lg:overflow-y-auto", reading && "max-lg:hidden")}>
+            <div className={cx("relative lg:min-h-0 lg:overflow-y-auto", reading && "max-lg:hidden")}>
               {list.loading ? (
                 <Skeleton />
               ) : list.error ? (
@@ -268,7 +269,7 @@ export function EmailsPage() {
               {tab === "all" && rows.length > 0 && <p className="px-4 pb-4 text-center text-[12.5px] text-muted">Loaded live from Gmail. Not saved in Joblessly.</p>}
             </div>
 
-            <div className={cx("min-w-0 border-line lg:min-h-0 lg:overflow-y-auto lg:border-l", !reading && "max-lg:hidden")}>
+            <div className={cx("relative min-w-0 border-line lg:min-h-0 lg:overflow-y-auto lg:border-l", !reading && "max-lg:hidden")}>
               {reading && (
                 <button
                   onClick={() => {
@@ -416,7 +417,7 @@ function GmailMessage({ row, gmailId }: { row: Row; gmailId: string }) {
             <p className="mt-3">{row.preview}</p>
           </>
         ) : m ? (
-          m.text ? <MailBody text={m.text} /> : <p className="text-muted">This email has no text.</p>
+          m.html ? <MailFrame html={m.html} text={m.text} /> : m.text ? <MailBody text={m.text} /> : <p className="text-muted">This email has no text.</p>
         ) : (
           <p className="text-muted">Opening…</p>
         )}

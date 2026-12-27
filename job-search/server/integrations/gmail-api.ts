@@ -1,5 +1,6 @@
 import "server-only";
-import * as cheerio from "cheerio";
+import { designedHtml } from "./mail-html";
+import { readableText } from "./mail-text";
 import { mapPool } from "@/lib/pool";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -158,24 +159,15 @@ export type FullMail = {
   receivedAt: Date;
   unread: boolean;
   text: string;
+  /** The sender's design, already cleaned. Null when the email is only words. */
+  html: string | null;
 };
-
-function htmlToText(html: string) {
-  const $ = cheerio.load(html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|li|h\d|table)>/gi, "\n"));
-  $("script, style, head").remove();
-  $("a[href]").each((_, a) => {
-    const href = $(a).attr("href") ?? "";
-    const label = $(a).text().trim();
-    if (/^https?:/i.test(href) && label && label !== href) $(a).append(` (${href})`);
-  });
-  return $.root().text();
-}
 
 export async function getMessageFull(accessToken: string, id: string): Promise<FullMail> {
   const m = await gmail<GmailMessage>(accessToken, `/messages/${id}?format=full`);
   const headers = Object.fromEntries((m.payload?.headers ?? []).map((h) => [h.name.toLowerCase(), h.value]));
-  const plain = findPart(m.payload, "text/plain");
-  const raw = plain || htmlToText(findPart(m.payload, "text/html"));
+  const html = findPart(m.payload, "text/html");
+  const raw = readableText(findPart(m.payload, "text/plain"), html);
   return {
     id: m.id,
     threadId: m.threadId,
@@ -188,6 +180,7 @@ export async function getMessageFull(accessToken: string, id: string): Promise<F
     receivedAt: new Date(Number(m.internalDate)),
     unread: (m.labelIds ?? []).includes("UNREAD"),
     text: raw.replace(/\r\n/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 60_000),
+    html: designedHtml(html),
   };
 }
 
