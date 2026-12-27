@@ -15,7 +15,7 @@ import {
 } from "@tanstack/react-table";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { CompanyDetail } from "@/lib/data";
 import { api, ApiError, type Jsonify } from "@/lib/client/api";
 import { runAndWait } from "@/lib/client/runs";
@@ -89,11 +89,11 @@ export function CompanyView() {
       </Panel>
 
       <Panel title="Phone numbers" description="Mobiles first.">
-        <PhoneList rows={phones} reading={reading} />
+        <PhoneList rows={phones} reading={reading} domain={company.domain} />
       </Panel>
 
       <Panel title="Emails" description="Best match for hiring first.">
-        <ContactsTable rows={mails} onEmail={setComposeTo} />
+        <ContactsTable rows={mails} onEmail={setComposeTo} domain={company.domain} />
         {!reading && <MoreContacts companyId={company.id} name={company.name} domain={company.domain} />}
       </Panel>
 
@@ -148,7 +148,68 @@ function phoneKind(v: string) {
 }
 const phoneRank = (v: string) => ({ Mobile: 0, "Office line": 1, "Toll-free": 2, International: 3 })[phoneKind(v)];
 
-function PhoneList({ rows, reading }: { rows: Contact[]; reading: boolean }) {
+const onDomain = (url: string | null, domain: string) => {
+  if (!url) return false;
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    return host === domain || host.endsWith(`.${domain}`);
+  } catch {
+    return false;
+  }
+};
+
+const TRUST = {
+  Official: { variant: "solid", hint: "Written on the company's own website." },
+  Web: { variant: "soft", hint: "Found on another site that names the company. Check before relying on it." },
+  Guessed: { variant: "dashed", hint: "A common address like hr@ at their domain. Their mail server exists, but the address isn't published." },
+  Yours: { variant: "outline", hint: "You added it." },
+} as const;
+
+function trustOf(r: Contact, domain: string): keyof typeof TRUST {
+  if (r.source === "import" || r.source === "manual") return "Yours";
+  if (r.source === "pattern") return "Guessed";
+  if (r.source === "web") return onDomain(r.sourceUrl, domain) ? "Official" : "Web";
+  return "Official";
+}
+
+function TrustBadge({ r, domain }: { r: Contact; domain: string }) {
+  const t = trustOf(r, domain);
+  return (
+    <span title={TRUST[t].hint}>
+      <Badge variant={TRUST[t].variant}>{t}</Badge>
+    </span>
+  );
+}
+
+function ScoreHelp() {
+  const id = useId();
+  return (
+    <>
+      <button
+        popoverTarget={id}
+        aria-label="What the score means"
+        className="ml-1.5 inline-grid size-5 place-items-center rounded-full border border-line-strong align-middle text-[11px] font-bold text-muted hover:text-ink"
+      >
+        i
+      </button>
+      <div id={id} popover="auto" className="m-auto w-[min(92vw,24rem)] rounded-xl border border-line bg-sheet p-5 text-left text-[14px] font-normal text-ink shadow-xl backdrop:bg-black/30">
+        <p className="font-semibold">What the score means</p>
+        <p className="mt-1.5 text-muted">How sure we are that a contact belongs to this company, from 0 to 100. Higher is better. Hiring addresses like hr@ or careers@ score higher.</p>
+        <ul className="mt-3 space-y-2">
+          {(Object.keys(TRUST) as (keyof typeof TRUST)[]).map((k) => (
+            <li key={k} className="flex items-start gap-2.5">
+              <Badge variant={TRUST[k].variant} className="w-18 shrink-0 justify-center">{k}</Badge>
+              <span className="text-muted">{TRUST[k].hint}</span>
+            </li>
+          ))}
+        </ul>
+        <button popoverTarget={id} popoverTargetAction="hide" className="mt-4 text-[13px] font-semibold underline underline-offset-4">Got it</button>
+      </div>
+    </>
+  );
+}
+
+function PhoneList({ rows, reading, domain }: { rows: Contact[]; reading: boolean; domain: string }) {
   if (rows.length === 0)
     return <Empty>{reading ? "Looking for numbers on the website…" : "The website lists no phone number. Try “Search the web” or the Google links under Emails."}</Empty>;
   return (
@@ -162,7 +223,7 @@ function PhoneList({ rows, reading }: { rows: Contact[]; reading: boolean }) {
               <p className="text-[13px] text-muted">
                 <span className={cx("font-semibold", kind === "Mobile" && "text-brand")}>{kind}</span>
                 {r.label ? `, ${r.label}` : ""}
-                {r.source === "web" ? ", found on the web" : r.source === "import" ? ", from your import" : ""}
+                <span className="ml-2 align-middle"><TrustBadge r={r} domain={domain} /></span>
               </p>
             </div>
             <AnchorButton href={`tel:${r.value}`}>Call</AnchorButton>
@@ -240,7 +301,7 @@ function ReportContact({ id }: { id: string }) {
   );
 }
 
-function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: string) => void }) {
+function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (to: string) => void; domain: string }) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "confidence", desc: true }]);
   const table = useTable({
     features,
@@ -266,7 +327,15 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
           return <a className="block max-w-[220px] truncate underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer" title={r.sourceUrl}>{path === "/" ? "Home page" : path}</a>;
         },
       }),
-      col.accessor("confidence", { header: "Score", cell: (c) => <span className="tabular font-semibold text-ink">{c.getValue()}</span> }),
+      col.accessor("confidence", {
+        header: "Score",
+        cell: (c) => (
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            <TrustBadge r={c.row.original} domain={domain} />
+            <span className="tabular font-semibold text-ink">{c.getValue()}</span>
+          </span>
+        ),
+      }),
       col.display({
         id: "act",
         header: () => <span className="sr-only">Action</span>,
@@ -304,6 +373,7 @@ function ContactsTable({ rows, onEmail }: { rows: Contact[]; onEmail: (to: strin
                   ) : (
                     flexRender(h.column.columnDef.header, h.getContext())
                   )}
+                  {h.column.id === "confidence" && <ScoreHelp />}
                 </th>
               ))}
             </tr>
