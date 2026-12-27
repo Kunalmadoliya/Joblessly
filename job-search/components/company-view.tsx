@@ -159,10 +159,10 @@ const onDomain = (url: string | null, domain: string) => {
 };
 
 const TRUST = {
-  Official: { variant: "solid", hint: "Written on the company's own website." },
-  Web: { variant: "soft", hint: "Found on another site that names the company. Check before relying on it." },
-  Guessed: { variant: "dashed", hint: "A common address like hr@ at their domain. Their mail server exists, but the address isn't published." },
-  Yours: { variant: "outline", hint: "You added it." },
+  Official: { dot: "bg-brand", hint: "Written on the company's own website." },
+  Web: { dot: "bg-muted", hint: "Found on another site that names the company. Check before relying on it." },
+  Guessed: { dot: "shadow-[inset_0_0_0_1.5px_var(--color-muted)]", hint: "A common address like hr@ at their domain. Their mail server exists, but the address isn't published." },
+  Yours: { dot: "bg-ink", hint: "You added it." },
 } as const;
 
 function trustOf(r: Contact, domain: string): keyof typeof TRUST {
@@ -172,12 +172,35 @@ function trustOf(r: Contact, domain: string): keyof typeof TRUST {
   return "Official";
 }
 
-function TrustBadge({ r, domain }: { r: Contact; domain: string }) {
-  const t = trustOf(r, domain);
+function Trust({ t }: { t: keyof typeof TRUST }) {
   return (
-    <span title={TRUST[t].hint}>
-      <Badge variant={TRUST[t].variant}>{t}</Badge>
+    <span title={TRUST[t].hint} className={cx("inline-flex items-center gap-1.5 whitespace-nowrap", t === "Official" && "font-medium text-brand")}>
+      <i aria-hidden className={cx("size-[7px] shrink-0 rounded-full", TRUST[t].dot)} />
+      {t}
     </span>
+  );
+}
+
+const DOT = "before:mr-2 before:content-['·']";
+
+/** One quiet line under a contact: how sure we are, what it is, and where it was found. */
+function About({ r, domain, kind, score }: { r: Contact; domain: string; kind?: string; score?: number }) {
+  const source = r.sourceUrl && r.source !== "pattern" ? new URL(r.sourceUrl) : null;
+  return (
+    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+      <Trust t={trustOf(r, domain)} />
+      {kind && <span className={DOT}>{kind}</span>}
+      {r.label && r.label !== kind && <span className={DOT}>{r.label}</span>}
+      {/* Narrow tables have no score column, so the score joins this line. */}
+      {score !== undefined && <span className={cx(DOT, "tabular @xl:hidden")}>Score {score}</span>}
+      {source && (
+        <span className={cx(DOT, "flex min-w-0 max-w-[200px] @max-xl:hidden")}>
+          <a href={source.href} target="_blank" rel="noreferrer" title={source.href} className="truncate underline-offset-4 hover:text-ink hover:underline">
+            {source.hostname.replace(/^www\./, "")}
+          </a>
+        </span>
+      )}
+    </p>
   );
 }
 
@@ -198,7 +221,7 @@ function ScoreHelp() {
         <ul className="mt-3 space-y-2">
           {(Object.keys(TRUST) as (keyof typeof TRUST)[]).map((k) => (
             <li key={k} className="flex items-start gap-2.5">
-              <Badge variant={TRUST[k].variant} className="w-18 shrink-0 justify-center">{k}</Badge>
+              <span className="w-20 shrink-0"><Trust t={k} /></span>
               <span className="text-muted">{TRUST[k].hint}</span>
             </li>
           ))}
@@ -213,18 +236,14 @@ function PhoneList({ rows, reading, domain }: { rows: Contact[]; reading: boolea
   if (rows.length === 0)
     return <Empty>{reading ? "Looking for numbers on the website…" : "The website lists no phone number. Try “Search the web” or the Google links under Emails."}</Empty>;
   return (
-    <ul className="divide-y divide-line border-y border-line">
+    <ul className="@container divide-y divide-line border-y border-line">
       {rows.map((r) => {
         const kind = phoneKind(r.value);
         return (
           <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
             <div className="min-w-0 flex-1">
-              <p className="tabular text-[17px] font-semibold">{formatPhone(r.value)}</p>
-              <p className="text-[13px] text-muted">
-                <span className={cx("font-semibold", kind === "Mobile" && "text-brand")}>{kind}</span>
-                {r.label ? `, ${r.label}` : ""}
-                <span className="ml-2 align-middle"><TrustBadge r={r} domain={domain} /></span>
-              </p>
+              <p className="tabular text-[16px] font-medium">{formatPhone(r.value)}</p>
+              <About r={r} domain={domain} kind={kind} />
             </div>
             <AnchorButton href={`tel:${r.value}`}>Call</AnchorButton>
           </li>
@@ -291,13 +310,25 @@ const features = tableFeatures({
 });
 const col = createColumnHelper<typeof features, Contact>();
 
-function ReportContact({ id }: { id: string }) {
+/** A small flag, with the question asked before anything is reported. */
+function ReportContact({ id, value }: { id: string; value: string }) {
+  const pop = useId();
   const report = useMutation({ mutationFn: () => api(`/api/v1/directory/contacts/${id}/report`, { method: "POST", json: { reason: "" } }) });
-  if (report.isSuccess) return <span className="whitespace-nowrap text-[12px] text-muted">Reported</span>;
   return (
-    <button className="whitespace-nowrap text-[12px] font-semibold text-muted underline-offset-4 hover:text-ink hover:underline" disabled={report.isPending} onClick={() => report.mutate()}>
-      Wrong contact?
-    </button>
+    <>
+      <button popoverTarget={pop} aria-label={`Report ${value} as wrong`} title={report.isSuccess ? "Reported" : "Wrong contact?"} className={cx("grid size-8 shrink-0 place-items-center rounded-[10px] transition-colors hover:bg-paper", report.isSuccess ? "text-brand" : "text-muted hover:text-ink")}>
+        <svg viewBox="0 0 24 24" className="size-4" fill={report.isSuccess ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 21V4m0 0h12.5l-2.6 4.2 2.6 4.3H5" /></svg>
+      </button>
+      <div id={pop} popover="auto" className="m-auto w-[min(92vw,22rem)] rounded-xl border border-line bg-sheet p-5 text-left text-[14px] text-ink shadow-xl backdrop:bg-black/30">
+        <p className="font-semibold">{report.isSuccess ? "Thanks, we’ve noted it" : "Is this contact wrong?"}</p>
+        <p className="mt-1.5 text-muted [overflow-wrap:anywhere]">{report.isSuccess ? `${value} is reported. We check addresses that people report.` : `Report ${value} if it bounced or isn’t this company’s.`}</p>
+        <FieldError>{report.error?.message}</FieldError>
+        <div className="mt-4 flex gap-2">
+          {!report.isSuccess && <Button size="sm" disabled={report.isPending} onClick={() => report.mutate()}>{report.isPending ? "Reporting…" : "Report it"}</Button>}
+          <Button size="sm" tone="outline" popoverTarget={pop} popoverTargetAction="hide">{report.isSuccess ? "Close" : "Cancel"}</Button>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -309,44 +340,27 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
     columns: col.columns([
       col.accessor("value", {
         header: "Contact",
-        cell: (c) => {
-          const r = c.row.original;
-          return <span className="tabular font-semibold text-ink max-md:[overflow-wrap:anywhere]">{r.kind === "phone" ? <a href={`tel:${r.value}`}>{formatPhone(r.value)}</a> : r.value}</span>;
-        },
-      }),
-      col.accessor("label", { header: "Type", cell: (c) => c.getValue() ?? (c.row.original.kind === "phone" ? "Phone" : "Email") }),
-      col.accessor("source", {
-        header: "Where from",
-        cell: (c) => {
-          const r = c.row.original;
-          if (r.source === "pattern") return "Mail server found";
-          if (r.source === "import") return "Your import";
-          if (r.source === "web" && r.sourceUrl) return <a className="block max-w-[150px] truncate underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer" title={r.sourceUrl}>Web: {new URL(r.sourceUrl).hostname.replace(/^www\./, "")}</a>;
-          if (!r.sourceUrl) return "Website";
-          const path = new URL(r.sourceUrl).pathname;
-          return <a className="block max-w-[150px] truncate underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer" title={r.sourceUrl}>{path === "/" ? "Home page" : path}</a>;
-        },
-      }),
-      col.accessor("confidence", {
-        header: "Score",
         cell: (c) => (
-          <span className="flex items-center gap-2 whitespace-nowrap">
-            <TrustBadge r={c.row.original} domain={domain} />
-            <span className="tabular font-semibold text-ink">{c.getValue()}</span>
-          </span>
+          <>
+            <p className="text-[15px] font-medium text-ink [overflow-wrap:anywhere]">
+              {/* A long address breaks at the @ first. */}
+              {c.getValue().split("@")[0]}<wbr />@{c.getValue().split("@")[1]}
+            </p>
+            <About r={c.row.original} domain={domain} score={c.row.original.confidence} />
+          </>
         ),
       }),
+      col.accessor("confidence", { header: "Score", cell: (c) => <span className="tabular text-[15px] font-medium text-ink">{c.getValue()}</span> }),
       col.display({
         id: "act",
         header: () => <span className="sr-only">Action</span>,
-        cell: (c) => (
-          <span className="flex items-center gap-3 md:flex-col md:items-start md:gap-1">
-            {c.row.original.kind === "email" && (
-              <Button tone="outline" size="sm" onClick={() => onEmail(c.row.original.value)}>
-                Write email
-              </Button>
-            )}
-            {c.row.original.source !== "import" && c.row.original.source !== "manual" && <ReportContact id={c.row.original.id} />}
+        cell: ({ row: { original: r } }) => (
+          <span className="flex items-center justify-end gap-1">
+            <Button tone="outline" size="sm" aria-label={`Write email to ${r.value}`} onClick={() => onEmail(r.value)} className="@max-md:w-9 @max-md:px-0">
+              <svg viewBox="0 0 24 24" className="size-4 @md:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3.5 6h17v12.5h-17zM4 7l8 6.5L20 7" /></svg>
+              <span className="@max-md:hidden">Write email</span>
+            </Button>
+            {r.source !== "import" && r.source !== "manual" && <ReportContact id={r.id} value={r.value} />}
           </span>
         ),
       }),
@@ -358,13 +372,13 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
   if (rows.length === 0) return <Empty>No emails yet. Search the web below, or try Google.</Empty>;
 
   return (
-    <div className="relative md:overflow-x-auto md:px-px">
-      <table className="w-full text-left text-[14px] max-md:block md:min-w-[580px]">
-        <thead className="max-md:block">
+    <div className="@container">
+      <table className="w-full text-left">
+        <thead>
           {table.getHeaderGroups().map((hg) => (
-            <tr key={hg.id} className="border-b border-line text-[13px] text-muted max-md:block">
+            <tr key={hg.id} className="border-b border-line text-[13px] text-muted">
               {hg.headers.map((h) => (
-                <th key={h.id} className={cx("whitespace-nowrap py-2.5 pr-3 font-semibold last:pr-0", h.column.id === "confidence" ? "max-md:block" : "max-md:hidden")}>
+                <th key={h.id} className={cx("whitespace-nowrap pb-2.5 font-medium", h.column.id === "value" && "w-full", h.column.id === "confidence" && "@max-xl:text-right", h.column.id === "act" && "@max-xl:hidden")}>
                   {h.column.getCanSort() ? (
                     <button onClick={h.column.getToggleSortingHandler()} className="hover:text-ink">
                       {flexRender(h.column.columnDef.header, h.getContext())}
@@ -379,11 +393,11 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
             </tr>
           ))}
         </thead>
-        <tbody className="divide-y divide-line max-md:block">
+        <tbody className="divide-y divide-line">
           {table.getRowModel().rows.map((r) => (
-            <tr key={r.id} className="max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:py-4">
+            <tr key={r.id}>
               {r.getAllCells().map((c) => (
-                <td key={c.id} className={cx("py-3 pr-3 text-muted last:pr-0 max-md:p-0", (c.column.id === "value" || c.column.id === "act") && "max-md:basis-full")}>{flexRender(c.column.columnDef.cell, c.getContext())}</td>
+                <td key={c.id} className={cx("py-3", c.column.id === "value" && "pr-3", c.column.id === "confidence" && "@max-xl:hidden", c.column.id === "act" && "@xl:pl-5")}>{flexRender(c.column.columnDef.cell, c.getContext())}</td>
               ))}
             </tr>
           ))}
