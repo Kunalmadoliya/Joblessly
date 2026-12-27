@@ -1,19 +1,19 @@
 "use client";
 
-import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type DragEvent, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Jsonify } from "@/lib/client/api";
 import { useMoveEntry, usePipeline } from "@/lib/client/queries";
 import type { PipelineRow } from "@/lib/data";
 import { formatPhone, shortDate } from "./format";
 import { BrandLoader } from "./brand-loader";
-import { SPRING } from "./motion";
+import { cardsIn, columnAt, glide, saveSpots, where, type Point } from "./glide";
 import { AnchorButton, Button, ButtonLink, CompanyAvatar, PageHeader, STATUS_UI, cx } from "./ui";
 
 type Row = Jsonify<PipelineRow>;
 type Status = Row["status"];
+type Drag = { el: HTMLElement; row: Row; x: number; y: number; moved: boolean };
 
 const COLUMNS: { status: Status; empty: string }[] = [
   { status: "to_call", empty: "Search a company to add it." },
@@ -33,6 +33,82 @@ export function Board() {
   const total = data?.length ?? 0;
   const inColumn = (s: Status) => (data ?? []).filter((r) => r.status === s);
   const active = picked ?? COLUMNS.find((c) => inColumn(c.status).length > 0)?.status ?? "to_call";
+
+  const root = useRef<HTMLDivElement>(null);
+  const spots = useRef(new Map<string, Point>());
+  const drag = useRef<Drag | null>(null);
+  const dragged = useRef(false);
+
+  useLayoutEffect(() => {
+    for (const el of cardsIn(root.current)) {
+      const from = spots.current.get(el.dataset.card!);
+      if (from) glide(el, from);
+    }
+    saveSpots(root.current, spots.current);
+  }, [data]);
+  // Resizing or picking another status moves cards too, but nobody moved them: just note the new places.
+  useEffect(() => {
+    if (!root.current) return;
+    const note = new ResizeObserver(() => {
+      if (!drag.current) saveSpots(root.current, spots.current);
+    });
+    note.observe(root.current);
+    return () => note.disconnect();
+  }, [active, isLoading]);
+
+  const columns = () => [...(root.current?.querySelectorAll<HTMLElement>("[data-status]") ?? [])].filter((c) => c.offsetParent);
+  const statusAt = (x: number, y: number) => {
+    const open = columns();
+    return (open[columnAt(open, x, y)]?.dataset.status ?? null) as Status | null;
+  };
+  const release = (e: PointerEvent, cancelled = false) => {
+    const d = drag.current;
+    drag.current = null;
+    setOver(null);
+    if (!d?.moved) return;
+    const to = cancelled ? null : statusAt(e.clientX, e.clientY);
+    const rest = where(d.el);
+    const from = { x: rest.x + e.pageX - d.x, y: rest.y + e.pageY - d.y };
+    if (!to || to === d.row.status) {
+      d.el.style.transform = "";
+      delete d.el.dataset.held;
+      return glide(d.el, from);
+    }
+    // It stays under the pointer until the list updates, then glides from here into its new column.
+    spots.current.set(d.row.id, from);
+    move.mutate({ id: d.row.id, status: to });
+  };
+  const dragProps = (row: Row) => ({
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      dragged.current = false;
+      if (e.button !== 0 || (e.target as Element).closest("select") || columns().length < 2) return;
+      drag.current = { el: e.currentTarget, row, x: e.pageX, y: e.pageY, moved: false };
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      const d = drag.current;
+      if (!d) return;
+      // The button came up somewhere outside the card.
+      if (!d.moved && e.buttons === 0) return void (drag.current = null);
+      const [dx, dy] = [e.pageX - d.x, e.pageY - d.y];
+      if (!d.moved) {
+        if (Math.hypot(dx, dy) < 5) return;
+        // Captured only now, so a plain click still reaches the link inside.
+        d.el.setPointerCapture(e.pointerId);
+        d.moved = dragged.current = true;
+        d.el.dataset.held = "";
+      }
+      d.el.style.transform = `translate(${dx}px, ${dy}px) rotate(2deg)`;
+      setOver(statusAt(e.clientX, e.clientY));
+    },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => release(e),
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => release(e, true),
+    onClickCapture: (e: MouseEvent) => {
+      if (!dragged.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    onDragStart: (e: DragEvent) => e.preventDefault(),
+  });
 
   if (isLoading) return <BrandLoader />;
   return (
@@ -57,25 +133,14 @@ export function Board() {
         })}
       </div>
 
-      <LayoutGroup>
-        <div className="@min-[900px]:grid @min-[900px]:grid-cols-5 @min-[900px]:gap-3">
+        <div ref={root} className="relative @min-[900px]:grid @min-[900px]:grid-cols-5 @min-[900px]:gap-3">
           {COLUMNS.map((col) => {
             const items = inColumn(col.status);
             return (
               <section
                 key={col.status}
                 aria-label={STATUS_UI[col.status].label}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setOver(col.status);
-                }}
-                onDragLeave={() => setOver(null)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setOver(null);
-                  const id = e.dataTransfer.getData("text/entry");
-                  if (id) move.mutate({ id, status: col.status });
-                }}
+                data-status={col.status}
                 className={cx(
                   "outline-2 outline-offset-2 transition-[outline-color] duration-150 @min-[900px]:surface @min-[900px]:block @min-[900px]:min-h-[calc(100svh-170px)] @min-[900px]:rounded-xl @min-[900px]:p-2",
                   col.status !== active && "hidden",
@@ -90,32 +155,27 @@ export function Board() {
                 <ul className="grid gap-2.5 @min-[620px]:grid-cols-2 @min-[900px]:grid-cols-1 @min-[900px]:gap-2">
                   {items.length === 0 && <li className="col-span-full rounded-xl px-3 py-10 text-center text-[13px] text-muted @min-[900px]:py-6">{col.empty}</li>}
                   {items.map((r) => (
-                    <Card key={r.id} row={r} onMove={(status) => move.mutate({ id: r.id, status })} onPick={() => setMoving(r)} />
+                    <Card key={r.id} row={r} onMove={(status) => move.mutate({ id: r.id, status })} onPick={() => setMoving(r)} drag={dragProps(r)} />
                   ))}
                 </ul>
               </section>
             );
           })}
         </div>
-      </LayoutGroup>
       {moving && <MoveSheet row={moving} onMove={(status) => move.mutate({ id: moving.id, status })} onClose={() => setMoving(null)} />}
     </div>
   );
 }
 
-function Card({ row, onMove, onPick }: { row: Row; onMove: (s: Status) => void; onPick: () => void }) {
+function Card({ row, onMove, onPick, drag }: { row: Row; onMove: (s: Status) => void; onPick: () => void; drag: ComponentProps<"li"> }) {
   const overdue = row.nextFollowUpAt && new Date(row.nextFollowUpAt) < new Date();
   const note = row.company.crawlStatus === "crawling" ? "Reading site…" : row.nextFollowUpAt ? (overdue ? "Follow up now" : `Follow up ${shortDate(row.nextFollowUpAt)}`) : null;
   const href = `/app/companies/${row.company.id}`;
   const phone = row.contact?.kind === "phone" ? row.contact.value : null;
   const contact = phone ? formatPhone(phone) : (row.contact?.value ?? "No contact yet");
   return (
-    <motion.li layoutId={`entry-${row.id}`} layout="position" transition={SPRING} className="min-w-0 list-none">
-      <div
-        draggable
-        onDragStart={(e) => e.dataTransfer.setData("text/entry", row.id)}
-        className="surface rounded-2xl p-3.5 @min-[900px]:tile @min-[900px]:tile-hover @min-[900px]:cursor-grab @min-[900px]:rounded-xl @min-[900px]:p-3 @min-[900px]:active:cursor-grabbing"
-      >
+    <li {...drag} data-card={row.id} className="group min-w-0 list-none data-held:relative data-held:z-30 @min-[900px]:touch-pan-y @min-[900px]:select-none">
+      <div className="surface rounded-2xl p-3.5 @min-[900px]:tile @min-[900px]:tile-hover @min-[900px]:cursor-grab @min-[900px]:rounded-xl @min-[900px]:p-3 @min-[900px]:active:cursor-grabbing group-data-held:!bg-sheet group-data-held:!shadow-[0_0_0_1px_var(--color-line-strong),0_22px_40px_-16px_rgb(16_32_52/0.45)]">
         <div className="flex items-center gap-3 @min-[900px]:gap-2.5">
           <CompanyAvatar name={row.company.name} className="@min-[900px]:!size-8 @min-[900px]:!text-[13px]" />
           <div className="min-w-0 flex-1">
@@ -145,7 +205,7 @@ function Card({ row, onMove, onPick }: { row: Row; onMove: (s: Status) => void; 
         </div>
         {note && <p className={cx("mt-2 hidden truncate text-[12px] @min-[900px]:block", overdue ? "font-medium text-brand" : "text-muted")}>{note}</p>}
       </div>
-    </motion.li>
+    </li>
   );
 }
 
