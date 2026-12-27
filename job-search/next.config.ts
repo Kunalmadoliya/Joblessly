@@ -15,9 +15,16 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  devIndicators: false,
   outputFileTracingIncludes: {
     "/opengraph-image": ["./assets/**/*"],
     "/twitter-image": ["./assets/**/*"],
+  },
+  async redirects() {
+    return [
+      { source: "/app/inbox", destination: "/app/emails", permanent: false },
+      { source: "/app/emails/:id", destination: "/app/emails?open=:id", permanent: false },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

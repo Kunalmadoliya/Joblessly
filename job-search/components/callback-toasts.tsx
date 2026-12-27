@@ -10,7 +10,7 @@ export function CallbackToasts() {
   const act = useCallbackAction();
   if (!toasts.length) return null;
   return (
-    <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px]" role="region" aria-label="Call-back reminders">
+    <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] lg:bottom-5 z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-5 sm:w-[380px]" role="region" aria-label="Call-back reminders">
       {toasts.map((t) => (
         <div key={t.callbackId} role="alert" className="surface rise rounded-card p-5 text-ink">
           <div className="flex items-start justify-between gap-3">

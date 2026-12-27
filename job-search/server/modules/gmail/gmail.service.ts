@@ -119,14 +119,14 @@ export const ensureLabel = api.ensureLabel;
 export const archiveWithLabel = (accessToken: string, id: string, labelId: string) => api.modifyLabels(accessToken, id, { add: [labelId], remove: ["INBOX"] });
 export const addLabel = (accessToken: string, id: string, labelId: string) => api.modifyLabels(accessToken, id, { add: [labelId] });
 
-export async function disconnectGmail(userId: string) {
+export async function disconnectGmail(userId: string, { deleteEmails = false } = {}) {
   const acc = await findGoogleAccount(userId);
   if (acc) {
     const token = await fetchFromBetterAuth(userId).catch(() => null);
     if (token) await api.revokeToken(token.accessToken).catch(() => false);
   }
   await tokens.forget(userId);
-  await forgetGmail(userId, acc?.id ?? null);
+  await forgetGmail(userId, acc?.id ?? null, deleteEmails);
   return { disconnected: true };
 }
 

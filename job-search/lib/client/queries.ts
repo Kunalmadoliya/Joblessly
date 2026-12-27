@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
 import type { Usage } from "@/server/modules/billing/billing.service";
 import type { CallbackRow } from "@/server/modules/callbacks/callbacks.service";
 import type { MemoryRow } from "@/server/modules/memory/memory.service";
@@ -44,16 +45,27 @@ export type ProfileFields = {
 export type ResumeFile = { name: string; size: number; uploadedAt: string };
 export type Profile = ProfileFields & { updatedAt: string | null; resumeFile: ResumeFile | null };
 
+const never = () => () => undefined;
+
+/**
+ * The sidebar hydrates before the page and may already have filled the cache, while the server's HTML still
+ * shows the loading state. Queries used by both stay "loading" until the page has hydrated, so the two match.
+ */
+function useAfterHydration<T>(query: UseQueryResult<T>): UseQueryResult<T> {
+  const hydrated = useSyncExternalStore(never, () => true, () => false);
+  return hydrated ? query : ({ data: undefined, error: null, isPending: true, isLoading: true, isError: false, isSuccess: false, refetch: query.refetch } as UseQueryResult<T>);
+}
+
 export const useJobs = () => useQuery({ queryKey: keys.jobs, queryFn: () => api<JobRow[]>("/api/jobs") });
 export const usePipeline = () => useQuery({ queryKey: keys.pipeline, queryFn: () => api<PipelineRow[]>("/api/pipeline") });
 export const useCompany = (id: string) => useQuery({ queryKey: keys.company(id), queryFn: () => api<CompanyDetail>(`/api/companies/${id}`) });
-export const useUsage = () => useQuery({ queryKey: keys.usage, queryFn: () => api<Usage>("/api/usage") });
+export const useUsage = () => useAfterHydration(useQuery({ queryKey: keys.usage, queryFn: () => api<Usage>("/api/usage") }));
 export const useFeed = () => useQuery({ queryKey: keys.feed, queryFn: () => api<TimedEvent[]>("/api/feed") });
 export const useInbox = (filter: string) => useQuery({ queryKey: keys.inbox(filter), queryFn: () => api<InboxRow[]>(`/api/inbox?filter=${filter}`) });
 export type { EmailDetail, EmailListRow };
 export const useEmails = () => useQuery({ queryKey: keys.emails, queryFn: () => api<EmailListRow[]>("/api/emails") });
 export const useEmail = (id: string) => useQuery({ queryKey: keys.email(id), queryFn: () => api<EmailDetail>(`/api/emails/${id}`) });
-export const useGmail = () => useQuery({ queryKey: keys.gmail, queryFn: () => api<GmailStatus>("/api/gmail") });
+export const useGmail = () => useAfterHydration(useQuery({ queryKey: keys.gmail, queryFn: () => api<GmailStatus>("/api/gmail") }));
 export const useCallbacks = () => useQuery({ queryKey: keys.callbacks, queryFn: () => api<CallbackRow[]>("/api/callbacks") });
 
 export function useCallbackAction() {

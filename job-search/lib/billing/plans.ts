@@ -95,7 +95,8 @@ export const PLANS: Record<PlanId, PlanSpec> = {
   },
 };
 
-export const LIVE_FEATURES: ReadonlySet<PlanFeature | "autopilot"> = new Set<PlanFeature | "autopilot">(["directoryAccess"]);
+// The directory is admin-only for now, so no plan advertises it.
+export const LIVE_FEATURES: ReadonlySet<PlanFeature | "autopilot"> = new Set<PlanFeature | "autopilot">();
 
 export function planPoints(p: PlanSpec): string[] {
   const live = (f: PlanFeature | "autopilot") => LIVE_FEATURES.has(f);

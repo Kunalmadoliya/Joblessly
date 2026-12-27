@@ -15,14 +15,12 @@ import { clock, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
 import { creditsNote } from "./billing";
 import { GoogleLinks } from "./google-links";
 import { CreditMeter, EASE_OUT } from "./motion";
-import { DirectoryTeaser } from "./directory";
 import { AnchorButton, Badge, Button, ButtonLink, ChipLink, FieldError, Panel, STATUS_UI, TextLink, cx } from "./ui";
 
 export function Today() {
   return (
     <div>
       <Greeting />
-      <DirectoryTeaser className="mb-5" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-3">
         <div className="min-w-0 md:col-span-2 [&>*]:h-full"><SearchPanel /></div>
         <div className="min-w-0 md:col-span-2 xl:col-span-1 [&>*]:h-full"><BoardStrip /></div>
@@ -440,10 +438,10 @@ function NextUpPanel() {
       <div className="mt-4 pt-1 text-[13px]">
         {gmail.data && !gmail.data.inboxSyncEnabled ? (
           <p className="text-muted">
-            <TextLink href="/app/account#gmail">Connect Gmail</TextLink> to see company replies here.
+            <TextLink href="/app/emails">Connect Gmail</TextLink> to see company replies here.
           </p>
         ) : (
-          <TextLink href="/app/inbox">
+          <TextLink href="/app/emails">
             {n === 0 ? "No company replies yet" : `${n} ${n === 1 ? "reply" : "replies"} from companies`}
           </TextLink>
         )}

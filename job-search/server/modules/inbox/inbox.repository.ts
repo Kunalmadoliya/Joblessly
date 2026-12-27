@@ -17,6 +17,7 @@ export async function listInbox(userId: string, filter: InboxFilter) {
   return db
     .select({
       id: inboxMessages.id,
+      messageId: inboxMessages.gmailMessageId,
       fromAddress: inboxMessages.fromAddress,
       threadId: inboxMessages.gmailThreadId,
       subject: inboxMessages.subject,

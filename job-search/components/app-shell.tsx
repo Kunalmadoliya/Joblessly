@@ -7,10 +7,12 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNod
 import { createPortal } from "react-dom";
 import { signOut } from "@/lib/auth-client";
 import { useUsage } from "@/lib/client/queries";
+import { SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { CallbackToasts } from "./callback-toasts";
+import { GmailReturn, GmailRow } from "./gmail";
 import { EASE_OUT, MotionRoot, PageTransition, SPRING } from "./motion";
 import { ShareButton } from "./share";
-import { Wordmark, cx } from "./ui";
+import { Logo, Wordmark, cx } from "./ui";
 
 const icon = (d: ReactNode) => (
   <svg viewBox="0 0 24 24" className="size-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -21,35 +23,51 @@ const icon = (d: ReactNode) => (
 const NAV = [
   { href: "/app", label: "Home", icon: icon(<><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" /></>) },
   { href: "/app/board", label: "Board", icon: icon(<><rect x="3.5" y="4" width="5" height="16" rx="1.5" /><rect x="9.5" y="4" width="5" height="11" rx="1.5" /><rect x="15.5" y="4" width="5" height="7" rx="1.5" /></>) },
-  { href: "/app/inbox", label: "Inbox", icon: icon(<><path d="M3.5 13.5 6 5.5h12l2.5 8V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" /><path d="M3.5 13.5h5l1 2h5l1-2h5" /></>) },
-  { href: "/app/directory", label: "Directory", icon: icon(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /><path d="M8.5 11h5M11 8.5v5" /></>) },
-  { href: "/app/emails", label: "Emails", icon: icon(<><path d="M21 3 10.5 13.5" /><path d="M21 3l-6.5 18-4-7.5L3 9.5z" /></>) },
+  { href: "/app/emails", label: "Emails", icon: icon(<><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="m4.5 7.5 7.5 6 7.5-6" /></>) },
   { href: "/app/settings", label: "Profile", icon: icon(<><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></>) },
   { href: "/app/billing", label: "Plan", icon: icon(<><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h3" /></>) },
   { href: "/app/account", label: "Settings", icon: icon(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>) },
 ];
-const ADMIN = { href: "/admin", label: "Admin", icon: icon(<><path d="M12 3.5 19 6v5.5c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z" /><path d="m9 12 2 2 4-4" /></>) };
+const ADMIN = [
+  { href: "/app/directory", label: "Directory", icon: icon(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /><path d="M8.5 11h5M11 8.5v5" /></>) },
+  { href: "/admin", label: "Admin", icon: icon(<><path d="M12 3.5 19 6v5.5c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z" /><path d="m9 12 2 2 4-4" /></>) },
+];
+const MORE = icon(<path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.8" />);
 
 type User = { name: string; email: string };
 type Item = (typeof NAV)[number];
 
-export function AppShell({ user, isAdmin, children }: { user: User; isAdmin: boolean; children: React.ReactNode }) {
+
+
+export function AppShell({ user, isAdmin, startCompact, children }: { user: User; isAdmin: boolean; startCompact: boolean; children: React.ReactNode }) {
   const path = usePathname();
-  const nav = isAdmin ? [...NAV, ADMIN] : NAV;
+  const [compact, setCompact] = useState(startCompact);
+  const toggle = () => {
+    // A cookie, so the server draws the right width and nothing jumps on load.
+    document.cookie = `${SIDEBAR_COOKIE}=${compact ? "open" : "compact"}; path=/app; max-age=31536000; samesite=lax`;
+    setCompact(!compact);
+  };
+  const nav = isAdmin ? [...NAV, ...ADMIN] : NAV;
   const isActive = (href: string) => (href === "/app" ? path === "/app" || path.startsWith("/app/companies") : path.startsWith(href));
 
   return (
     <MotionRoot>
-      <div className="app-canvas flex flex-1 lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+      <div className={cx("app-canvas flex flex-1 lg:grid lg:transition-[grid-template-columns] lg:duration-200 lg:ease-[var(--ease-out)] motion-reduce:transition-none", compact ? "lg:grid-cols-[80px_minmax(0,1fr)]" : "lg:grid-cols-[252px_minmax(0,1fr)]")}>
         <aside className="sticky top-0 hidden h-svh p-3 pr-0 lg:block">
-          <div className="surface flex h-full flex-col rounded-2xl px-3 pb-3 pt-6">
-            <Link href="/app" aria-label="Joblessly, home" className="mb-7 px-3">
-              <Wordmark className="text-[19px]" />
-            </Link>
-            <SideNav items={nav} isActive={isActive} />
-            <div className="mt-auto space-y-3">
-              <Credits />
-              <AccountMenu user={user} placement="up" />
+          <div className="surface flex h-full flex-col rounded-2xl px-3 pb-3 pt-4">
+            <div className={cx("mb-5 flex items-center", compact ? "flex-col gap-2" : "justify-between pl-3")}>
+              <Link href="/app" aria-label="Joblessly, home" className="grid h-9 place-items-center">
+                {compact ? <Logo className="size-6" /> : <Wordmark className="text-[18px]" />}
+              </Link>
+              <button onClick={toggle} aria-expanded={!compact} aria-label={compact ? "Show sidebar" : "Hide sidebar"} title={compact ? "Show sidebar" : "Hide sidebar"} className="grid size-9 place-items-center rounded-[10px] text-muted transition-colors hover:bg-ink/[0.05] hover:text-ink">
+                {icon(<><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path d="M9 4.5v15" /></>)}
+              </button>
+            </div>
+            <SideNav items={nav} isActive={isActive} compact={compact} />
+            <div className="mt-auto space-y-2.5">
+              <GmailRow compact={compact} />
+              {!compact && <Credits />}
+              <AccountMenu user={user} compact={compact} />
             </div>
           </div>
         </aside>
@@ -62,21 +80,39 @@ export function AppShell({ user, isAdmin, children }: { user: User; isAdmin: boo
               </Link>
               <div className="ml-auto flex items-center gap-2">
                 <CreditsChip />
-                <MobileMenu items={nav} isActive={isActive} user={user} />
               </div>
             </div>
           </header>
-          <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-4 pb-16 pt-6 md:px-8 lg:px-8 lg:pt-9">
+          <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-4 pb-28 pt-5 md:px-8 lg:pb-8 lg:pt-8">
+            <GmailReturn />
             <PageTransition>{children}</PageTransition>
           </main>
         </div>
+        <TabBar items={nav} isActive={isActive} user={user} />
         <CallbackToasts />
       </div>
     </MotionRoot>
   );
 }
 
-function SideNav({ items, isActive, pillId = "side-pill" }: { items: Item[]; isActive: (href: string) => boolean; pillId?: string }) {
+/** Phones: the three pages people use daily, and everything else behind More. */
+function TabBar({ items, isActive, user }: { items: Item[]; isActive: (href: string) => boolean; user: User }) {
+  const main = items.slice(0, 3);
+  const tab = "flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors [&_svg]:size-[21px]";
+  return (
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-sheet px-3 pb-[calc(env(safe-area-inset-bottom)+0.4rem)] pt-1.5 lg:hidden">
+      {main.map((n) => (
+        <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cx(tab, isActive(n.href) ? "text-brand" : "text-muted")}>
+          {n.icon}
+          {n.label}
+        </Link>
+      ))}
+      <MobileMenu items={items} isActive={isActive} user={user} className={cx(tab, main.some((n) => isActive(n.href)) ? "text-muted" : "text-brand")} />
+    </nav>
+  );
+}
+
+function SideNav({ items, isActive, compact = false, pillId = "side-pill" }: { items: Item[]; isActive: (href: string) => boolean; compact?: boolean; pillId?: string }) {
   return (
     <nav aria-label="Main" className="flex flex-col gap-0.5">
       {items.map((n) => {
@@ -86,7 +122,9 @@ function SideNav({ items, isActive, pillId = "side-pill" }: { items: Item[]; isA
             key={n.href}
             href={n.href}
             aria-current={active ? "page" : undefined}
+            title={compact ? n.label : undefined}
             className={cx(
+              compact && "justify-center",
               "group relative isolate flex h-10 items-center gap-3 rounded-[10px] px-3 text-[14px] font-medium transition-colors duration-150",
               active ? "text-ink" : "text-muted hover:bg-ink/[0.04] hover:text-ink",
             )}
@@ -99,7 +137,7 @@ function SideNav({ items, isActive, pillId = "side-pill" }: { items: Item[]; isA
               />
             )}
             <span className={cx("transition-colors", active && "text-brand")}>{n.icon}</span>
-            {n.label}
+            <span className={cx(compact && "sr-only")}>{n.label}</span>
           </Link>
         );
       })}
@@ -107,7 +145,7 @@ function SideNav({ items, isActive, pillId = "side-pill" }: { items: Item[]; isA
   );
 }
 
-function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href: string) => boolean; user: User }) {
+function MobileMenu({ items, isActive, user, className }: { items: Item[]; isActive: (href: string) => boolean; user: User; className: string }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   const panel = useRef<HTMLDivElement>(null);
@@ -136,14 +174,12 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
   return (
     <>
       <button
-        aria-label="Open menu"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="chip grid size-10 place-items-center rounded-[10px]"
+        className={className}
       >
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
+        {MORE}
+        More
       </button>
       {mounted && createPortal(
       <AnimatePresence>
@@ -178,9 +214,9 @@ function MobileMenu({ items, isActive, user }: { items: Item[]; isActive: (href:
               </div>
               <SideNav items={items} isActive={isActive} pillId="drawer-pill" />
               <div className="mt-auto space-y-3">
+                <GmailRow />
                 <Credits />
-                <div className="h-px bg-line" />
-                <AccountMenu user={user} placement="up" />
+                <AccountMenu user={user} />
               </div>
             </motion.div>
           </div>
@@ -234,13 +270,12 @@ function CreditsChip() {
   );
 }
 
-function AccountMenu({ user, placement }: { user: User; placement: "up" | "down" }) {
+function AccountMenu({ user, compact = false }: { user: User; compact?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const initial = (user.name.trim()[0] ?? user.email[0] ?? "?").toUpperCase();
-  const up = placement === "up";
 
   useEffect(() => {
     if (!open) return;
@@ -268,13 +303,13 @@ function AccountMenu({ user, placement }: { user: User; placement: "up" | "down"
         aria-label={`Account: ${user.email}`}
         onClick={() => setOpen((o) => !o)}
         className={cx(
-          "flex items-center rounded-full transition-colors",
-          up ? "w-full gap-3 rounded-[10px] p-1.5 pr-3 text-left hover:bg-ink/[0.04]" : "ring-1 ring-line hover:ring-line-strong",
-          up && open && "chip-on",
+          "flex w-full items-center gap-3 rounded-[10px] p-1.5 text-left transition-colors hover:bg-ink/[0.04]",
+          compact ? "justify-center" : "pr-3",
+          open && "chip-on",
         )}
       >
         {avatar}
-        {up && (
+        {!compact && (
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-medium">{user.name}</span>
             <span className="block truncate text-[12px] text-muted">{user.email}</span>
@@ -284,25 +319,15 @@ function AccountMenu({ user, placement }: { user: User; placement: "up" | "down"
       <motion.div
         id={panelId}
         initial={false}
-        animate={open ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.97, y: up ? 4 : -4 }}
+        animate={open ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.97, y: 4 }}
         transition={{ duration: 0.16, ease: EASE_OUT }}
-        style={{ transformOrigin: up ? "bottom left" : "top right" }}
+        style={{ transformOrigin: "bottom left" }}
         inert={!open}
         className={cx(
-          "surface absolute z-40 w-64 rounded-xl p-1.5",
-          up ? "bottom-full left-0 mb-2" : "right-0 top-11",
+          "surface absolute bottom-full left-0 z-40 mb-2 w-56 rounded-xl p-1.5",
           !open && "pointer-events-none",
         )}
       >
-        {!up && (
-          <>
-            <div className="px-3 pb-2.5 pt-2">
-              <p className="truncate text-[14px] font-medium">{user.name}</p>
-              <p className="truncate text-[13px] text-muted">{user.email}</p>
-            </div>
-            <div className="my-1 h-px bg-line" />
-          </>
-        )}
         <Link href="/app/settings" className={item} onClick={() => setOpen(false)}>Profile</Link>
         <Link href="/app/billing" className={item} onClick={() => setOpen(false)}>Plan and credits</Link>
         <Link href="/app/account" className={item} onClick={() => setOpen(false)}>Settings</Link>

@@ -496,17 +496,22 @@ html.dark {
 
 .app-canvas { background: var(--app-bg); }
 
-.surface {
+@utility surface {
   background: var(--color-sheet);
   box-shadow: 0 0 0 1px var(--surface-line), 0 1px 2px rgb(17 24 39 / 0.04);
 }
-.tile {
+@utility tile {
   background: var(--tile-bg);
   box-shadow: 0 0 0 1px var(--surface-line);
   transition: box-shadow 150ms var(--ease-out);
 }
-a.tile:hover, .tile-hover:hover {
+a.tile:hover {
   box-shadow: 0 0 0 1px var(--color-line-strong);
+}
+@utility tile-hover {
+  &:hover {
+    box-shadow: 0 0 0 1px var(--color-line-strong);
+  }
 }
 .chip {
   background: var(--color-sheet);
@@ -647,4 +652,14 @@ a.tile:hover, .tile-hover:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   .faq::details-content { transition: none; }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+.sheet {
+  animation: sheet-up 280ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet { animation: fade 200ms ease both; }
 }

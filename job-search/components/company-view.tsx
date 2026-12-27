@@ -116,7 +116,7 @@ export function CompanyView() {
           <ul className="space-y-2 text-[14px]">
             {emails.map((e) => (
               <li key={e.id}>
-                <Link href={`/app/emails/${e.id}`} className="tile tile-hover flex items-center justify-between gap-3 rounded-xl px-4 py-3">
+                <Link href={`/app/emails?open=${e.id}`} className="tile tile-hover flex items-center justify-between gap-3 rounded-xl px-4 py-3">
                   <span className="min-w-0 truncate">
                     <span className="font-semibold">{e.subject}</span> <span className="text-muted">to {e.toAddress}</span>
                     {e.error && <span className="block truncate text-[13px] text-muted">{e.error}</span>}
@@ -311,7 +311,7 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
         header: "Contact",
         cell: (c) => {
           const r = c.row.original;
-          return <span className="tabular font-semibold text-ink">{r.kind === "phone" ? <a href={`tel:${r.value}`}>{formatPhone(r.value)}</a> : r.value}</span>;
+          return <span className="tabular font-semibold text-ink max-md:[overflow-wrap:anywhere]">{r.kind === "phone" ? <a href={`tel:${r.value}`}>{formatPhone(r.value)}</a> : r.value}</span>;
         },
       }),
       col.accessor("label", { header: "Type", cell: (c) => c.getValue() ?? (c.row.original.kind === "phone" ? "Phone" : "Email") }),
@@ -321,10 +321,10 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
           const r = c.row.original;
           if (r.source === "pattern") return "Mail server found";
           if (r.source === "import") return "Your import";
-          if (r.source === "web" && r.sourceUrl) return <a className="block max-w-[220px] truncate underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer" title={r.sourceUrl}>Web: {new URL(r.sourceUrl).hostname.replace(/^www\./, "")}</a>;
+          if (r.source === "web" && r.sourceUrl) return <a className="block max-w-[150px] truncate underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer" title={r.sourceUrl}>Web: {new URL(r.sourceUrl).hostname.replace(/^www\./, "")}</a>;
           if (!r.sourceUrl) return "Website";
           const path = new URL(r.sourceUrl).pathname;
-          return <a className="block max-w-[220px] truncate underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer" title={r.sourceUrl}>{path === "/" ? "Home page" : path}</a>;
+          return <a className="block max-w-[150px] truncate underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer" title={r.sourceUrl}>{path === "/" ? "Home page" : path}</a>;
         },
       }),
       col.accessor("confidence", {
@@ -340,7 +340,7 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
         id: "act",
         header: () => <span className="sr-only">Action</span>,
         cell: (c) => (
-          <span className="flex items-center gap-3">
+          <span className="flex items-center gap-3 md:flex-col md:items-start md:gap-1">
             {c.row.original.kind === "email" && (
               <Button tone="outline" size="sm" onClick={() => onEmail(c.row.original.value)}>
                 Write email
@@ -358,13 +358,13 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
   if (rows.length === 0) return <Empty>No emails yet. Search the web below, or try Google.</Empty>;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[580px] text-left text-[14px]">
-        <thead>
+    <div className="relative md:overflow-x-auto md:px-px">
+      <table className="w-full text-left text-[14px] max-md:block md:min-w-[580px]">
+        <thead className="max-md:block">
           {table.getHeaderGroups().map((hg) => (
-            <tr key={hg.id} className="border-b border-line text-[13px] text-muted">
+            <tr key={hg.id} className="border-b border-line text-[13px] text-muted max-md:block">
               {hg.headers.map((h) => (
-                <th key={h.id} className="whitespace-nowrap py-2.5 pr-4 font-semibold">
+                <th key={h.id} className={cx("whitespace-nowrap py-2.5 pr-3 font-semibold last:pr-0", h.column.id === "confidence" ? "max-md:block" : "max-md:hidden")}>
                   {h.column.getCanSort() ? (
                     <button onClick={h.column.getToggleSortingHandler()} className="hover:text-ink">
                       {flexRender(h.column.columnDef.header, h.getContext())}
@@ -379,11 +379,11 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
             </tr>
           ))}
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody className="divide-y divide-line max-md:block">
           {table.getRowModel().rows.map((r) => (
-            <tr key={r.id}>
+            <tr key={r.id} className="max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:py-4">
               {r.getAllCells().map((c) => (
-                <td key={c.id} className="py-3 pr-4 text-muted">{flexRender(c.column.columnDef.cell, c.getContext())}</td>
+                <td key={c.id} className={cx("py-3 pr-3 text-muted last:pr-0 max-md:p-0", (c.column.id === "value" || c.column.id === "act") && "max-md:basis-full")}>{flexRender(c.column.columnDef.cell, c.getContext())}</td>
               ))}
             </tr>
           ))}
@@ -511,7 +511,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
           <p className="text-[14px] font-semibold" role="alert">
             {sendError.message}{" "}
             {sendError.code === "quota_exceeded" && <Link href="/app/billing" className="underline underline-offset-4">See plans</Link>}
-            {sendError.code === "gmail_not_connected" && <Link href="/app/account#gmail" className="underline underline-offset-4">Connect Gmail</Link>}
+            {sendError.code === "gmail_not_connected" && <Link href="/app/emails" className="underline underline-offset-4">Connect Gmail</Link>}
             {sendError.code === "no_resume" && <Link href="/app/settings" className="underline underline-offset-4">Go to Profile</Link>}
           </p>
         )}
@@ -526,7 +526,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
           {!draftId && <span className="text-[13px] text-muted">Draft first, then edit and send.</span>}
           {gmail.data && !gmail.data.canSend && (
             <span className="text-[13px] text-muted">
-              Gmail isn&rsquo;t connected. <Link href="/app/account#gmail" className="font-semibold text-ink underline underline-offset-4">Connect it</Link>
+              Gmail isn&rsquo;t connected. <Link href="/app/emails" className="font-semibold text-ink underline underline-offset-4">Connect it</Link>
             </span>
           )}
         </div>

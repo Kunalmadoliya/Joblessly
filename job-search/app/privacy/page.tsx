@@ -54,7 +54,7 @@ export default function Page() {
         <h2>The shared company directory</h2>
         <p>
           When you search a company, its public details (name, website, a short description, and HR mailboxes or phone numbers listed on its own website) are saved
-          so one search serves everyone, and may appear in a directory for paying users. We never share who you are, your notes, your emails, your outcomes, or
+          so one search serves everyone. We never share who you are, your notes, your emails, your outcomes, or
           anything from your Gmail. Counts like &ldquo;added by 5 job seekers&rdquo; appear only when at least 3 people contributed. Companies can ask us to remove
           their contacts at any time.
         </p>

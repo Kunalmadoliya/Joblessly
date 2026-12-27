@@ -335,3 +335,20 @@ export function TextLink({className, ...p}: ComponentProps<typeof Link>) {
     />
   );
 }
+
+const AVATAR = ["gloss-sky", "gloss-violet", "gloss-mint", "gloss-sun"];
+export function CompanyAvatar({name, className}: {name: string; className?: string}) {
+  const letter = name.trim()[0]?.toUpperCase() ?? "?";
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        "gloss grid size-9 shrink-0 place-items-center rounded-[10px] text-[14px] font-semibold",
+        AVATAR[letter.charCodeAt(0) % AVATAR.length],
+        className,
+      )}
+    >
+      {letter}
+    </span>
+  );
+}

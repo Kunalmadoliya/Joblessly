@@ -5,8 +5,9 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
-import { authClient, useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
+import { DisconnectDialog, GmailMark, useConnectGmail, useInboxSorting } from "./gmail";
 import { keys, useGmail, useMemories, useProfile, type CandidateType, type Profile, type ProfileFields } from "@/lib/client/queries";
 import { confirmResume, ResumeNeedsConfirmation, uploadResume } from "@/lib/client/resume-upload";
 import { timeAgo } from "./format";
@@ -14,8 +15,6 @@ import { profileFormInput } from "@/lib/validators";
 import { EASE_OUT, Segmented } from "./motion";
 import { Button, Empty, FieldError, Label, PageHeader, Panel, cx, inputCls, textareaCls } from "./ui";
 
-const SEND = "https://www.googleapis.com/auth/gmail.send";
-const MODIFY = "https://www.googleapis.com/auth/gmail.modify";
 
 export function Settings() {
   const profile = useProfile();
@@ -549,102 +548,53 @@ function Memories() {
   );
 }
 
-function Row({ on, title, hint, action }: { on: boolean; title: string; hint: string; action: React.ReactNode }) {
-  return (
-    <li className="tile flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-4">
-      <span aria-hidden className={cx("grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold", on ? "bg-good text-white" : "border border-line-strong bg-sheet")}>{on ? "✓" : ""}</span>
-      <div className="min-w-0 flex-1 basis-[13rem]">
-        <p className="text-[15px] font-semibold">{title}</p>
-        <p className="mt-0.5 text-[13px] text-muted">{hint}</p>
-      </div>
-      <div className="shrink-0 pl-10 sm:pl-0">{action}</div>
-    </li>
-  );
-}
-
 export function GmailPanel() {
   const { data: g } = useGmail();
-  const qc = useQueryClient();
-  const [error, setError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState(false);
-
-  const link = async (scopes: string[]) => {
-    setError(null);
-    const res = await authClient.linkSocial({
-      provider: "google",
-      scopes,
-      callbackURL: "/app/account#gmail",
-      additionalParams: { prompt: "select_account consent" },
-    });
-    if (res.error) setError(res.error.message ?? "Google didn't connect. Try again.");
-  };
-  const toggle = useMutation({
-    mutationFn: (enabled: boolean) => api("/api/inbox/enable", { method: "POST", json: { enabled } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.gmail }),
-    onError: (e) => setError(e.message),
-  });
-  const disconnect = useMutation({
-    mutationFn: () => api("/api/gmail/disconnect", { method: "POST" }),
-    onSuccess: () => {
-      setConfirm(false);
-      qc.invalidateQueries({ queryKey: keys.gmail });
-      qc.invalidateQueries({ queryKey: ["inbox"] });
-    },
-    onError: (e) => setError(e.message),
-  });
+  const connect = useConnectGmail();
+  const sorting = useInboxSorting();
+  const [asking, setAsking] = useState(false);
+  const error = connect.error ?? sorting.error;
+  const connected = g?.canSend === true;
 
   return (
-    <Panel id="gmail" className="flex scroll-mt-24 flex-col" title="Gmail" description="Connect it to send emails from your own address.">
+    <Panel id="gmail" className="scroll-mt-24" title="Gmail" description="Send from your own address and see company replies here.">
       {!g ? null : !g.googleConfigured ? (
         <Empty>Google sign-in isn&rsquo;t set up on this server yet.</Empty>
       ) : (
-        <>
-          <ul className="space-y-3">
-            <Row
-              on={g.canSend}
-              title="Send emails you approve"
-              hint="Only when you press Send."
-              action={g.canSend ? <span className="text-[13px] font-semibold text-good">Connected</span> : <Button size="sm" onClick={() => link([SEND])}>Connect Gmail</Button>}
-            />
-            <Row
-              on={g.inboxSyncEnabled}
-              title="Sort company replies"
-              hint="Labels company replies. Never deletes mail."
-              action={
-                !g.canRead ? (
-                  <Button tone="outline" size="sm" onClick={() => link([SEND, MODIFY])}>Allow inbox access</Button>
-                ) : (
-                  <label className="flex items-center gap-2.5 text-[13px] font-semibold">
-                    <input type="checkbox" className="size-4 accent-[var(--color-brand)]" checked={g.inboxSyncEnabled} disabled={toggle.isPending} onChange={(e) => toggle.mutate(e.target.checked)} />
-                    {g.inboxSyncEnabled ? "On" : "Turn on"}
-                  </label>
-                )
-              }
-            />
-          </ul>
-          <p className="mt-auto flex items-start gap-2 pt-6 text-[13px] text-muted">
-            <svg viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
-            </svg>
-            We keep only sender, subject and preview. Never attachments or passwords.
-          </p>
-          {(g.canSend || g.canRead) &&
-            (confirm ? (
-              <div className="tile mt-4 rounded-xl p-4 text-[13px]">
-                <p className="font-semibold">Disconnect Gmail and delete the sorted mail data we keep?</p>
-                <div className="mt-3 flex gap-2">
-                  <Button size="sm" disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>{disconnect.isPending ? "Removing…" : "Disconnect and delete"}</Button>
-                  <Button tone="ghost" size="sm" onClick={() => setConfirm(false)}>Keep connected</Button>
-                </div>
-              </div>
+        <div className="space-y-3">
+          <div className="tile flex flex-wrap items-center gap-3 rounded-xl p-4">
+            <GmailMark className="size-6 shrink-0" />
+            <div className="min-w-44 flex-1">
+              <p className="text-[14.5px] font-medium">{connected ? "Connected" : "Not connected"}</p>
+              <p className="text-[13px] text-muted">Nothing is sent until you press Send.</p>
+            </div>
+            {connected ? (
+              <Button tone="outline" size="sm" onClick={() => setAsking(true)}>Disconnect</Button>
             ) : (
-              <button className="mt-4 text-[13px] font-semibold text-muted underline underline-offset-4 hover:text-ink" onClick={() => setConfirm(true)}>
-                Disconnect Gmail and delete mail data
-              </button>
-            ))}
-        </>
+              <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>{connect.isPending ? "Opening…" : "Connect Gmail"}</Button>
+            )}
+          </div>
+          {connected && (
+            <div className="tile flex flex-wrap items-center gap-3 rounded-xl p-4">
+              <div className="min-w-0 flex-1">
+                <p className="text-[14.5px] font-medium">Sort company replies</p>
+                <p className="text-[13px] text-muted">Labels replies and job alerts. Never deletes mail.</p>
+              </div>
+              {g.canRead ? (
+                <label className="flex items-center gap-2.5 text-[13px] font-medium">
+                  <input type="checkbox" className="size-4 accent-[var(--color-brand)]" checked={g.inboxSyncEnabled} disabled={sorting.isPending} onChange={(e) => sorting.mutate(e.target.checked)} />
+                  {g.inboxSyncEnabled ? "On" : "Off"}
+                </label>
+              ) : (
+                <Button tone="outline" size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>Allow inbox access</Button>
+              )}
+            </div>
+          )}
+          <p className="px-1 pt-1 text-[13px] text-muted">For sorting, we keep only the sender, subject and preview. Never attachments or passwords.</p>
+        </div>
       )}
-      {error && <p className="mt-4 text-[13px] font-semibold" role="alert">{error}</p>}
+      {error && <p className="mt-4 text-[13px] font-medium" role="alert">{error.message}</p>}
+      {asking && <DisconnectDialog onClose={() => setAsking(false)} />}
     </Panel>
   );
 }

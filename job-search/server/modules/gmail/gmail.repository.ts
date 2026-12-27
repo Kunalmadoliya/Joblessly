@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { account, autopilotSettings, classificationFeedback, followUps, inboxMessages, replyEvents, senderMemory, userProfiles } from "@/lib/db/schema";
+import { account, autopilotSettings, classificationFeedback, emails, followUps, inboxMessages, replyEvents, senderMemory, userProfiles } from "@/lib/db/schema";
 
 export async function findGoogleAccount(userId: string) {
   const row = await db.query.account.findFirst({
@@ -29,7 +29,7 @@ export async function setNeedsReconnect(userId: string, value: boolean) {
   }
 }
 
-export async function forgetGmail(userId: string, accountId: string | null) {
+export async function forgetGmail(userId: string, accountId: string | null, deleteEmails = false) {
   await db.transaction(async (tx) => {
     if (accountId) {
       await tx
@@ -42,6 +42,7 @@ export async function forgetGmail(userId: string, accountId: string | null) {
     await tx.delete(classificationFeedback).where(eq(classificationFeedback.userId, userId));
     await tx.delete(senderMemory).where(eq(senderMemory.userId, userId));
     await tx.delete(replyEvents).where(eq(replyEvents.userId, userId));
+    if (deleteEmails) await tx.delete(emails).where(eq(emails.userId, userId));
     await tx.update(autopilotSettings).set({ enabled: false }).where(eq(autopilotSettings.userId, userId));
     await tx
       .update(followUps)
