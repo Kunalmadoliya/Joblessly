@@ -30,6 +30,24 @@ describe("verifyWebContacts", () => {
     expect(out[0].confidence).toBe(65);
   });
 
+  it("takes the country code the page writes, not the one the search model guessed", async () => {
+    const out = await verifyWebContacts(
+      [phone("+17275128646", "7275128646", "https://nimittech.com/contact")],
+      who,
+      pages({ "https://nimittech.com/contact": "📞 Call Us +91 7275128646 Available during business hours" }),
+    );
+    expect(out.map((c) => c.value)).toEqual(["+917275128646"]);
+  });
+
+  it("reads the country code off the page even when the text runs together", async () => {
+    const out = await verifyWebContacts(
+      [phone("+17275128646", "7275128646", "https://nimittech.com/contact")],
+      who,
+      pages({ "https://nimittech.com/contact": "WhatsApp+91 7275128646Message us" }),
+    );
+    expect(out.map((c) => c.value)).toEqual(["+917275128646"]);
+  });
+
   it("drops a number the cited page does not contain", async () => {
     const out = await verifyWebContacts(
       [phone("+919876543210", "9876543210", "https://nimittech.com/contact")],

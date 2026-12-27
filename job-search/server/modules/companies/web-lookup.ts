@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 import OpenAI from "openai";
-import { parsePhoneNumberFromString } from "libphonenumber-js";
+import { findPhoneNumbersInText, parsePhoneNumberFromString } from "libphonenumber-js";
 import { z } from "zod";
 import { isJunkEmail, labelForEmail } from "./crawler/contact-extractor";
 import { normalizeDomain } from "./crawler/domain";
@@ -143,9 +143,25 @@ export async function verifyWebContacts(
       if (!tokens.some((t) => near.includes(t))) continue;
     }
     const confidence = own ? Math.min(90, c.contact.confidence + 10) : Math.max(30, c.contact.confidence - 10);
+    if (c.contact.kind === "phone") {
+      const value = phoneAsWritten(text, flat, at, c.needle);
+      if (value) out.push({ ...c.contact, value, confidence });
+      continue;
+    }
     out.push({ ...c.contact, confidence });
   }
   return out;
+}
+
+// The search model reformats numbers and can get the country code wrong (a page's
+// "+91 7275128646" came back as "+1 727 512 8646"). Take the number as the page writes it.
+function phoneAsWritten(text: string, flat: string, at: number, national: string): string | null {
+  for (const m of findPhoneNumbersInText(text, "IN")) {
+    if (String(m.number.nationalNumber) === national && m.number.isValid()) return m.number.number;
+  }
+  const cc = /\+(\d{1,3})$/.exec(flat.slice(Math.max(0, at - 4), at))?.[1];
+  const p = parsePhoneNumberFromString(cc ? `+${cc}${national}` : national, "IN");
+  return p?.isValid() ? p.number : null;
 }
 
 async function fetchPageText(url: string): Promise<string | null> {
@@ -154,7 +170,14 @@ async function fetchPageText(url: string): Promise<string | null> {
   const $ = cheerio.load(page.html);
   $("script, style, noscript, svg").remove();
   const tels = $("a[href^='tel:'], a[href^='mailto:']").map((_, el) => $(el).attr("href") ?? "").get().join(" ");
-  return `${$("body").text()} ${tels}`;
+  const text = $("body")
+    .find("*")
+    .contents()
+    .filter((_, n) => n.type === "text")
+    .map((_, n) => $(n).text())
+    .get()
+    .join(" ");
+  return `${text} ${tels}`;
 }
 
 export const webContactsToRows = (found: WebContact[]) =>
