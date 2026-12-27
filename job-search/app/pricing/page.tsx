@@ -33,23 +33,23 @@ export default function PricingPage() {
   };
   return (
     <LandingShell jsonLd={[crumbs, faqLd(FAQ)]}>
-      <section className="mx-auto max-w-[1180px] px-5 pt-14 md:pt-20">
-        <h1 className="hero-type text-center text-[clamp(2.4rem,5.4vw,4.2rem)]">Start free. Pay when it works.</h1>
-        <div className="mt-12">
-          <PlanCards full />
+      <section className="mx-auto max-w-[1080px] px-5 pt-14 md:pt-20">
+        <h1 className="hero-type text-center text-[clamp(2rem,4.6vw,2.75rem)]">Start free. Pay when it works.</h1>
+        <div className="mt-11">
+          <PlanCards />
         </div>
-        <p className="mt-8 text-center text-[15px] text-muted">
-          <span className="font-semibold text-ink">On every plan:</span> {PLAN_INCLUDES.join(", ")}.
+        <p className="mx-auto mt-7 max-w-[70ch] text-center text-[14px] text-muted">
+          <span className="font-medium text-ink">On every plan:</span> {PLAN_INCLUDES.join(", ")}.
         </p>
       </section>
-      <section className="mx-auto max-w-[1000px] px-5 pt-28 md:pt-36">
-        <Heading lines={["What uses a credit"]} />
-        <div className="reveal mt-12 rounded-[32px] bg-sheet p-6 md:p-9">
+      <section className="mx-auto max-w-[1080px] px-5 pt-24 md:pt-[120px]">
+        <Heading title="What uses a credit" />
+        <div className="reveal mt-9 rounded-[18px] border border-line bg-sheet p-5 md:p-7">
           <CreditUnitsTable />
         </div>
       </section>
-      <section className="px-5 pt-28 md:pt-36">
-        <Heading lines={["Before you pay"]} />
+      <section className="px-5 pt-24 md:pt-[120px]">
+        <Heading title="Before you pay" />
         <FaqList items={FAQ} />
       </section>
     </LandingShell>

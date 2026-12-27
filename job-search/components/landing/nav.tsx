@@ -28,9 +28,9 @@ export function LandingNav() {
       <div className="sticky top-3 z-30 px-3">
         <header className="ld-nav" data-compact={compact || undefined}>
           <Link href="/" aria-label="Joblessly home">
-            <Wordmark className="text-[21px]" />
+            <Wordmark className="text-[19px]" />
           </Link>
-          <nav className="hidden items-center gap-1 text-[14.5px] md:flex" aria-label="Main">
+          <nav className="hidden items-center gap-1 text-[14px] md:flex" aria-label="Main">
             {LINKS.map(([label, href]) => (
               <Link key={href} href={href} className="rounded-full px-3.5 py-2 text-muted transition-colors hover:text-ink">
                 {label}
@@ -38,10 +38,10 @@ export function LandingNav() {
             ))}
           </nav>
           <div className="flex items-center gap-1">
-            <Link href="/sign-in" className="rounded-full px-3 py-2 text-[14.5px] text-muted transition-colors hover:text-ink sm:px-4">
+            <Link href="/sign-in" className="rounded-full px-3 py-2 text-[14px] text-muted transition-colors hover:text-ink sm:px-4">
               Log in
             </Link>
-            <Link href="/sign-up" className="flex h-11 items-center rounded-full bg-brand px-5 text-[14.5px] font-semibold text-on-brand transition-[background-color,transform] duration-150 hover:bg-brand-soft active:scale-[0.97]">
+            <Link href="/sign-up" className="flex h-10 items-center rounded-full bg-brand px-[18px] text-[14px] font-medium text-on-brand transition-[background-color,transform] duration-150 hover:bg-brand-soft active:scale-[0.97]">
               Sign up
             </Link>
           </div>
