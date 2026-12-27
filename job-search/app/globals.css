@@ -629,3 +629,22 @@ a.tile:hover, .tile-hover:hover {
 @media (prefers-reduced-motion: reduce) {
   .bl-scene, .bl-scene * { animation: none !important; }
 }
+
+/* Smooth open/close for <details class="faq">. Browsers without ::details-content just snap. */
+:root {
+  interpolate-size: allow-keywords;
+}
+.faq::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size 320ms var(--ease-out), content-visibility 320ms allow-discrete;
+}
+.faq[open]::details-content {
+  block-size: auto;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq::details-content { transition: none; }
+}
