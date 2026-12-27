@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { DisconnectDialog, GmailMark, useConnectGmail, useInboxSorting } from "./gmail";
 import { keys, useGmail, useMemories, useProfile, type CandidateType, type Profile, type ProfileFields } from "@/lib/client/queries";
 import { confirmResume, ResumeNeedsConfirmation, uploadResume } from "@/lib/client/resume-upload";
@@ -557,7 +558,7 @@ export function GmailPanel() {
   const connected = g?.canSend === true;
 
   return (
-    <Panel id="gmail" className="scroll-mt-24" title="Gmail" description="Send from your own address and see company replies here.">
+    <Panel id="gmail" className="scroll-mt-24" title="Gmail" description={INBOX_ACCESS ? "Send from your own address and see company replies here." : "Send from your own address. Replies come to your Gmail."}>
       {!g ? null : !g.googleConfigured ? (
         <Empty>Google sign-in isn&rsquo;t set up on this server yet.</Empty>
       ) : (
@@ -574,7 +575,7 @@ export function GmailPanel() {
               <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>{connect.isPending ? "Opening…" : "Connect Gmail"}</Button>
             )}
           </div>
-          {connected && (
+          {INBOX_ACCESS && connected && (
             <div className="tile flex flex-wrap items-center gap-3 rounded-xl p-4">
               <div className="min-w-0 flex-1">
                 <p className="text-[14.5px] font-medium">Sort company replies</p>
@@ -590,7 +591,7 @@ export function GmailPanel() {
               )}
             </div>
           )}
-          <p className="px-1 pt-1 text-[13px] text-muted">For sorting, we keep only the sender, subject and preview. Never attachments or passwords.</p>
+          <p className="px-1 pt-1 text-[13px] text-muted">{INBOX_ACCESS ? "For sorting, we keep only the sender, subject and preview. Never attachments or passwords." : "Joblessly can only send. It can’t read your inbox."}</p>
         </div>
       )}
       {error && <p className="mt-4 text-[13px] font-medium" role="alert">{error.message}</p>}

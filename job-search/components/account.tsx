@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "@/lib/auth-client";
 import { AutopilotPanel } from "./autopilot";
+import { DeleteAccount } from "./delete-account";
 import { GmailPanel } from "./settings";
 import { ShareButton } from "./share";
 import { ThemeToggle } from "./theme-toggle";
@@ -46,6 +47,7 @@ export function AccountSettings() {
             >
               Sign out
             </Button>
+            <DeleteAccount />
           </div>
         </Panel>
         <Panel title="Appearance" description="Light by default. System matches your device.">

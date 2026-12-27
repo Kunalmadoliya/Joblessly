@@ -1,8 +1,9 @@
 import "server-only";
 import { setTimeout as sleep } from "node:timers/promises";
-import { getAuth, GMAIL_SCOPES } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { features } from "@/lib/env";
+import { allowsRead, allowsSend } from "@/lib/gmail-scopes";
 import { keys } from "@/server/cache/keys";
 import { cacheDel, cacheGet, cacheSet, tryLock } from "@/server/cache/redis-safe";
 import * as api from "@/server/integrations/gmail-api";
@@ -37,13 +38,12 @@ const tokens = createTokenProvider({
 
 export async function gmailAccess(userId: string) {
   const [acc, settings] = await Promise.all([findGoogleAccount(userId), findGmailSettings(userId)]);
-  const scopes = acc?.scope?.split(/[ ,]+/) ?? [];
   const needsReconnect = settings?.gmailNeedsReconnect ?? false;
   return {
     accountId: acc?.id ?? null,
     needsReconnect,
-    canSend: !needsReconnect && (scopes.includes(GMAIL_SCOPES.send) || scopes.includes(GMAIL_SCOPES.modify)),
-    canRead: !needsReconnect && scopes.includes(GMAIL_SCOPES.modify),
+    canSend: !needsReconnect && allowsSend(acc?.scope),
+    canRead: !needsReconnect && allowsRead(acc?.scope),
   };
 }
 
@@ -60,8 +60,7 @@ export async function gmailStatus(userId: string) {
 
 async function tokenFor(userId: string, need: "send" | "modify"): Promise<string> {
   const acc = await findGoogleAccount(userId);
-  const scopes = acc?.scope?.split(/[ ,]+/) ?? [];
-  const allowed = need === "send" ? scopes.includes(GMAIL_SCOPES.send) || scopes.includes(GMAIL_SCOPES.modify) : scopes.includes(GMAIL_SCOPES.modify);
+  const allowed = need === "send" ? allowsSend(acc?.scope) : allowsRead(acc?.scope);
   if (!acc || !allowed) throw new GmailNotConnected(need);
   try {
     return await tokens.getAccessToken(userId);

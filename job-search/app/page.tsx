@@ -38,7 +38,7 @@ const FAQ: QA[] = [
   },
   {
     q: "What do you keep from my Gmail?",
-    a: "For mail we sort: the sender, the subject and Gmail's one-line preview. Full messages aren't stored, though AI may read one once to tell what it is. Disconnect Gmail and we delete the mail data we kept.",
+    a: "Nothing from your inbox. Joblessly can only send the emails you approve, and it can't read your mail. We keep a copy of the emails you write in Joblessly, and you can delete them when you disconnect Gmail.",
   },
 ];
 

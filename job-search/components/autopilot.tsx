@@ -28,7 +28,7 @@ const useReviewQueue = (enabled: boolean) =>
 
 export function AutopilotPanel() {
   const { data } = useAutopilot();
-  if (!data?.available) return null;
+  if (!data?.available || (!data.canForward && !data.canScan)) return null;
   const locked = data.jobsPerMonth === 0;
   return (
     <Panel

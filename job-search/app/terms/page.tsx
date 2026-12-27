@@ -18,7 +18,7 @@ export default function Page() {
         <h2>What Joblessly does</h2>
         <p>
           Joblessly finds contact details that companies publish, helps you write emails, sends the emails you approve from your own Gmail, and tracks your calls
-          and replies. We do not guarantee that any contact is correct or that any company will reply or hire you.
+          and follow-ups. We do not guarantee that any contact is correct or that any company will reply or hire you.
         </p>
       </section>
 

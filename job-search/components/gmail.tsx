@@ -7,9 +7,8 @@ import { createPortal } from "react-dom";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
 import { keys, useGmail, type GmailStatus } from "@/lib/client/queries";
+import { CONNECT_SCOPES, INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { Button, cx } from "./ui";
-
-const SCOPES = ["https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/gmail.modify"];
 
 export function GmailMark({ className }: { className?: string }) {
   return (
@@ -23,7 +22,7 @@ export function GmailMark({ className }: { className?: string }) {
   );
 }
 
-/** One consent screen covers sending and reading. Google brings the user back to the page they started on. */
+/** Google brings the user back to the page they started on. */
 export function useConnectGmail() {
   const path = usePathname();
   return useMutation({
@@ -31,10 +30,11 @@ export function useConnectGmail() {
       const back = `${path}?gmail=back`;
       const res = await authClient.linkSocial({
         provider: "google",
-        scopes: SCOPES,
+        scopes: CONNECT_SCOPES,
         callbackURL: back,
         errorCallbackURL: back,
-        additionalParams: { prompt: "select_account consent" },
+        // Without the last one, Google adds back everything this person allowed before.
+        additionalParams: { prompt: "select_account consent", include_granted_scopes: "false" },
       });
       if (res.error) throw new Error(res.error.message ?? "Google didn't connect. Try again.");
     },
@@ -49,7 +49,7 @@ export function useInboxSorting() {
   });
 }
 
-/** Runs once when Google sends the user back: turns on reply sorting, or says what is still missing. */
+/** Runs once when Google sends the user back: turns on reply sorting if it is allowed, or says what is still missing. */
 export function GmailReturn() {
   const params = useSearchParams();
   const path = usePathname();
@@ -67,11 +67,11 @@ export function GmailReturn() {
       if (g?.canRead && !g.inboxSyncEnabled) await api("/api/inbox/enable", { method: "POST", json: { enabled: true } }).catch(() => undefined);
       await qc.invalidateQueries({ queryKey: keys.gmail });
       setNote(
-        g?.canRead && g.canSend
+        g?.canSend && (g.canRead || !INBOX_ACCESS)
           ? "Gmail is connected."
           : g?.canSend
             ? "You can send, but replies won't show up. Connect again and tick the box that lets Joblessly read mail."
-            : "Gmail wasn't connected. Try again and tick both boxes on Google's screen.",
+            : `Gmail wasn't connected. Try again and tick ${INBOX_ACCESS ? "both boxes" : "the box that lets Joblessly send email"} on Google's screen.`,
       );
       router.replace(path, { scroll: false });
     })();
@@ -154,7 +154,7 @@ export function DisconnectDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="p-6">
         <h2 id="disconnect-title" className="text-[17px] font-semibold tracking-[-0.01em]">Disconnect Gmail?</h2>
-        <p className="mt-1.5 text-[14px] text-muted">Joblessly stops reading and sending, and deletes the replies and job alerts it sorted.</p>
+        <p className="mt-1.5 text-[14px] text-muted">{INBOX_ACCESS ? "Joblessly stops reading and sending, and deletes the replies and job alerts it sorted." : "Joblessly stops sending from your Gmail, and Google removes its access."}</p>
         <label className="tile mt-5 flex cursor-pointer items-start gap-3 rounded-xl p-4">
           <input type="checkbox" checked={wipe} onChange={(e) => setWipe(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[var(--color-brand)]" />
           <span>

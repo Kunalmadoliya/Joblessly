@@ -12,6 +12,7 @@ import { findEmail, findUserName } from "@/server/modules/emails/emails.reposito
 import { guardSend, recordBounce } from "@/server/modules/emails/send-guard";
 import { addSuppression, isSuppressed, otherEmailContacts } from "@/server/modules/emails/send-guard.repository";
 import { SEND_RULES } from "@/server/modules/emails/send-rules";
+import { gmailAccess } from "@/server/modules/gmail/gmail.service";
 import { ensureEntry, logActivity, moveEntry } from "@/server/modules/pipeline/pipeline.service";
 import { findEntry } from "@/server/modules/pipeline/pipeline.repository";
 import { autoMoveAllowed, type ReplyOutcome } from "@/server/modules/pipeline/transitions";
@@ -48,8 +49,9 @@ export async function replyTrackingOn(userId: string) {
   return features.gmailSync() && (await hasFeature(userId, "replyTracking"));
 }
 
+/** Without inbox access we can't tell whether the company already answered, so nothing is sent by itself. */
 async function followUpsOn(userId: string) {
-  return features.gmailSync() && (await hasFeature(userId, "autoFollowUp"));
+  return features.gmailSync() && (await gmailAccess(userId)).canRead && (await hasFeature(userId, "autoFollowUp"));
 }
 
 const LABEL_FOR_OUTCOME: Record<ReplyOutcome, ReplyLabel> = {

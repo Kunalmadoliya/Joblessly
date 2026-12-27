@@ -26,7 +26,7 @@ export async function remindFollowUps() {
     .where(and(eq(pipelineEntries.status, "awaiting"), isNotNull(pipelineEntries.nextFollowUpAt), lt(pipelineEntries.nextFollowUpAt, new Date())));
   for (const d of due) {
     await db.update(pipelineEntries).set({ nextFollowUpAt: new Date(Date.now() + 5 * 86_400_000) }).where(eq(pipelineEntries.id, d.id));
-    await logActivity(d.userId, d.id, "note", "No reply yet. Time to follow up.");
+    await logActivity(d.userId, d.id, "note", "Time to follow up.");
     await publish(d.userId, { type: "followup.due", entryId: d.id, companyName: d.name });
   }
   return { due: due.length };

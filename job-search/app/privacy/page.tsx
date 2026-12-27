@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy policy", alternates: { canon
 
 export default function Page() {
   return (
-    <LegalPage title="Privacy policy" updated="20 December 2026">
+    <LegalPage title="Privacy policy" updated="27 December 2026">
       <section>
         <p>
           Joblessly (&ldquo;we&rdquo;) helps job seekers find the HR emails and phone numbers companies publish, write emails, and send them from their own Gmail.
@@ -26,27 +26,35 @@ export default function Page() {
 
       <section>
         <h2>Gmail data</h2>
-        <p>If you connect Gmail, you choose what to allow:</p>
+        <p>
+          If you connect Gmail, we ask Google for one Gmail permission: <strong>send email on your behalf</strong> (gmail.send). We use it only to send the emails you
+          write or edit in Joblessly, from your own address, when you press Send or approve them. If you choose to attach your resume, we attach that file.
+        </p>
         <ul>
-          <li><strong>Send email</strong> (gmail.send): to send the emails you approve, from your own address. We send only when you press Send or approve an email, plus at most one short follow-up per company if you turned that on.</li>
-          <li><strong>Read and label mail</strong> (gmail.modify), only if you turn on inbox sorting: to find replies to the emails you sent through Joblessly, detect bounces, read job alerts from the job portals you pick, and add labels. We never delete your mail.</li>
-        </ul>
-        <p>From your mailbox we keep only what these features need:</p>
-        <ul>
-          <li>For mail we sort: the sender, subject and Gmail&rsquo;s one-line preview.</li>
-          <li>For replies to your Joblessly emails: a label (such as &ldquo;interested&rdquo; or &ldquo;not hiring&rdquo;), a short summary, and any date, phone or link it mentions.</li>
-          <li>For job alerts: the job fields only (role, company, location, pay, experience, job link).</li>
+          <li>We cannot read, search, change or delete the mail in your Gmail account.</li>
+          <li>We keep a copy of each email you write in Joblessly, with the address it went to, when it was sent, and the message and thread ids Gmail gives us, so you can see it in the app.</li>
+          <li>Google gives us access tokens so we can send for you. We store them encrypted.</li>
+          <li>Nothing from your Gmail account is sent to OpenAI or any other AI provider. Drafts are written from your Joblessly profile, including your name, and the company&rsquo;s public details.</li>
         </ul>
         <p>
-          Full message bodies are read only while processing and are not stored. We never download or store attachments. To decide what a message is,
-          its text may be sent to OpenAI once for processing; it is not used to train their models.
+          Earlier versions of Joblessly offered inbox sorting to people who also allowed us to read their mail. That feature is off and we no longer read any mailbox.
+          The sender, subject, one-line preview and reply summary kept from that time are deleted when you disconnect Gmail or delete your account.
         </p>
         <p>
           <strong>Limited Use.</strong> Joblessly&rsquo;s use and transfer of information received from Google APIs adheres to the{" "}
           <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Google API Services User Data Policy</a>, including the
-          Limited Use requirements. We use Gmail data only to provide the features you turned on. We do not sell it, use it for advertising, or use it to train AI
+          Limited Use requirements. We use this data only to send the emails you approve and show them to you. We do not sell it, use it for advertising, or use it to train AI
           models, and no person reads it unless you ask us to for support, it is needed for security, or the law requires it. Nothing read from your Gmail is ever
           added to the shared company directory.
+        </p>
+      </section>
+
+      <section>
+        <h2>Job alerts you forward to us</h2>
+        <p>
+          If you use Job Alert Autopilot, you get a private Joblessly address and can set your mail to forward job alerts to it. We read only alerts from the job
+          portals you pick, using OpenAI where needed, and keep the job details (role, company, location, pay, experience and job link). The forwarded email itself is
+          deleted within about two days. This does not use Google&rsquo;s APIs.
         </p>
       </section>
 
@@ -63,7 +71,7 @@ export default function Page() {
       <section>
         <h2>Who processes data for us</h2>
         <ul>
-          <li>Google (sign-in and Gmail), OpenAI (writing drafts, reading resumes, sorting mail), ImageKit (resume file storage), Neon (database), a Redis cache, Inngest (background jobs), Tavily (public web search for company contacts), Razorpay (payments), and our hosting provider.</li>
+          <li>Google (sign-in and Gmail), OpenAI (writing drafts, reading resumes and forwarded job alerts), ImageKit (resume file storage), Neon (database), a Redis cache, Inngest (background jobs), Tavily (public web search for company contacts), Razorpay (payments), and our hosting provider.</li>
         </ul>
         <p>Each receives only what it needs to do its job. We do not sell personal data.</p>
       </section>
@@ -71,7 +79,7 @@ export default function Page() {
       <section>
         <h2>Your choices</h2>
         <ul>
-          <li>Disconnect Gmail in Settings: we revoke our access at Google and delete the mail data we kept.</li>
+          <li>Disconnect Gmail in Settings: we revoke our access at Google. You can also delete your drafts and sent emails from Joblessly.</li>
           <li>Edit or clear your profile, resume and saved memories in Profile.</li>
           <li>Delete your account in Settings: your data is removed from our systems.</li>
           <li>You can also remove access any time at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">myaccount.google.com/permissions</a>.</li>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { cx } from "@/components/ui";
 import { CompanyMark, MiniBoard, moveCard } from "./mini-board";
 import { useAutoplay } from "./use-autoplay";
@@ -167,11 +168,12 @@ function Board(turn: Turn) {
   return <MiniBoard key={fresh} className={fresh > 0 ? "ld-in" : undefined} cols={cols} onMove={(name, to) => setCols((c) => moveCard(c, name, to))} />;
 }
 
+// "Sorts every reply" shows only while the app can read Gmail.
 const CARDS = [
   { title: "Drafts from your resume", sub: "Edit it, then send from your Gmail.", span: "lg:col-span-3", Demo: Drafts },
-  { title: "Sorts every reply", sub: "Interviews first, noise out of the way.", span: "lg:col-span-3", Demo: Replies },
-  { title: "Reminds you to call back", sub: "Didn’t pick up? Pick a time.", span: "lg:col-span-2", Demo: Remind },
-  { title: "Keeps every company in place", sub: "Drag a card when something changes.", span: "lg:col-span-4", Demo: Board },
+  ...(INBOX_ACCESS ? [{ title: "Sorts every reply", sub: "Interviews first, noise out of the way.", span: "lg:col-span-3", Demo: Replies }] : []),
+  { title: "Reminds you to call back", sub: "Didn’t pick up? Pick a time.", span: INBOX_ACCESS ? "lg:col-span-2" : "lg:col-span-3", Demo: Remind },
+  { title: "Keeps every company in place", sub: "Drag a card when something changes.", span: INBOX_ACCESS ? "lg:col-span-4" : "lg:col-span-6", Demo: Board },
 ];
 
 /** The cards take turns: one plays, marked by its border, and hands over to the next one on screen. */

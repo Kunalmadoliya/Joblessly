@@ -7,11 +7,6 @@ import { db } from "./db";
 import * as schema from "./db/schema";
 import { env } from "./env";
 
-export const GMAIL_SCOPES = {
-  send: "https://www.googleapis.com/auth/gmail.send",
-  modify: "https://www.googleapis.com/auth/gmail.modify",
-} as const;
-
 async function googleTokensSaved(userId: string) {
   const { onGoogleTokensSaved } = await import("@/server/modules/gmail/gmail.service");
   await onGoogleTokensSaved(userId).catch(() => undefined);

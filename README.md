@@ -64,7 +64,7 @@ No. You read and edit every draft, and nothing goes out until you press send.
 
 ### What happens to my Gmail data?
 
-Your emails stay in Gmail. For mail it sorts, Joblessly keeps only the sender, the subject and a one-line preview. Disconnect Gmail at any time and choose whether to delete that data.
+Joblessly can only send the emails you approve. It can't read your inbox. It keeps a copy of the emails you write in it, and you can delete them when you disconnect Gmail.
 
 ## Built with
 

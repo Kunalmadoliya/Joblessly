@@ -150,7 +150,7 @@ export const PLAN_INCLUDES = [
   "Call log and call-back reminders",
   "Job board",
   "Follow-up reminders",
-  "Gmail inbox sorting",
+  "Sending from your own Gmail",
 ];
 
 export const PASS_DAYS = 30;

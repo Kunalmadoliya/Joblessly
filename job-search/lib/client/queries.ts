@@ -10,6 +10,7 @@ import type { TimedEvent } from "@/server/realtime/events";
 import type { EmailDetail, EmailListRow } from "@/server/modules/emails/emails.service";
 import { api } from "./api";
 import { runAndWait } from "./runs";
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 
 export const keys = {
   jobs: ["jobs"] as const,
@@ -61,7 +62,7 @@ export const usePipeline = () => useQuery({ queryKey: keys.pipeline, queryFn: ()
 export const useCompany = (id: string) => useQuery({ queryKey: keys.company(id), queryFn: () => api<CompanyDetail>(`/api/companies/${id}`) });
 export const useUsage = () => useAfterHydration(useQuery({ queryKey: keys.usage, queryFn: () => api<Usage>("/api/usage") }));
 export const useFeed = () => useQuery({ queryKey: keys.feed, queryFn: () => api<TimedEvent[]>("/api/feed") });
-export const useInbox = (filter: string) => useQuery({ queryKey: keys.inbox(filter), queryFn: () => api<InboxRow[]>(`/api/inbox?filter=${filter}`) });
+export const useInbox = (filter: string) => useQuery({ queryKey: keys.inbox(filter), queryFn: () => api<InboxRow[]>(`/api/inbox?filter=${filter}`), enabled: INBOX_ACCESS });
 export type { EmailDetail, EmailListRow };
 export const useEmails = () => useQuery({ queryKey: keys.emails, queryFn: () => api<EmailListRow[]>("/api/emails") });
 export const useEmail = (id: string) => useQuery({ queryKey: keys.email(id), queryFn: () => api<EmailDetail>(`/api/emails/${id}`) });

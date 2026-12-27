@@ -10,6 +10,7 @@ import { useSession } from "@/lib/auth-client";
 import { api, ApiError } from "@/lib/client/api";
 import { runAndWait } from "@/lib/client/runs";
 import { jobRowKey, keys, useCallbackAction, useCallbacks, useFeed, useGmail, useInbox, useJobs, usePipeline, useSearch, useUsage } from "@/lib/client/queries";
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { searchInput } from "@/lib/validators";
 import { clock, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
 import { creditsNote } from "./billing";
@@ -410,7 +411,13 @@ function NextUpPanel() {
         </ul>
       )}
       <div className="mt-4 pt-1 text-[13px]">
-        {gmail.data && !gmail.data.inboxSyncEnabled ? (
+        {!INBOX_ACCESS ? (
+          gmail.data?.canSend === false ? (
+            <p className="text-muted"><TextLink href="/app/emails">Connect Gmail</TextLink> to send emails from your own address.</p>
+          ) : (
+            <TextLink href="/app/emails">See your emails</TextLink>
+          )
+        ) : gmail.data && !gmail.data.inboxSyncEnabled ? (
           <p className="text-muted">
             <TextLink href="/app/emails">Connect Gmail</TextLink> to see company replies here.
           </p>

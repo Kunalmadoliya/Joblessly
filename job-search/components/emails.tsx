@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { api, ApiError, type Jsonify } from "@/lib/client/api";
 import { keys, useEmail, useEmails, useGmail, useInbox, useProfile, type EmailDetail, type EmailListRow } from "@/lib/client/queries";
 import type { InboxRow } from "@/lib/data";
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { sendInput } from "@/lib/validators";
 import type { SyncResult } from "@/server/modules/inbox/inbox-sync.service";
 import type { SentRow } from "@/server/modules/inbox/inbox.repository";
@@ -124,7 +125,7 @@ export function EmailsPage() {
 
   const linked = open ? emails.data?.find((e) => e.id === open) : undefined;
   const [picked, setPicked] = useState<Tab | null>(null);
-  const tab: Tab = picked ?? (linked ? (linked.status === "draft" || linked.status === "failed" ? "drafts" : "sent") : "replies");
+  const tab: Tab = picked ?? (linked ? (linked.status === "draft" || linked.status === "failed" ? "drafts" : "sent") : INBOX_ACCESS ? "replies" : "sent");
   const [selected, setSelected] = useState<string | null>(open);
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState("");
@@ -187,7 +188,7 @@ export function EmailsPage() {
   const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => false);
   const current = writing ? null : (rows.find((r) => r.id === selected) ?? (wide ? visible[0] : undefined) ?? null);
   const reading = writing || current !== null;
-  const needsGmail = gmail.data !== undefined && (tab === "all" ? !gmail.data.canRead : (tab === "replies" || tab === "alerts") && !canRead);
+  const needsGmail = gmail.data !== undefined && (tab === "all" ? !gmail.data.canRead : tab === "replies" || tab === "alerts" ? !canRead : tab === "sent" && !gmail.data.canSend && !list.loading && !list.error && list.rows.length === 0);
 
   const go = (t: Tab) => {
     setPicked(t);
@@ -198,7 +199,7 @@ export function EmailsPage() {
     setTurned(null);
   };
   const count = (t: Tab) => (t === "all" ? 0 : lists[t].rows.length);
-  const tabs = ([["replies", "Replies"], ["sent", "Sent"], ["drafts", "Drafts"], ["alerts", "Alerts"], ["all", "All"]] as const).map(([value, short]) => ({
+  const tabs = ([["replies", "Replies"], ["sent", "Sent"], ["drafts", "Drafts"], ["alerts", "Alerts"], ["all", "All"]] as const).filter(([t]) => INBOX_ACCESS || t === "sent" || t === "drafts").map(([value, short]) => ({
     value,
     label: (
       <>
@@ -369,7 +370,7 @@ function GmailPrompt({ canRead, canSend }: { canRead: boolean; canSend: boolean 
         <span className="chip mx-auto grid size-14 place-items-center rounded-2xl"><GmailMark className="size-7" /></span>
         <h2 className="mt-5 text-[17px] font-semibold tracking-[-0.01em]">{canRead ? "Reply sorting is off" : canSend ? "Let Joblessly read replies" : "Connect your Gmail"}</h2>
         <p className="mt-1.5 text-[14px] text-muted">
-          {canRead ? "Turn it on to see company replies and job alerts here." : canSend ? "You can send already. Allow inbox access to see company replies here." : "Send from your own address and see company replies here."}
+          {!INBOX_ACCESS ? "Send from your own address. Replies come to your Gmail." : canRead ? "Turn it on to see company replies and job alerts here." : canSend ? "You can send already. Allow inbox access to see company replies here." : "Send from your own address and see company replies here."}
         </p>
         <Button className="mt-5 !h-11 !px-6" disabled={busy} onClick={() => (canRead ? sorting.mutate(true) : connect.mutate())}>
           {busy ? "One moment…" : canRead ? "Turn on" : canSend ? "Allow inbox access" : "Connect Gmail"}
