@@ -107,7 +107,7 @@ export async function listRecentInbox(userId: string, newerThanDays = 2, max = 5
 }
 
 export async function listMailbox(userId: string, opts: { pageToken?: string; q?: string }) {
-  return withToken(userId, "modify", (t) => api.listMailbox(t, { ...opts, max: 25 }));
+  return withToken(userId, "modify", (t) => api.listMailbox(t, { ...opts, max: 15 }));
 }
 
 export async function readMail(userId: string, id: string) {

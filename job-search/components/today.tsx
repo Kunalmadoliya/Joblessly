@@ -15,6 +15,7 @@ import { clock, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
 import { creditsNote } from "./billing";
 import { GoogleLinks } from "./google-links";
 import { CreditMeter, EASE_OUT } from "./motion";
+import { Pager } from "./pager";
 import { AnchorButton, Badge, Button, ButtonLink, ChipLink, FieldError, Panel, STATUS_UI, TextLink, cx } from "./ui";
 
 export function Today() {
@@ -85,8 +86,7 @@ const STEPS = [
   ["Keep track", "Your board reminds you when to follow up."],
 ] as const;
 
-const RECENT_FIRST = 4;
-const RECENT_STEP = 10;
+const PER_PAGE = 5;
 
 function SearchPanel() {
   const search = useSearch();
@@ -108,17 +108,20 @@ function SearchPanel() {
       formApi.reset({ query: "" });
       try {
         await search.mutateAsync(query);
+        setPage(1);
       } catch {
         formApi.setFieldValue("query", query);
       }
     },
   });
 
-  const [shown, setShown] = useState(RECENT_FIRST);
+  const [picked, setPage] = useState(1);
   const recentHeading = useRef<HTMLHeadingElement>(null);
   const all = jobs.data ?? [];
-  const list = all.slice(0, shown);
-  const more = all.length - list.length;
+  const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
+  const page = Math.min(picked, pages);
+  const first = (page - 1) * PER_PAGE;
+  const list = all.slice(first, first + PER_PAGE);
 
   const row = (j: (typeof all)[number]) => {
     const busy = !["done", "failed"].includes(j.status);
@@ -216,51 +219,22 @@ function SearchPanel() {
         {list.length > 0 && (
           <>
             <h2 ref={recentHeading} className="mt-7 scroll-mt-24 text-[13px] font-medium text-muted">Recent searches</h2>
-            <ul className="mt-3 space-y-2.5">
-              <AnimatePresence initial={false}>{list.slice(0, RECENT_FIRST).map(row)}</AnimatePresence>
+            <ul key={page} className="mt-3 space-y-2.5">
+              <AnimatePresence initial={false}>{list.map(row)}</AnimatePresence>
             </ul>
-            <AnimatePresence initial={false}>
-              {list.length > RECENT_FIRST && (
-                <motion.div
-                  key="more"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ height: { duration: 0.34, ease: EASE_OUT }, opacity: { duration: 0.2 } }}
-                  className="overflow-hidden"
-                >
-                  <ul className="space-y-2.5 pt-2.5">
-                    <AnimatePresence initial={false}>{list.slice(RECENT_FIRST).map(row)}</AnimatePresence>
-                  </ul>
-                </motion.div>
-              )}
-            </AnimatePresence>
-            {(more > 0 || shown > RECENT_FIRST) && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {more > 0 && (
-                  <Button size="sm" tone="outline" onClick={() => setShown((n) => n + RECENT_STEP)}>
-                    Show {Math.min(more, RECENT_STEP)} more
-                  </Button>
-                )}
-                {shown > RECENT_FIRST && (
-                  <Button
-                    size="sm"
-                    tone="ghost"
-                    onClick={() => {
-                      setShown(RECENT_FIRST);
-                      const h = recentHeading.current;
-                      if (h && h.getBoundingClientRect().top < 0) {
-                        const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-                        h.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-                      }
-                    }}
-                  >
-                    Show less
-                  </Button>
-                )}
-                <span className="tabular text-[13px] text-muted">
-                  {list.length} of {all.length}
-                </span>
+            {pages > 1 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <span className="tabular text-[13px] text-muted">{first + 1} to {first + list.length} of {all.length}</span>
+                <Pager
+                  label="Recent searches pages"
+                  page={page}
+                  pages={pages}
+                  onChange={(n) => {
+                    setPage(n);
+                    const h = recentHeading.current;
+                    if (h && h.getBoundingClientRect().top < 0) h.scrollIntoView({ block: "start" });
+                  }}
+                />
               </div>
             )}
           </>

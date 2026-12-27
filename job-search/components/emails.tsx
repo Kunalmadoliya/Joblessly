@@ -15,6 +15,7 @@ import type { listMail, openMail } from "@/server/modules/inbox/mailbox.service"
 import { decodeEntities, timeAgo } from "./format";
 import { GmailMark, useConnectGmail, useInboxSorting } from "./gmail";
 import { Segmented } from "./motion";
+import { Pager } from "./pager";
 import { Badge, Button, CompanyAvatar, FieldError, Label, PageHeader, TextLink, cx, inputCls, textareaCls, type BadgeVariant } from "./ui";
 
 const MailBody = dynamic(() => import("./mail-body"), { loading: () => <p className="text-muted">Opening…</p> });
@@ -102,6 +103,7 @@ const fromEmail = (e: Jsonify<EmailListRow>): Row => ({
   badge: e.status === "draft" ? undefined : { text: EMAIL_STATUS[e.status].label, badge: EMAIL_STATUS[e.status].badge },
 });
 
+const PER_PAGE = 15;
 const WIDE = "(min-width: 1024px)";
 const subscribeWide = (cb: () => void) => {
   const m = matchMedia(WIDE);
@@ -127,6 +129,8 @@ export function EmailsPage() {
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState("");
   const [gmailSearch, setGmailSearch] = useState("");
+  const [turned, setTurned] = useState<number | null>(null);
+  const listTop = useRef<HTMLDivElement>(null);
 
   const mail = useInfiniteQuery({
     queryKey: ["inbox", "mail", gmailSearch],
@@ -156,15 +160,32 @@ export function EmailsPage() {
       rows:
         mail.data?.pages.flatMap((p) => p.items).map((m) => ({ id: m.id, gmailId: m.id, name: m.from, subject: decodeEntities(m.subject), preview: decodeEntities(m.snippet), when: m.receivedAt, unread: m.unread })) ?? [],
       loading: mail.isLoading,
-      error: mail.error,
+      error: mail.data ? null : mail.error,
     },
   };
 
   const list = lists[tab];
   const q = text.trim().toLowerCase();
   const rows = q && tab !== "all" ? list.rows.filter((r) => `${r.name} ${r.subject} ${r.preview}`.toLowerCase().includes(q)) : list.rows;
+  // Gmail hands out one page at a time and never says how many there are, so its last button is the next page to fetch.
+  const gmailPages = mail.data?.pages ?? [];
+  const pages = Math.max(1, tab === "all" ? gmailPages.length + (mail.hasNextPage ? 1 : 0) : Math.ceil(rows.length / PER_PAGE));
+  const linkedAt = rows.findIndex((r) => r.id === selected);
+  const page = Math.min(turned ?? (tab === "all" ? 1 : Math.floor(Math.max(0, linkedAt) / PER_PAGE) + 1), tab === "all" ? Math.max(1, gmailPages.length) : pages);
+  const first = tab === "all" ? gmailPages.slice(0, page - 1).reduce((n, p) => n + p.items.length, 0) : (page - 1) * PER_PAGE;
+  const visible = rows.slice(first, first + (tab === "all" ? (gmailPages[page - 1]?.items.length ?? 0) : PER_PAGE));
+  const turn = async (n: number) => {
+    if (tab === "all" && n > gmailPages.length) {
+      const r = await mail.fetchNextPage();
+      if (r.isError) return;
+    }
+    setTurned(n);
+    setSelected(null);
+    listTop.current?.scrollTo({ top: 0 });
+    if (!wide) window.scrollTo({ top: 0 });
+  };
   const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => false);
-  const current = writing ? null : (rows.find((r) => r.id === selected) ?? (wide ? rows[0] : undefined) ?? null);
+  const current = writing ? null : (rows.find((r) => r.id === selected) ?? (wide ? visible[0] : undefined) ?? null);
   const reading = writing || current !== null;
   const needsGmail = gmail.data !== undefined && (tab === "all" ? !gmail.data.canRead : (tab === "replies" || tab === "alerts") && !canRead);
 
@@ -174,6 +195,7 @@ export function EmailsPage() {
     setWriting(false);
     setText("");
     setGmailSearch("");
+    setTurned(null);
   };
   const count = (t: Tab) => (t === "all" ? 0 : lists[t].rows.length);
   const tabs = ([["replies", "Replies"], ["sent", "Sent"], ["drafts", "Drafts"], ["alerts", "Alerts"], ["all", "All"]] as const).map(([value, short]) => ({
@@ -221,11 +243,13 @@ export function EmailsPage() {
             className="w-full sm:w-60"
             onSubmit={(e) => {
               e.preventDefault();
-              if (tab === "all") setGmailSearch(text.trim());
+              if (tab !== "all") return;
+              setGmailSearch(text.trim());
+              setTurned(null);
             }}
           >
             <label className="sr-only" htmlFor="mail-search">Search emails</label>
-            <input id="mail-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={tab === "all" ? "Search Gmail, press Enter" : "Search"} className={cx(inputCls, "!h-9 !rounded-[10px] !px-3 max-lg:!text-[16px] lg:!text-[14.5px]")} />
+            <input id="mail-search" type="search" value={text} onChange={(e) => { setText(e.target.value); if (tab !== "all") setTurned(null); }} placeholder={tab === "all" ? "Search Gmail, press Enter" : "Search"} className={cx(inputCls, "!h-9 !rounded-[10px] !px-3 max-lg:!text-[16px] lg:!text-[14.5px]")} />
           </form>
         )}
       </div>
@@ -235,38 +259,37 @@ export function EmailsPage() {
           <GmailPrompt canRead={gmail.data!.canRead} canSend={gmail.data!.canSend} />
         ) : (
           <>
-            <div className={cx("relative lg:min-h-0 lg:overflow-y-auto", reading && "max-lg:hidden")}>
-              {list.loading ? (
-                <Skeleton />
-              ) : list.error ? (
-                <p className="p-6 text-[14px] font-medium" role="alert">{list.error.message}</p>
-              ) : rows.length === 0 ? (
-                <div className="px-6 py-16 text-center">
-                  <p className="text-[14.5px] font-medium">{q || gmailSearch ? "Nothing matches" : EMPTY[tab][0]}</p>
-                  <p className="mt-1 text-[13px] text-muted">{q || gmailSearch ? "Try a company name or a word from the subject." : EMPTY[tab][1]}</p>
-                </div>
-              ) : (
-                <ul>
-                  {rows.map((r) => (
-                    <ListRow
-                      key={r.id}
-                      row={r}
-                      on={r.id === current?.id}
-                      onOpen={() => {
-                        setWriting(false);
-                        setSelected(r.id);
-                        if (!wide) window.scrollTo({ top: 0 });
-                      }}
-                    />
-                  ))}
-                </ul>
-              )}
-              {tab === "all" && mail.hasNextPage && (
-                <div className="p-3 text-center">
-                  <Button tone="outline" size="sm" disabled={mail.isFetchingNextPage} onClick={() => mail.fetchNextPage()}>{mail.isFetchingNextPage ? "Loading…" : "Load more"}</Button>
-                </div>
-              )}
-              {tab === "all" && rows.length > 0 && <p className="px-4 pb-4 text-center text-[12.5px] text-muted">Loaded live from Gmail. Not saved in Joblessly.</p>}
+            <div className={cx("flex min-w-0 flex-col lg:min-h-0", reading && "max-lg:hidden")}>
+              <div ref={listTop} className="relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                {list.loading ? (
+                  <Skeleton />
+                ) : list.error ? (
+                  <p className="p-6 text-[14px] font-medium" role="alert">{list.error.message}</p>
+                ) : rows.length === 0 ? (
+                  <div className="px-6 py-16 text-center">
+                    <p className="text-[14.5px] font-medium">{q || gmailSearch ? "Nothing matches" : EMPTY[tab][0]}</p>
+                    <p className="mt-1 text-[13px] text-muted">{q || gmailSearch ? "Try a company name or a word from the subject." : EMPTY[tab][1]}</p>
+                  </div>
+                ) : (
+                  <ul>
+                    {visible.map((r) => (
+                      <ListRow
+                        key={r.id}
+                        row={r}
+                        on={r.id === current?.id}
+                        onOpen={() => {
+                          setWriting(false);
+                          setSelected(r.id);
+                          if (!wide) window.scrollTo({ top: 0 });
+                        }}
+                      />
+                    ))}
+                  </ul>
+                )}
+                {tab === "all" && rows.length > 0 && <p className="px-4 py-4 text-center text-[12.5px] text-muted">Loaded live from Gmail. Not saved in Joblessly.</p>}
+              </div>
+              {tab === "all" && mail.isFetchNextPageError && <p className="shrink-0 px-4 pt-2 text-center text-[13px] font-medium" role="alert">That page didn&apos;t load. Try again.</p>}
+              {rows.length > 0 && !list.loading && <Pager label="Email pages" page={page} pages={pages} busy={mail.isFetchingNextPage} onChange={(n) => void turn(n)} className="shrink-0 justify-center border-t border-line p-2" />}
             </div>
 
             <div className={cx("relative min-w-0 border-line lg:min-h-0 lg:overflow-y-auto lg:border-l", !reading && "max-lg:hidden")}>
