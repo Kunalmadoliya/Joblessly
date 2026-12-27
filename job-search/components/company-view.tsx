@@ -26,6 +26,7 @@ import { GoogleLinks } from "./google-links";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { EASE_OUT, Segmented, SPRING } from "./motion";
 import { BrandLoader } from "./brand-loader";
+import { CompanyAbout } from "./company-about";
 import { AttachResume, EMAIL_STATUS } from "./emails";
 import { AnchorButton, Badge, Button, Card, Empty, FieldError, Label, PageHeader, Panel, STATUS_UI, TextLink, cx, inputCls, textareaCls } from "./ui";
 
@@ -36,6 +37,7 @@ export function CompanyView() {
   const { id } = useParams<{ id: string }>();
   const { data, error, isLoading } = useCompany(id);
   const [composeTo, setComposeTo] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
 
   if (isLoading) return <BrandLoader />;
   if (error || !data)
@@ -75,14 +77,7 @@ export function CompanyView() {
         {reading ? (
           <Empty className="animate-pulse motion-reduce:animate-none">Reading the website now. Contacts and a short brief appear here as soon as they&rsquo;re ready.</Empty>
         ) : company.summary ? (
-          <>
-            <p className="max-w-[68ch] text-[16px] leading-relaxed">{company.summary}</p>
-            <dl className="mt-5 grid gap-4 border-t border-line pt-5 text-[14px] sm:grid-cols-3">
-              <div><dt className="text-muted">Industry</dt><dd className="mt-0.5 font-semibold">{company.industry}</dd></div>
-              <div><dt className="text-muted">Size</dt><dd className="mt-0.5 font-semibold">{company.sizeHint}</dd></div>
-              {company.hiringRoles.length > 0 && <div><dt className="text-muted">Likely hiring</dt><dd className="mt-0.5 font-semibold">{company.hiringRoles.join(", ")}</dd></div>}
-            </dl>
-          </>
+          <CompanyAbout company={company} role={role} onRole={setRole} composing={composeTo !== null} onWrite={mails[0] ? () => setComposeTo(mails[0].value) : null} />
         ) : (
           <Empty>No brief for this company yet. It&rsquo;s written when the website is read with AI turned on.</Empty>
         )}
@@ -106,7 +101,7 @@ export function CompanyView() {
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.26, ease: EASE_OUT }}
           >
-            <Composer companyId={company.id} to={composeTo} onClose={() => setComposeTo(null)} />
+            <Composer companyId={company.id} to={composeTo} role={role} onClearRole={() => setRole(null)} onClose={() => setComposeTo(null)} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -407,7 +402,7 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
   );
 }
 
-function Composer({ companyId, to, onClose }: { companyId: string; to: string; onClose: () => void }) {
+function Composer({ companyId, to, role, onClearRole, onClose }: { companyId: string; to: string; role: string | null; onClearRole: () => void; onClose: () => void }) {
   const qc = useQueryClient();
   const gmail = useGmail();
   const resumeFile = useProfile().data?.resumeFile ?? null;
@@ -448,7 +443,7 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
       runAndWait<{ id: string; subject: string; body: string; needsProfile: boolean }>(() =>
         api<{ runId: string }>("/api/v1/outreach/drafts", {
           method: "POST",
-          json: { companyId, toAddress: form.getFieldValue("toAddress"), instructions: extra || undefined, attachResume },
+          json: { companyId, toAddress: form.getFieldValue("toAddress"), instructions: extra || undefined, targetRole: role ?? undefined, attachResume },
         }),
       ),
     onSuccess: (d) => {
@@ -477,6 +472,14 @@ function Composer({ companyId, to, onClose }: { companyId: string; to: string; o
       description={`To ${to}. A new AI draft uses 1 draft credit. Up to 3 rewrites are free.`}
       aside={<button className="font-semibold text-muted hover:text-ink" onClick={onClose}>Close</button>}
     >
+      {role && (
+        <p className="mb-3 flex w-fit max-w-full items-center gap-1 rounded-[10px] bg-brand-tint py-1 pl-3 pr-1 text-[14px] text-ink-soft">
+          <span className="min-w-0 truncate">For the job <span className="font-medium text-ink">{role}</span></span>
+          <button type="button" aria-label={`Don’t mention ${role}`} onClick={onClearRole} className="grid size-7 shrink-0 place-items-center rounded-lg text-muted hover:text-ink">
+            <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="m4 4 8 8M12 4l-8 8" /></svg>
+          </button>
+        </p>
+      )}
       <div className="flex flex-col gap-2 sm:flex-row">
         <label htmlFor="instr" className="sr-only">Anything the draft should mention</label>
         <input id="instr" className={inputCls} placeholder="Optional: anything to mention, like “I can join in 2 weeks”" value={instructions} onChange={(e) => setInstructions(e.target.value)} />

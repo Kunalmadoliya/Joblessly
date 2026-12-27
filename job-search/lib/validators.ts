@@ -41,6 +41,7 @@ export const draftInput = z.object({
   companyId: z.uuid(),
   toAddress: z.email("Enter a valid email address."),
   instructions: z.string().max(500).optional(),
+  targetRole: z.string().trim().max(80).optional(),
   attachResume: z.boolean().optional(),
 });
 
