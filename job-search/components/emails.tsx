@@ -1,6 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -15,6 +16,8 @@ import { decodeEntities, timeAgo } from "./format";
 import { GmailMark, useConnectGmail, useInboxSorting } from "./gmail";
 import { Segmented } from "./motion";
 import { Badge, Button, CompanyAvatar, FieldError, Label, PageHeader, TextLink, cx, inputCls, textareaCls, type BadgeVariant } from "./ui";
+
+const MailBody = dynamic(() => import("./mail-body"), { loading: () => <p className="text-muted">Opening…</p> });
 
 type MailPage = Jsonify<Awaited<ReturnType<typeof listMail>>>;
 type FullMail = Jsonify<Awaited<ReturnType<typeof openMail>>>;
@@ -210,7 +213,7 @@ export function EmailsPage() {
       )}
 
       <div className={cx("mb-3 flex flex-wrap items-center justify-between gap-3", reading && "max-lg:hidden")}>
-        <Segmented role="tablist" label="Emails" value={tab} onChange={go} options={tabs} className="w-full !gap-0.5 sm:w-auto" itemClassName="!h-9 !gap-1.5 !px-2 flex-1 !text-[13px] !font-medium sm:!px-3" />
+        <Segmented role="tablist" label="Emails" value={tab} onChange={go} options={tabs} className="w-full !gap-0.5 sm:w-auto" itemClassName="!h-9 !gap-1.5 !px-2 flex-1 !text-[13px] !font-medium sm:!px-3 sm:!text-[14.5px]" />
         {!needsGmail && (
           <form
             role="search"
@@ -221,12 +224,12 @@ export function EmailsPage() {
             }}
           >
             <label className="sr-only" htmlFor="mail-search">Search emails</label>
-            <input id="mail-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={tab === "all" ? "Search Gmail, press Enter" : "Search"} className={cx(inputCls, "!h-9 !rounded-[10px] !px-3 max-lg:!text-[16px] lg:!text-[13.5px]")} />
+            <input id="mail-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={tab === "all" ? "Search Gmail, press Enter" : "Search"} className={cx(inputCls, "!h-9 !rounded-[10px] !px-3 max-lg:!text-[16px] lg:!text-[14.5px]")} />
           </form>
         )}
       </div>
 
-      <div className="surface overflow-hidden rounded-card lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
+      <div className="surface overflow-hidden rounded-card lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(320px,410px)_minmax(0,1fr)]">
         {needsGmail && !writing ? (
           <GmailPrompt canRead={gmail.data!.canRead} canSend={gmail.data!.canSend} />
         ) : (
@@ -301,14 +304,14 @@ function ListRow({ row, on, onOpen }: { row: Row; on: boolean; onOpen: () => voi
       <button onClick={onOpen} aria-current={on || undefined} className={cx("flex w-full gap-3 px-4 py-3.5 text-left transition-colors", on ? "bg-brand-tint/60" : "hover:bg-ink/[0.025]")}>
         <CompanyAvatar name={row.name} />
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 text-[14px]">
+          <span className="flex items-center gap-2 text-[15px]">
             <span className={cx("truncate", row.unread ? "font-semibold" : "font-medium")}>{row.name}</span>
-            {row.badge && <Badge variant={row.badge.badge} className="!h-5 shrink-0 !px-2 !text-[11.5px]">{row.badge.text}</Badge>}
+            {row.badge && <Badge variant={row.badge.badge} className="!h-5 shrink-0 !px-2 !text-[12px]">{row.badge.text}</Badge>}
             {row.unread && <span className="size-1.5 shrink-0 rounded-full bg-brand"><span className="sr-only">Unread</span></span>}
-            {row.when && <span className="tabular ml-auto shrink-0 text-[12px] text-muted">{timeAgo(row.when)}</span>}
+            {row.when && <span className="tabular ml-auto shrink-0 text-[13px] text-muted">{timeAgo(row.when)}</span>}
           </span>
-          <span className="mt-0.5 block truncate text-[13.5px] text-ink-soft">{row.subject || "(no subject)"}</span>
-          <span className="block truncate text-[13px] text-muted">{row.preview}</span>
+          <span className="mt-0.5 block truncate text-[14.5px] text-ink-soft">{row.subject || "(no subject)"}</span>
+          <span className="block truncate text-[14px] text-muted">{row.preview}</span>
         </span>
       </button>
     </li>
@@ -359,8 +362,8 @@ function PaneHeader({ name, title, meta, actions }: { name: string; title: strin
     <div className="flex flex-wrap items-start gap-3">
       <CompanyAvatar name={name} className="!size-10" />
       <div className="min-w-0 flex-1 basis-52">
-        <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.01em] text-balance">{title || "(no subject)"}</h2>
-        <p className="mt-0.5 text-[13px] text-muted [overflow-wrap:anywhere]">{meta}</p>
+        <h2 className="text-[19px] font-semibold leading-snug tracking-[-0.015em] text-balance">{title || "(no subject)"}</h2>
+        <p className="mt-1 text-[14px] text-muted [overflow-wrap:anywhere]">{meta}</p>
       </div>
       {actions}
     </div>
@@ -406,14 +409,14 @@ function GmailMessage({ row, gmailId }: { row: Row; gmailId: string }) {
         }
         actions={m && <OpenInGmail threadId={m.threadId} />}
       />
-      <div className="mt-6 flex-1 whitespace-pre-wrap text-[14.5px] leading-[1.7] text-ink-soft [overflow-wrap:anywhere]">
+      <div className="mt-7 flex-1 text-[16px] leading-[1.7] text-ink-soft [overflow-wrap:anywhere]">
         {mail.error ? (
           <>
             <p className="font-medium text-ink" role="alert">{mail.error.message}</p>
             <p className="mt-3">{row.preview}</p>
           </>
         ) : m ? (
-          <div className="max-w-[68ch]">{m.text || "(This email has no text.)"}</div>
+          m.text ? <MailBody text={m.text} /> : <p className="text-muted">This email has no text.</p>
         ) : (
           <p className="text-muted">Opening…</p>
         )}
@@ -488,7 +491,7 @@ function OwnEmail({ id }: { id: string }) {
         meta={<>To {email.toAddress} at {company}{email.status === "sending" ? ", sending now…" : email.sentAt && <>, {timeAgo(email.sentAt)}</>}</>}
         actions={email.gmailThreadId && <OpenInGmail threadId={email.gmailThreadId} />}
       />
-      <p className="mt-6 max-w-[68ch] whitespace-pre-wrap text-[14.5px] leading-[1.7] text-ink-soft [overflow-wrap:anywhere]">{email.body}</p>
+      <p className="mt-6 max-w-[68ch] whitespace-pre-wrap text-[16px] leading-[1.7] text-ink-soft [overflow-wrap:anywhere]">{email.body}</p>
     </article>
   );
 }
@@ -588,7 +591,7 @@ function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
       </div>
       <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <Label htmlFor="body">Email</Label>
-        <textarea rows={11} className={cx(textareaCls, "leading-relaxed lg:min-h-0 lg:flex-1 lg:resize-none")} {...field("body")} />
+        <textarea rows={11} className={cx(textareaCls, "!text-[16px] leading-relaxed lg:min-h-0 lg:flex-1 lg:resize-none")} {...field("body")} />
         <FieldError>{errors.body}</FieldError>
       </div>
       <AttachResume file={resumeFile} checked={attach} onChange={setAttach} />
@@ -643,7 +646,7 @@ function Compose({ onDone }: { onDone: () => void }) {
       </div>
       <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <Label htmlFor="new-body">Email</Label>
-        <textarea rows={11} className={cx(textareaCls, "leading-relaxed lg:min-h-0 lg:flex-1 lg:resize-none")} {...field("body")} />
+        <textarea rows={11} className={cx(textareaCls, "!text-[16px] leading-relaxed lg:min-h-0 lg:flex-1 lg:resize-none")} {...field("body")} />
       </div>
       {send.error && <p className="text-[13px] font-medium" role="alert">{send.error.message}</p>}
       <div className="flex gap-2">
