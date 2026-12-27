@@ -21,9 +21,9 @@ const font = (file: string) => readFile(join(process.cwd(), `assets/${file}.ttf`
 function Mark({ name, size }: { name: string; size: number }) {
   const logo = LOGOS.find((l) => l.name === name);
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: size, height: size, borderRadius: size * 0.3, background: logo?.color }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: size, height: size, borderRadius: size * 0.3, background: logo?.color, border: logo?.color === "#ffffff" ? `2px solid ${LINE}` : "none" }}>
       <svg viewBox="0 0 24 24" width={size * 0.6} height={size * 0.6} fill="#ffffff">
-        <path d={logo?.path} />
+        {logo?.paths.map((p) => <path key={p.d} d={p.d} fill={p.fill ?? "#ffffff"} />)}
       </svg>
     </div>
   );

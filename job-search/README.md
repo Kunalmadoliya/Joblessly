@@ -6,7 +6,7 @@
 
 **[Try it free at joblessly.kunalmadoliya.me](https://joblessly.kunalmadoliya.me)**
 
-[Why it exists](#why-it-exists) · [What it does](#what-it-does) · [How it works](#how-it-works) · [Pricing](#pricing) · [FAQ](#faq) · [Run it locally](#run-it-locally)
+[Why it exists](#why-it-exists) · [What it does](#what-it-does) · [How it works](#how-it-works) · [Pricing](#pricing) · [FAQ](#faq)
 
 ## Why it exists
 
@@ -69,27 +69,6 @@ Your emails stay in Gmail. For mail it sorts, Joblessly keeps only the sender, t
 ## Built with
 
 Next.js 16, React 19, TypeScript, Tailwind CSS 4, PostgreSQL with pgvector, Drizzle ORM, Redis, Inngest, Better Auth, the Gmail API, OpenAI and Razorpay.
-
-## Run it locally
-
-You need Node.js 20.9 or newer and Docker.
-
-```bash
-npm install
-docker compose up -d              # PostgreSQL and Redis
-cp .env.example .env.local        # then fill in your keys
-npm run db:migrate
-npm run dev                       # http://localhost:3000
-npm run inngest:dev               # background jobs, in a second terminal
-```
-
-Before you push:
-
-```bash
-npm run typecheck
-npm run lint
-npm test
-```
 
 ## License
 

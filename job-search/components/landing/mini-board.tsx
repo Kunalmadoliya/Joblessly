@@ -14,8 +14,8 @@ const COLUMNS = [
 export function CompanyMark({ name, className }: { name: string; className?: string }) {
   const logo = LOGOS.find((l) => l.name === name);
   return (
-    <span aria-hidden className={cx("grid shrink-0 place-items-center", className ?? "size-9 rounded-[11px]")} style={{ background: logo?.color }}>
-      <svg viewBox="0 0 24 24" className="size-[62%]" fill="#fff"><path d={logo?.path} /></svg>
+    <span aria-hidden className={cx("grid shrink-0 place-items-center", className ?? "size-9 rounded-[11px]")} style={{ background: logo?.color, boxShadow: logo?.color === "#ffffff" ? "inset 0 0 0 1px #e2e8ee" : undefined }}>
+      <svg viewBox="0 0 24 24" className="size-[62%]" fill="#fff">{logo?.paths.map((p) => <path key={p.d} d={p.d} fill={p.fill} />)}</svg>
     </span>
   );
 }
