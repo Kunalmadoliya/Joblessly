@@ -28,9 +28,9 @@ export function LandingNav() {
       <div className="sticky top-3 z-30 px-3">
         <header className="ld-nav" data-compact={compact || undefined}>
           <Link href="/" aria-label="Joblessly home">
-            <Wordmark className="text-[19px]" />
+            <Wordmark className="text-[20px] sm:text-[22px]" />
           </Link>
-          <nav className="hidden items-center gap-1 text-[14px] md:flex" aria-label="Main">
+          <nav className="hidden items-center gap-1 text-[16px] md:flex" aria-label="Main">
             {LINKS.map(([label, href]) => (
               <Link key={href} href={href} className="rounded-full px-3.5 py-2 text-muted transition-colors hover:text-ink">
                 {label}
@@ -38,10 +38,10 @@ export function LandingNav() {
             ))}
           </nav>
           <div className="flex items-center gap-1">
-            <Link href="/sign-in" className="rounded-full px-3 py-2 text-[14px] text-muted transition-colors hover:text-ink sm:px-4">
+            <Link href="/sign-in" className="whitespace-nowrap rounded-full px-2.5 py-2 text-[15px] text-muted transition-colors hover:text-ink sm:px-4 sm:text-[16px]">
               Log in
             </Link>
-            <Link href="/sign-up" className="flex h-10 items-center rounded-full bg-brand px-[18px] text-[14px] font-medium text-on-brand transition-[background-color,transform] duration-150 hover:bg-brand-soft active:scale-[0.97]">
+            <Link href="/sign-up" className="flex h-11 items-center whitespace-nowrap rounded-full bg-brand px-4 text-[15px] sm:px-5 sm:text-[16px] font-medium text-on-brand transition-[background-color,transform] duration-150 hover:bg-brand-soft active:scale-[0.97]">
               Sign up
             </Link>
           </div>

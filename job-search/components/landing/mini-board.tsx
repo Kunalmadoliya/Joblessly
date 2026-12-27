@@ -22,7 +22,7 @@ const BRAND: Record<string, string> = {
 
 export function CompanyMark({ name, className }: { name: string; className?: string }) {
   return (
-    <span aria-hidden className={cx("grid shrink-0 place-items-center font-semibold text-white", className ?? "size-[30px] rounded-[9px] text-[12px]")} style={{ background: BRAND[name] }}>
+    <span aria-hidden className={cx("grid shrink-0 place-items-center font-semibold text-white", className ?? "size-9 rounded-[11px] text-[15px]")} style={{ background: BRAND[name] }}>
       {name[0]}
     </span>
   );
@@ -97,9 +97,9 @@ export function MiniBoard({ cols, onMove, className, roomy = false }: { cols: st
   return (
     <div ref={root} className={cx("relative grid grid-cols-2 gap-2 sm:grid-cols-4", className)}>
       {COLUMNS.map(([title, color], i) => (
-        <div key={title} data-col data-t={`col${i}`} className={cx("rounded-xl p-2 transition-shadow duration-150", roomy ? "bg-sheet" : "min-h-[118px] bg-paper sm:min-h-[172px]", over === i && "shadow-[inset_0_0_0_1.5px_var(--color-brand)]")}>
-          <p className="flex items-center gap-1.5 px-1 pb-2 pt-0.5 text-[12px] font-medium">
-            <i className="size-2 rounded-full" style={{ background: color }} />
+        <div key={title} data-col data-t={`col${i}`} className={cx("rounded-xl p-2 transition-shadow duration-150", roomy ? "bg-sheet" : "min-h-[152px] bg-paper sm:min-h-[208px]", over === i && "shadow-[inset_0_0_0_1.5px_var(--color-brand)]")}>
+          <p className="flex items-center gap-2 px-1 pb-2.5 pt-1 text-[14px] font-medium sm:text-[15px]">
+            <i className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
             {title}
           </p>
           <div className="grid gap-1.5">
@@ -146,7 +146,7 @@ export function MiniBoard({ cols, onMove, className, roomy = false }: { cols: st
                   move(name, to);
                 }}
               >
-                <CompanyMark name={name} className="size-[22px] rounded-[7px] text-[10px]" />
+                <CompanyMark name={name} className="size-7 rounded-lg text-[13px]" />
                 <span className="truncate">{name}</span>
               </button>
             ))}

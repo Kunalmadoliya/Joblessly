@@ -89,32 +89,32 @@ export default function Home() {
   );
 }
 
-const SECTION = "mx-auto max-w-[1080px] px-5 pt-24 md:pt-[140px]";
+const SECTION = "mx-auto max-w-[1180px] px-5 pt-24 md:pt-[140px]";
 
 function Hero() {
   return (
     <section className="px-5 pt-12 md:pt-16">
       <div className="text-center">
-        <p className="flex items-center justify-center gap-2.5 text-[13px] text-muted">
+        <p className="rise-sm flex items-center justify-center gap-2.5 whitespace-nowrap text-[15px] text-muted sm:gap-3 sm:text-[16px]">
           <span className="flex -space-x-2">
             {[1, 2, 3, 4, 5].map((n) => (
-              <Image key={n} src={`/people/${n}.jpg`} alt="" width={26} height={26} className="size-[26px] rounded-full border-2 border-[var(--landing-bg)] object-cover" />
+              <Image key={n} src={`/people/${n}.jpg`} alt="" width={34} height={34} className="size-7 rounded-full sm:size-[34px] border-2 border-[var(--landing-bg)] object-cover" />
             ))}
           </span>
           Talk to people, not portals
         </p>
-        <h1 className="hero-type mt-5 text-[clamp(2.6rem,7vw,3.625rem)]">
+        <h1 className="hero-type rise-sm mt-6 text-[clamp(3rem,7.4vw,4.75rem)] [--i:1]">
           Stop applying.{" "}
           <span className="block">
             Start <span className="ld-case">calling.</span>
           </span>
         </h1>
-        <p className="mx-auto mt-5 max-w-[42ch] text-balance text-[16px] leading-relaxed text-muted sm:text-[17px]">Find the HR emails and phone numbers companies publish, and reach a real person today.</p>
-        <div className="mt-7">
+        <p className="mx-auto rise-sm mt-6 max-w-[48ch] text-balance text-[18px] leading-relaxed text-muted [--i:2] sm:text-[20px]">Find the HR emails and phone numbers companies publish, and reach a real person today.</p>
+        <div className="rise-sm mt-8 [--i:3]">
           <CtaButton href="/sign-up">Get started free</CtaButton>
         </div>
       </div>
-      <div className="mt-14 md:mt-16">
+      <div className="rise-sm mt-14 [--i:4] md:mt-[72px]">
         <HeroDemo />
       </div>
     </section>
@@ -124,12 +124,12 @@ function Hero() {
 function Closing() {
   return (
     <section className="px-5 pt-28 text-center md:pt-[150px]">
-      <h2 className="hero-type reveal text-[clamp(2.1rem,5vw,2.875rem)]">
+      <h2 className="hero-type reveal text-[clamp(2.6rem,6vw,4rem)]">
         Your next job is <span className="block">one call away.</span>
       </h2>
-      <div className="reveal mt-7 flex flex-col items-center gap-3">
+      <div className="reveal mt-8 flex flex-col items-center gap-3">
         <CtaButton href="/sign-up">Start finding contacts</CtaButton>
-        <ShareButton label="or send it to a friend" tone="ghost" className="h-auto px-2 py-1 text-[13.5px] font-medium text-muted" />
+        <ShareButton label="or send it to a friend" tone="ghost" className="h-auto px-2 py-1 text-[16px] font-medium text-muted" />
       </div>
     </section>
   );

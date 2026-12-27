@@ -33,18 +33,18 @@ export default function PricingPage() {
   };
   return (
     <LandingShell jsonLd={[crumbs, faqLd(FAQ)]}>
-      <section className="mx-auto max-w-[1080px] px-5 pt-14 md:pt-20">
-        <h1 className="hero-type text-center text-[clamp(2rem,4.6vw,2.75rem)]">Start free. Pay when it works.</h1>
+      <section className="mx-auto max-w-[1180px] px-5 pt-14 md:pt-20">
+        <h1 className="hero-type text-center text-[clamp(2.4rem,5.4vw,3.5rem)]">Start free. Pay when it works.</h1>
         <div className="mt-11">
           <PlanCards />
         </div>
-        <p className="mx-auto mt-7 max-w-[70ch] text-center text-[14px] text-muted">
+        <p className="mx-auto mt-7 max-w-[70ch] text-center text-[16px] text-muted">
           <span className="font-medium text-ink">On every plan:</span> {PLAN_INCLUDES.join(", ")}.
         </p>
       </section>
-      <section className="mx-auto max-w-[1080px] px-5 pt-24 md:pt-[120px]">
+      <section className="mx-auto max-w-[1180px] px-5 pt-24 md:pt-[120px]">
         <Heading title="What uses a credit" />
-        <div className="reveal mt-9 rounded-[18px] border border-line bg-sheet p-5 md:p-7">
+        <div className="reveal mt-11 rounded-[22px] border border-line bg-sheet p-5 md:p-7">
           <CreditUnitsTable />
         </div>
       </section>

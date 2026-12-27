@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Logo, cx } from "@/components/ui";
 import { CompanyMark, MiniBoard, moveCard } from "./mini-board";
+import { useAutoplay } from "./use-autoplay";
 
 const VIEWS = ["Find contacts", "Send email", "Track companies"];
 const COMPANY = "facebook.com";
@@ -22,32 +23,32 @@ const ICONS = [
   "M4 4h4.5v16H4zM10 4h4.5v11H10zM16 4h4.5v7H16z",
 ];
 
-const REDUCE = "(prefers-reduced-motion: reduce)";
-const subscribeReduce = (cb: () => void) => {
-  const m = matchMedia(REDUCE);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-};
-
-const btn = "inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[9px] px-3.5 text-[13px] font-medium transition-[background-color,transform] duration-150 active:scale-[0.97] sm:h-[34px]";
+const btn = "inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-[11px] px-3.5 text-[14.5px] font-medium transition-[background-color,transform] duration-150 active:scale-[0.97] sm:px-[18px] sm:text-[15.5px]";
 const primary = cx(btn, "bg-brand text-on-brand hover:bg-brand-soft");
 const outline = cx(btn, "shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-paper");
 
-/* What the demo points at, and how long it stays there before acting. */
-const CUES = [
-  { at: "write", wait: 1700 },
-  { at: "send", wait: 1800 },
-  { at: "send", wait: 1200 },
-  { at: "Meta", wait: 1000 },
-  { at: "col3", wait: 1900 },
-  { at: "field", wait: 600 },
-  ...[...COMPANY].map(() => ({ at: "field", wait: 60 })),
-  { at: "find", wait: 700 },
+type Act = "write" | "draft" | "send" | "board" | "move" | "leave" | "reset" | "type" | "find";
+type Cue = { at: string; wait: number; act: Act; upTo?: number };
+const WORDS = BODY.split(/(?<=\s)/);
+
+/* What the demo points at, how long it stays there, and what it does next. It loops. */
+const CUES: Cue[] = [
+  { at: "write", wait: 1300, act: "write" },
+  ...WORDS.map((_, i): Cue => ({ at: "send", wait: 55, act: "draft", upTo: i + 1 })),
+  { at: "send", wait: 700, act: "send" },
+  { at: "send", wait: 1100, act: "board" },
+  { at: "Meta", wait: 1000, act: "move" },
+  { at: "col3", wait: 1700, act: "leave" },
+  { at: "field", wait: 600, act: "reset" },
+  ...[...COMPANY].map((_, i): Cue => ({ at: "field", wait: 70, act: "type", upTo: i + 1 })),
+  { at: "find", wait: 750, act: "find" },
+  { at: "find", wait: 1300, act: "reset" },
 ];
+const CLICKS: Act[] = ["write", "send", "move", "find"];
 
 type Lookup = "idle" | "busy" | "found" | "unknown";
 
-/** The product in miniature. It plays itself through once, and is the visitor's the moment they touch it. */
+/** The product in miniature. It plays on a loop, and is the visitor's the moment they touch it. */
 export function HeroDemo() {
   const [view, setView] = useState(0);
   const [query, setQuery] = useState(COMPANY);
@@ -59,14 +60,22 @@ export function HeroDemo() {
   const [cols, setCols] = useState(START);
 
   const [step, setStep] = useState(0);
-  const [mine, setMine] = useState(false);
-  const [hover, setHover] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const still = useSyncExternalStore(subscribeReduce, () => matchMedia(REDUCE).matches, () => true);
+  const [paused, setPaused] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const lookupTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const auto = useAutoplay(root, () => {
+    setView(0);
+    setQuery(COMPANY);
+    setLookup("found");
+    setSent(false);
+    setBody(BODY);
+    setCols(START);
+    setStep(0);
+  });
+  const running = auto.running && !paused;
 
   const find = (q: string) => {
     if (!q.trim()) return field.current?.focus();
@@ -85,44 +94,45 @@ export function HeroDemo() {
     setCols((c) => moveCard(c, "Meta", 2)); // like the app: an emailed company waits for its reply
   };
 
-  const cue = CUES[step];
-  const running = visible && !mine && !hover && !still && cue !== undefined;
-  const perform = useEffectEvent((i: number) => {
-    if (i === 0) write(GUESSED);
-    else if (i === 1) send();
-    else if (i === 2) setView(2);
-    else if (i === 3) setCols((c) => moveCard(c, "Meta", 3));
-    else if (i === 4) {
+  const perform = useEffectEvent(({ act, upTo = 0 }: Cue) => {
+    if (act === "write") {
+      write(GUESSED);
+      setBody("");
+    } else if (act === "draft") setBody(WORDS.slice(0, upTo).join(""));
+    else if (act === "send") send();
+    else if (act === "board") setView(2);
+    else if (act === "move") setCols((c) => moveCard(c, "Meta", 3));
+    else if (act === "leave") {
       setQuery("");
       setLookup("idle");
       setView(0);
-    } else if (i === CUES.length - 1) find(COMPANY);
-    else setQuery(COMPANY.slice(0, i - 5));
-    setStep(i + 1);
+    } else if (act === "reset") {
+      setCols(START);
+      setSent(false);
+    } else if (act === "type") setQuery(COMPANY.slice(0, upTo));
+    else find(COMPANY);
+    setStep((s) => (s + 1) % CUES.length);
   });
 
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.5 });
-    if (screen.current) io.observe(screen.current);
-    return () => {
-      io.disconnect();
-      clearTimeout(lookupTimer.current);
-    };
-  }, []);
+  useEffect(() => () => clearTimeout(lookupTimer.current), []);
 
   useEffect(() => {
     if (!running) return;
-    const { at, wait } = CUES[step];
+    const cue = CUES[step];
     const box = screen.current?.getBoundingClientRect();
-    const target = [...(screen.current?.querySelectorAll(`[data-t="${at}"]`) ?? [])].find((el) => !el.closest("[inert]"))?.getBoundingClientRect();
+    const target = [...(screen.current?.querySelectorAll(`[data-t="${cue.at}"]`) ?? [])].find((el) => !el.closest("[inert]"))?.getBoundingClientRect();
     if (box && target && cursor.current) {
-      cursor.current.style.transform = `translate(${target.left - box.left + target.width * 0.62}px, ${target.top - box.top + Math.min(target.height * 0.6, 60)}px)`;
+      cursor.current.style.transform = `translate(${target.left - box.left + target.width * 0.62}px, ${target.top - box.top + Math.min(target.height * 0.6, 112)}px)`;
     }
-    const t = setTimeout(() => perform(step), wait);
+    const t = setTimeout(() => perform(cue), cue.wait);
     return () => clearTimeout(t);
   }, [running, step]);
 
-  const take = () => setMine(true);
+  const take = () => {
+    auto.take();
+    // A half-written draft is finished for them, so they never inherit a broken sentence.
+    if (running && view === 1) setBody(BODY);
+  };
   const show = (i: number) => {
     take();
     if (i === 1 && sent) write(GUESSED);
@@ -134,17 +144,15 @@ export function HeroDemo() {
   };
 
   return (
-    <div id="how" className="scroll-mt-24">
-      <div role="group" aria-label="Choose what the demo shows" className="mx-auto mb-6 flex w-max gap-1 rounded-xl bg-line/60 p-1">
+    <div ref={root} id="how" className="scroll-mt-24">
+      <div role="group" aria-label="Choose what the demo shows" className="mx-auto mb-7 flex gap-0.5 rounded-[14px] sm:w-max sm:gap-1 bg-line/60 p-1">
         {VIEWS.map((label, i) => (
-          <button key={label} type="button" aria-pressed={i === view} onClick={() => show(i)} className={cx("h-9 rounded-[9px] px-2.5 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-150 sm:px-4 sm:text-[13.5px]", i === view ? "bg-sheet text-ink shadow-[0_1px_3px_rgb(16_32_52/0.12)]" : "text-muted hover:text-ink")}>
+          <button key={label} type="button" aria-pressed={i === view} onClick={() => show(i)} className={cx("h-10 rounded-[11px] flex-auto text-[13.5px] font-medium transition-[background-color,color,box-shadow] duration-150 sm:h-11 sm:px-5 sm:text-[16px]", i === view ? "bg-sheet text-ink shadow-[0_1px_3px_rgb(16_32_52/0.12)]" : "text-muted hover:text-ink")}>
             {label}
           </button>
         ))}
       </div>
 
-      <div className="ld-laptop">
-        <div className="ld-lid">
           <div
             ref={screen}
             role="region"
@@ -152,20 +160,23 @@ export function HeroDemo() {
             className="ld-screen"
             onPointerDownCapture={take}
             onKeyDownCapture={take}
-            onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
-            onPointerLeave={() => setHover(false)}
           >
-            <div aria-hidden className="flex items-center gap-[7px] px-3.5">
-              <i className="size-2.5 rounded-full bg-[#ff5f57]" />
-              <i className="size-2.5 rounded-full bg-[#febc2e]" />
-              <i className="size-2.5 rounded-full bg-[#28c840]" />
+            <div className="flex items-center gap-2 pl-5 pr-3">
+              <i className="size-3 rounded-full bg-[#ff5f57]" />
+              <i className="size-3 rounded-full bg-[#febc2e]" />
+              <i className="size-3 rounded-full bg-[#28c840]" />
+              {!auto.still && (
+                <button type="button" onPointerDownCapture={(e) => e.stopPropagation()} onClick={() => setPaused((x) => !x)} aria-label={paused ? "Play the demo" : "Pause the demo"} className="ml-auto grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-paper hover:text-ink">
+                  <svg viewBox="0 0 16 16" className="size-3" fill="currentColor" aria-hidden><path d={paused ? "M4 2.5v11l9-5.5z" : "M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"} /></svg>
+                </button>
+              )}
             </div>
             <div className="flex min-h-0">
-              <div aria-hidden className="hidden w-[62px] shrink-0 flex-col items-center gap-2 pt-1.5 text-muted sm:flex">
-                <Logo className="mb-2 w-6" />
+              <div aria-hidden className="hidden w-[76px] shrink-0 flex-col items-center gap-2.5 pt-2 text-muted sm:flex">
+                <Logo className="mb-3 w-[30px]" />
                 {[0, 2, 1].map((i) => (
-                  <span key={i} className={cx("grid size-9 place-items-center rounded-[10px] transition-colors duration-200", i === view && "bg-brand-tint text-brand")}>
-                    <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[i]} /></svg>
+                  <span key={i} className={cx("grid size-11 place-items-center rounded-xl transition-colors duration-200", i === view && "bg-brand-tint text-brand")}>
+                    <svg viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[i]} /></svg>
                   </span>
                 ))}
               </div>
@@ -173,33 +184,33 @@ export function HeroDemo() {
               <div className="relative min-w-0 flex-1 overflow-hidden bg-paper sm:rounded-tl-2xl">
                 <div className="ld-view" data-show={view === 0 || undefined} inert={view !== 0}>
                   <form
-                    className="flex h-[50px] shrink-0 items-center gap-2 rounded-[13px] bg-sheet pl-4 pr-2 focus-within:shadow-[inset_0_0_0_1.5px_var(--color-brand)]"
+                    className="flex h-[60px] shrink-0 items-center gap-2 rounded-2xl bg-sheet pl-4 pr-2 sm:pl-5 sm:pr-2.5 focus-within:shadow-[inset_0_0_0_1.5px_var(--color-brand)]"
                     onSubmit={(e) => {
                       e.preventDefault();
                       find(query);
                     }}
                   >
-                    <input ref={field} data-t="field" aria-label="Company or website" placeholder="Company or website" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted sm:text-[14.5px]" />
+                    <input ref={field} data-t="field" aria-label="Company or website" placeholder="Company or website" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted sm:text-[18px]" />
                     <button data-t="find" className={primary}>{lookup === "busy" ? "Finding…" : "Find contacts"}</button>
                   </form>
 
-                  <div role="status" className="mt-4">
+                  <div role="status" className="mt-5">
                     {lookup === "found" && (
                       <>
-                        <div className="ld-in mb-3 flex items-center gap-3">
-                          <CompanyMark name="Meta" className="size-9 rounded-[10px] text-[14px]" />
+                        <div className="ld-in mb-4 flex items-center gap-3.5">
+                          <CompanyMark name="Meta" className="size-11 rounded-xl text-[17px]" />
                           <div>
-                            <p className="text-[15px] font-medium leading-snug">Meta</p>
-                            <p className="text-[12.5px] leading-snug text-muted">facebook.com</p>
+                            <p className="text-[18px] font-medium leading-snug">Meta</p>
+                            <p className="text-[14.5px] leading-snug text-muted">facebook.com</p>
                           </div>
-                          <span className="ml-auto text-[12px] font-medium text-muted">{CONTACTS.length} found</span>
+                          <span className="ml-auto text-[14.5px] font-medium text-muted">{CONTACTS.length} found</span>
                         </div>
-                        <ul className="grid gap-2">
+                        <ul className="grid gap-2.5">
                           {CONTACTS.map((c, i) => (
-                            <li key={c.value} className="ld-in flex min-h-[54px] items-center gap-3 rounded-xl bg-sheet py-2 pl-4 pr-2.5" style={{ animationDelay: `${60 + i * 70}ms` }}>
+                            <li key={c.value} className="ld-in flex min-h-[66px] items-center gap-3 rounded-2xl bg-sheet py-2 pl-4 pr-3 sm:pl-5" style={{ animationDelay: `${60 + i * 70}ms` }}>
                               <span className="flex min-w-0 flex-1 flex-col items-start gap-x-3 sm:flex-row sm:items-center">
-                                <span className="text-[13.5px] font-medium">{c.value}</span>
-                                <span className={cx("text-[11.5px] font-medium sm:rounded-md sm:px-2 sm:py-0.5", c.tag === "Guessed" ? "text-muted sm:bg-paper" : "text-brand sm:bg-brand-tint")}>{c.tag}</span>
+                                <span className="text-[15.5px] font-medium sm:text-[16.5px]">{c.value}</span>
+                                <span className={cx("text-[13.5px] font-medium sm:rounded-lg sm:px-2.5 sm:py-1", c.tag === "Guessed" ? "text-muted sm:bg-paper" : "text-brand sm:bg-brand-tint")}>{c.tag}</span>
                               </span>
                               {c.href ? (
                                 <a className={outline} href={c.href} target="_blank" rel="noopener nofollow">Open</a>
@@ -213,28 +224,28 @@ export function HeroDemo() {
                     )}
                     {lookup === "unknown" && (
                       <div className="ld-in rounded-xl bg-sheet px-5 py-9 text-center">
-                        <p className="text-[15px] font-medium">This demo only knows Meta</p>
-                        <p className="mx-auto mt-1 max-w-[36ch] text-[13px] text-muted">Create a free account to look up any company.</p>
+                        <p className="text-[18px] font-medium">This demo only knows Meta</p>
+                        <p className="mx-auto mt-1 max-w-[36ch] text-[15.5px] text-muted">Create a free account to look up any company.</p>
                         <Link href="/sign-up" className={cx(primary, "mt-4")}>Search it for free</Link>
                       </div>
                     )}
-                    {lookup === "busy" && <p className="py-14 text-center text-[13px] text-muted">Reading the company&rsquo;s public pages…</p>}
+                    {lookup === "busy" && <p className="py-16 text-center text-[16px] text-muted">Reading the company&rsquo;s public pages…</p>}
                   </div>
                 </div>
 
                 <div className="ld-view" data-show={view === 1 || undefined} inert={view !== 1}>
-                  <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-sheet p-4 sm:p-6">
+                  <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-sheet p-4 sm:p-7">
                     <div className="flex items-center gap-3">
-                      <CompanyMark name="Meta" className="size-9 rounded-[10px] text-[14px]" />
+                      <CompanyMark name="Meta" className="size-11 rounded-xl text-[17px]" />
                       <div className="min-w-0">
-                        <p className="truncate text-[15px] font-medium leading-snug">Frontend fresher, 2026 batch</p>
-                        <p className="text-[12.5px] leading-snug text-muted">To {to}</p>
+                        <p className="truncate text-[16px] sm:text-[18px] font-medium leading-snug">Frontend fresher, 2026 batch</p>
+                        <p className="text-[14.5px] leading-snug text-muted">To {to}</p>
                       </div>
                     </div>
-                    <textarea aria-label="Email" value={body} onChange={(e) => setBody(e.target.value)} readOnly={sent} spellCheck={false} className="mt-4 min-h-0 flex-1 resize-none bg-transparent text-[16px] leading-[1.7] text-ink-soft outline-none sm:text-[14px]" />
+                    <textarea aria-label="Email" value={body} onChange={(e) => setBody(e.target.value)} readOnly={sent} spellCheck={false} className="mt-5 min-h-0 flex-1 resize-none bg-transparent text-[16px] leading-[1.7] text-ink-soft outline-none sm:text-[17px]" />
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3">
                       <button type="button" data-t="send" disabled={sent} onClick={send} className={cx(primary, sent && "!bg-good !text-white")}>{sent ? "Sent" : "Send from Gmail"}</button>
-                      <p role="status" className="text-[12.5px] text-muted">
+                      <p role="status" className="text-[14.5px] text-muted">
                         {sent ? (
                           <>Just a demo, nothing was sent. <button type="button" onClick={() => setView(2)} className="font-medium text-brand hover:underline">See the board</button></>
                         ) : (
@@ -252,12 +263,9 @@ export function HeroDemo() {
             </div>
 
             <div ref={cursor} aria-hidden className="ld-cursor" data-hide={!running || undefined}>
-              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 2.5 20 11l-7 2.2L9.6 20z" fill="#111" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+              <svg key={step} viewBox="0 0 24 24" width="26" height="26" className={CLICKS.includes(CUES[step].act) ? "ld-tap" : undefined} style={{ animationDelay: `${CUES[step].wait - 190}ms` }}><path d="M4 2.5 20 11l-7 2.2L9.6 20z" fill="#111" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
             </div>
           </div>
-        </div>
-        <div aria-hidden className="ld-base" />
-      </div>
     </div>
   );
 }

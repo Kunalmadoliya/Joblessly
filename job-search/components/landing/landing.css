@@ -27,8 +27,8 @@ html.dark .landing {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 58px;
-  max-width: 1120px;
+  height: 64px;
+  max-width: 1220px;
   margin-inline: auto;
   padding: 0 8px 0 20px;
   border: 1px solid transparent;
@@ -36,7 +36,7 @@ html.dark .landing {
   transition: max-width 420ms var(--arrive), background-color 250ms ease, border-color 250ms ease, box-shadow 250ms ease;
 }
 .ld-nav[data-compact] {
-  max-width: 800px;
+  max-width: 900px;
   border-color: var(--color-line);
   background: color-mix(in srgb, var(--color-sheet) 88%, transparent);
   box-shadow: 0 12px 32px -20px rgb(16 32 52 / 0.35);
@@ -66,68 +66,33 @@ html.dark .landing {
   border-radius: 0.16em 0.16em 0 0;
 }
 
-/* the laptop around the demo */
-.ld-laptop { max-width: 940px; margin-inline: auto; }
-.ld-lid {
-  padding: 13px 13px 15px;
-  border-radius: 22px 22px 0 0;
-  background: #0c0d0f;
-  box-shadow: inset 0 0 0 1.5px #3b3e43;
-}
+/* the demo window */
 .ld-screen {
   position: relative;
   display: grid;
-  grid-template-rows: 34px 1fr;
-  height: 440px;
+  grid-template-rows: 46px 1fr;
+  height: 510px;
+  max-width: 1100px;
+  margin-inline: auto;
   overflow: hidden;
-  border-radius: 11px 11px 3px 3px;
+  border: 1px solid var(--color-line);
+  border-radius: 24px;
   background: var(--color-sheet);
+  box-shadow: 0 40px 80px -56px rgb(16 32 52 / 0.45);
 }
-/* the notch */
-.ld-screen::before {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  left: 50%;
-  width: 118px;
-  height: 15px;
-  translate: -50% 0;
-  border-radius: 0 0 9px 9px;
-  background: #0c0d0f;
-}
-.ld-base {
-  position: relative;
-  height: 15px;
-  margin-inline: max(-62px, calc((100% - 100vw) / 2 + 10px));
-  border-radius: 2px 2px 16px 16px;
-  background: linear-gradient(#e3e6ea, #b9bfc6 70%, #9aa1a9);
-}
-.ld-base::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto auto 50%;
-  width: 136px;
-  height: 7px;
-  translate: -50% 0;
-  border-radius: 0 0 8px 8px;
-  background: #aeb4bc;
-}
-html.dark .ld-base { background: linear-gradient(#5b6067, #3b3f45 70%, #26292d); }
-html.dark .ld-base::before { background: #2d3035; }
 
 .ld-view {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: 24px 30px;
+  padding: 28px 34px;
   opacity: 0;
   visibility: hidden;
   transform: translateY(6px);
-  transition: opacity 200ms ease, transform 260ms var(--arrive), visibility 0s 200ms;
+  transition: opacity 80ms ease, transform 0s 80ms, visibility 0s 80ms;
 }
-.ld-view[data-show] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.ld-view[data-show] { opacity: 1; visibility: visible; transform: none; transition: opacity 220ms ease 80ms, transform 280ms var(--arrive) 80ms; }
 .ld-in { animation: ld-in 380ms var(--arrive) backwards; }
 @keyframes ld-in { from { opacity: 0; transform: translateY(10px); } }
 
@@ -138,16 +103,14 @@ html.dark .ld-base::before { background: #2d3035; }
   left: 0;
   pointer-events: none;
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3));
-  transition: transform 520ms cubic-bezier(0.45, 0, 0.1, 1) 120ms, opacity 200ms ease;
+  transition: transform 520ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 200ms ease;
 }
 .ld-cursor[data-hide] { opacity: 0; }
+.ld-tap { transform-origin: 20% 15%; animation: ld-tap 200ms ease; }
+@keyframes ld-tap { 50% { transform: scale(0.8); } }
 
 @media (max-width: 639px) {
-  .ld-lid { padding: 8px 8px 10px; border-radius: 18px 18px 0 0; }
-  .ld-screen { height: 452px; }
-  .ld-screen::before { width: 84px; height: 12px; }
-  .ld-base { height: 11px; }
-  .ld-base::before { width: 90px; height: 5px; }
+  .ld-screen { height: 500px; border-radius: 20px; }
   .ld-view { padding: 14px 12px; }
 }
 
@@ -157,10 +120,10 @@ html.dark .ld-base::before { background: #2d3035; }
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 38px;
-  padding: 7px;
-  border-radius: 9px;
-  font-size: 12.5px;
+  min-height: 46px;
+  padding: 8px;
+  border-radius: 11px;
+  font-size: 15px;
   font-weight: 500;
   cursor: grab;
   touch-action: pan-y; /* swipe sideways to drag, swipe up or down to scroll the page */
@@ -173,6 +136,6 @@ html.dark .ld-base::before { background: #2d3035; }
 .ld-fold[data-open] { grid-template-rows: 1fr; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ld-in { animation: none; }
+  .ld-in, .ld-tap { animation: none; }
   .ld-nav, .ld-view, .ld-fold, .ld-cursor { transition: none; }
 }
