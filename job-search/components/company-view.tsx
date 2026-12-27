@@ -192,7 +192,7 @@ function ScoreHelp() {
       >
         i
       </button>
-      <div id={id} popover="auto" className="m-auto w-[min(92vw,24rem)] rounded-xl border border-line bg-sheet p-5 text-left text-[14px] font-normal text-ink shadow-xl backdrop:bg-black/30">
+      <div id={id} popover="auto" className="m-auto w-[min(92vw,24rem)] overflow-visible rounded-xl border border-line bg-sheet p-5 text-left text-[14px] font-normal whitespace-normal text-ink shadow-xl backdrop:bg-black/30">
         <p className="font-semibold">What the score means</p>
         <p className="mt-1.5 text-muted">How sure we are that a contact belongs to this company, from 0 to 100. Higher is better. Hiring addresses like hr@ or careers@ score higher.</p>
         <ul className="mt-3 space-y-2">
@@ -319,7 +319,7 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
         header: "Where from",
         cell: (c) => {
           const r = c.row.original;
-          if (r.source === "pattern") return "Guessed, mail server found";
+          if (r.source === "pattern") return "Mail server found";
           if (r.source === "import") return "Your import";
           if (r.source === "web" && r.sourceUrl) return <a className="block max-w-[220px] truncate underline-offset-4 hover:underline" href={r.sourceUrl} target="_blank" rel="noreferrer" title={r.sourceUrl}>Web: {new URL(r.sourceUrl).hostname.replace(/^www\./, "")}</a>;
           if (!r.sourceUrl) return "Website";
