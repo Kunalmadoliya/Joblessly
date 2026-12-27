@@ -648,3 +648,26 @@ a.tile:hover, .tile-hover:hover {
 @media (prefers-reduced-motion: reduce) {
   .faq::details-content { transition: none; }
 }
+
+/* Landing page */
+.landing {
+  --landing-bg: #f6f7f9;
+  background: var(--landing-bg);
+}
+html.dark .landing {
+  --landing-bg: var(--color-canvas);
+}
+.hero-type {
+  font-family: var(--font-hero), var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+@keyframes hero-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.hero-progress {
+  animation: hero-progress linear forwards;
+}
