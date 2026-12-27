@@ -2,7 +2,7 @@ import { creditUnits } from "@/lib/billing/plans";
 
 export function CreditUnitsTable() {
   return (
-    <div className="overflow-x-auto">
+    <div role="region" aria-label="What uses a credit" tabIndex={0} className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-left text-[14px]">
         <thead className="text-[13px] text-muted">
           <tr className="border-b border-line">

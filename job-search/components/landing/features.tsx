@@ -68,7 +68,7 @@ function Drafts(turn: Turn) {
       <p className="mt-0.5 text-[17px] font-medium">Frontend fresher, 2026 batch</p>
       <textarea aria-label="Draft email" value={text} readOnly={sent} onChange={(e) => setText(e.target.value)} spellCheck={false} className="mt-2 block h-[108px] w-full resize-none bg-transparent text-[16px] leading-[1.6] text-ink-soft outline-none sm:h-[82px]" />
       <div className="mt-4 flex items-center gap-2">
-        <button type="button" disabled={sent} onClick={() => setSent(true)} className={cx(small, sent ? "bg-good text-white" : "bg-brand text-on-brand hover:bg-brand-soft")}>{sent ? "Sent" : "Send"}</button>
+        <button type="button" disabled={sent} onClick={() => setSent(true)} className={cx(small, sent ? "ld-sent" : "bg-brand text-on-brand hover:bg-brand-soft")}>{sent ? "Sent" : "Send"}</button>
         <button type="button" onClick={rewrite} className={cx(small, "border border-line bg-sheet hover:border-line-strong")}>Rewrite</button>
         <span className="ml-auto min-w-0 truncate text-[14px] font-medium text-muted">{sent ? "Only a demo" : "resume.pdf"}</span>
       </div>
@@ -100,7 +100,7 @@ function Replies(turn: Turn) {
               <span className="block text-[16px] font-medium">{r.from}</span>
               <span className="block truncate text-[14.5px] text-muted">{r.subject}</span>
             </span>
-            <span className={cx("rounded-lg px-2.5 py-1 text-[13.5px] font-medium", r.tag === "Received" ? "bg-sheet text-muted" : "bg-brand-tint text-brand")}>{r.tag}</span>
+            <span className={cx("rounded-lg px-2.5 py-1 text-[13.5px] font-medium", r.tag === "Received" ? "bg-sheet text-muted" : "bg-brand-tint text-brand-soft")}>{r.tag}</span>
           </span>
           <span className="ld-fold" data-open={open === i || undefined}>
             <span className="overflow-hidden text-[15px] text-ink-soft">
@@ -137,7 +137,7 @@ function Remind(turn: Turn) {
       </div>
       <div className="mt-2 grid flex-1 auto-rows-fr grid-cols-2 gap-2">
         {TIMES.map(([t], i) => (
-          <button key={t} type="button" aria-pressed={pick === i} onClick={() => setPick(pick === i ? null : i)} className={cx(small, "!h-auto min-h-11 whitespace-nowrap !px-1 lg:max-xl:text-[13.5px]", pick === i ? "bg-brand-tint text-brand shadow-[inset_0_0_0_1.5px_var(--color-brand)]" : "shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-paper")}>
+          <button key={t} type="button" aria-pressed={pick === i} onClick={() => setPick(pick === i ? null : i)} className={cx(small, "!h-auto min-h-11 whitespace-nowrap !px-1 lg:max-xl:text-[13.5px]", pick === i ? "bg-brand-tint text-brand-soft shadow-[inset_0_0_0_1.5px_var(--color-brand)]" : "shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-paper")}>
             {t}
           </button>
         ))}

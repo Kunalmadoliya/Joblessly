@@ -293,7 +293,7 @@ function AccountMenu({ user, compact = false }: { user: User; compact?: boolean 
   }, [open]);
 
   const item = "flex h-9 w-full items-center rounded-[12px] px-3 text-left text-[14px] font-medium text-ink transition-colors hover:bg-ink/[0.05]";
-  const avatar = <span className="grid size-9 bg-brand-tint text-brand shrink-0 place-items-center rounded-full text-[13px] font-semibold">{initial}</span>;
+  const avatar = <span className="grid size-9 bg-brand-tint text-brand-soft shrink-0 place-items-center rounded-full text-[13px] font-semibold">{initial}</span>;
 
   return (
     <div ref={root} className="relative">

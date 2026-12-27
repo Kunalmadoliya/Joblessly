@@ -44,7 +44,7 @@ export function CompanyAbout({ company, role, onRole, onWrite, composing }: Prop
 
       {(tags.length > 0 || size) && (
         <ul aria-label="Industry and size" className="mt-4 flex flex-wrap gap-2 text-[13px] font-medium">
-          {tags.map((t) => <li key={t} className="rounded-lg bg-brand-tint px-2.5 py-1 text-brand">{t}</li>)}
+          {tags.map((t) => <li key={t} className="rounded-lg bg-brand-tint px-2.5 py-1 text-brand-soft">{t}</li>)}
           {size && <li className="rounded-lg bg-paper px-2.5 py-1 text-ink-soft">{size}</li>}
         </ul>
       )}
@@ -66,7 +66,7 @@ export function CompanyAbout({ company, role, onRole, onWrite, composing }: Prop
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.28, ease: EASE_OUT, delay: i * 0.035 }}
                   whileTap={{ scale: 0.95 }}
-                  className={cx("inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 py-2 text-left text-[14px] font-medium transition-[background-color,color,box-shadow] duration-150", on ? "bg-brand text-on-brand" : "bg-paper text-ink hover:bg-brand-tint hover:text-brand")}
+                  className={cx("inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 py-2 text-left text-[14px] font-medium transition-[background-color,color,box-shadow] duration-150", on ? "bg-brand text-on-brand" : "bg-paper text-ink hover:bg-brand-tint hover:text-brand-soft")}
                 >
                   <AnimatePresence initial={false}>
                     {on && (
@@ -74,7 +74,7 @@ export function CompanyAbout({ company, role, onRole, onWrite, composing }: Prop
                     )}
                   </AnimatePresence>
                   {r}
-                  {fits.has(r) && <span className={cx("rounded-md px-1.5 py-0.5 text-[12px]", on ? "bg-on-brand/20" : "bg-brand-tint text-brand")}>Fits you</span>}
+                  {fits.has(r) && <span className={cx("rounded-md px-1.5 py-0.5 text-[12px]", on ? "bg-on-brand/20" : "bg-brand-tint text-brand-soft")}>Fits you</span>}
                 </motion.button>
               );
             })}

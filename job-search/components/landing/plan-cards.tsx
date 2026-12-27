@@ -12,7 +12,7 @@ const points = ({ limits, savedCompanies }: PlanSpec) => [
   savedCompanies === null ? "Unlimited companies" : `Save ${savedCompanies} companies`,
 ];
 
-export function PlanCards() {
+export function PlanCards({ heading: PlanName = "h3" }: { heading?: "h2" | "h3" }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {ORDER.map((id) => {
@@ -20,7 +20,7 @@ export function PlanCards() {
         const featured = id === "pro";
         return (
           <article key={id} className={cx("reveal rounded-[22px] bg-sheet p-6 lg:p-7", featured ? "shadow-[inset_0_0_0_2px_var(--color-brand)]" : "shadow-[inset_0_0_0_1px_var(--color-line)]")}>
-            <h3 className="text-[18px] font-medium">{plan.name}</h3>
+            <PlanName className="text-[18px] font-medium">{plan.name}</PlanName>
             <p className="hero-type tabular mt-3.5 text-[44px]">{plan.priceLabel}</p>
             <p className="mt-1 text-[15px] text-muted">{id === "free" ? "One time" : `For ${PASS_DAYS} days`}</p>
             <Link

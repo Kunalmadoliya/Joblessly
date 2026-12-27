@@ -105,7 +105,7 @@ export function Billing() {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className={cx("mt-5 inline-flex rounded-[10px] px-4 py-2 text-[14px] font-semibold", msg.ok ? "bg-brand-tint text-brand" : "border border-line-strong bg-sheet")}
+            className={cx("mt-5 inline-flex rounded-[10px] px-4 py-2 text-[14px] font-semibold", msg.ok ? "bg-brand-tint text-brand-soft" : "border border-line-strong bg-sheet")}
             role="status"
           >
             {msg.text}

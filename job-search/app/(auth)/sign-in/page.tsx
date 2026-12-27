@@ -3,9 +3,9 @@ import { AuthForm } from "@/components/auth-form";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Sign in",
+  title: "Log in",
+  description: "Log in to Joblessly to find HR emails and phone numbers, write to companies from your Gmail and track every reply.",
   alternates: { canonical: "/sign-in" },
-  robots: { index: false, follow: true },
 };
 export default function Page() {
   return <AuthForm mode="sign-in" />;

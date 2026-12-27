@@ -124,6 +124,10 @@ html.dark .landing {
 .ld-turn { transition: border-color 300ms ease, box-shadow 300ms ease; }
 .ld-turn[data-active] { border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand), 0 24px 48px -36px color-mix(in srgb, var(--color-brand) 60%, transparent); }
 
+/* a sent button: the theme's green, deep enough for white text */
+.landing .ld-sent { background: color-mix(in srgb, var(--color-good) 78%, #000); color: #fff; }
+html.dark .landing .ld-sent { background: var(--color-good); color: var(--color-on-brand); }
+
 /* the demo window */
 .ld-screen {
   position: relative;

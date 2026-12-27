@@ -2,8 +2,8 @@
 
 import { useForm } from "@tanstack/react-form";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { signIn, signUp } from "@/lib/auth-client";
 import { Button, FieldError, Label, inputCls } from "./ui";
@@ -21,9 +21,13 @@ const schemas = {
   }),
 };
 
+const never = () => () => undefined;
+/** The query string, read after hydration so the form itself is in the page's HTML. */
+const useQueryString = () => useSyncExternalStore(never, () => location.search, () => "");
+
 export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const router = useRouter();
-  const params = useSearchParams();
+  const params = new URLSearchParams(useQueryString());
   const [error, setError] = useState<string | null>(null);
   const plan = params.get("plan");
   const q = params.get("q");

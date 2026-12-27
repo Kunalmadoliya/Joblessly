@@ -36,7 +36,7 @@ export default function PricingPage() {
       <section className="mx-auto max-w-[1180px] px-5 pt-14 md:pt-20">
         <h1 className="hero-type text-center text-[clamp(2.4rem,5.4vw,3.5rem)]">Start free. Pay when it works.</h1>
         <div className="mt-11">
-          <PlanCards />
+          <PlanCards heading="h2" />
         </div>
         <p className="mx-auto mt-7 max-w-[70ch] text-center text-[16px] text-muted">
           <span className="font-medium text-ink">On every plan:</span> {PLAN_INCLUDES.join(", ")}.

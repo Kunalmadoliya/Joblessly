@@ -75,7 +75,7 @@ export function Card({
 
 export type BadgeVariant = "solid" | "outline" | "soft" | "dashed" | "strike";
 const badges: Record<BadgeVariant, string> = {
-  solid: "bg-brand-tint text-brand",
+  solid: "bg-brand-tint text-brand-soft",
   outline: "chip text-ink",
   soft: "chip text-ink-soft",
   dashed: "border border-dashed border-line-strong text-muted",

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Features } from "@/components/landing/features";
 import { HeroDemo } from "@/components/landing/hero-demo";
 import { LogoMarquee } from "@/components/landing/logo-marquee";
@@ -72,7 +73,9 @@ export default function Home() {
       <Hero />
       <section className={SECTION}>
         <Heading id="features" title="More than a contact list" sub="Try it. Everything here works." />
-        <Features />
+        <Suspense>
+          <Features />
+        </Suspense>
       </section>
       <section className={SECTION}>
         <Heading id="pricing" title="Start free. Pay when it works." />
@@ -107,11 +110,16 @@ function Hero() {
         </div>
         <div className="rise-sm mt-12 [--i:4]">
           <p className="text-[16px] text-muted">Works with any company. Pick one to try it.</p>
-          <LogoMarquee />
+          <Suspense>
+            <LogoMarquee />
+          </Suspense>
         </div>
       </div>
       <div className="rise-sm mt-14 [--i:5] md:mt-[72px]">
-        <HeroDemo />
+        {/* Each demo hydrates on its own, so none of them holds up the page. */}
+        <Suspense>
+          <HeroDemo />
+        </Suspense>
       </div>
     </section>
   );

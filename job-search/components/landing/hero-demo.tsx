@@ -200,7 +200,7 @@ export function HeroDemo() {
               <div aria-hidden className="hidden w-[76px] shrink-0 flex-col items-center gap-2.5 pt-2 text-muted sm:flex">
                 <Logo className="mb-3 w-[30px]" />
                 {[0, 2, 1].map((i) => (
-                  <span key={i} className={cx("grid size-11 place-items-center rounded-xl transition-colors duration-200", i === view && "bg-brand-tint text-brand")}>
+                  <span key={i} className={cx("grid size-11 place-items-center rounded-xl transition-colors duration-200", i === view && "bg-brand-tint text-brand-soft")}>
                     <svg viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[i]} /></svg>
                   </span>
                 ))}
@@ -235,7 +235,7 @@ export function HeroDemo() {
                             <li key={c.value} className="ld-in flex min-h-[66px] items-center gap-3 rounded-2xl bg-sheet py-2 pl-4 pr-3 sm:pl-5" style={{ animationDelay: `${60 + i * 70}ms` }}>
                               <span className="flex min-w-0 flex-1 flex-col items-start gap-x-3 sm:flex-row sm:items-center">
                                 <span className="text-[15.5px] font-medium sm:text-[16.5px]">{c.value}</span>
-                                <span className={cx("text-[13.5px] font-medium sm:rounded-lg sm:px-2.5 sm:py-1", c.tag === "Guessed" ? "text-muted sm:bg-paper" : "text-brand sm:bg-brand-tint")}>{c.tag}</span>
+                                <span className={cx("text-[13.5px] font-medium sm:rounded-lg sm:px-2.5 sm:py-1", c.tag === "Guessed" ? "text-muted sm:bg-paper" : "text-brand-soft sm:bg-brand-tint")}>{c.tag}</span>
                               </span>
                               {c.href ? (
                                 <a className={outline} href={c.href} target="_blank" rel="noopener nofollow">Open</a>
@@ -289,7 +289,7 @@ export function HeroDemo() {
                           ) : null}
                         </p>
                       </div>
-                      <button type="button" data-t="send" disabled={sent} onClick={send} className={cx(primary, "w-full", sent && "!bg-good !text-white")}>{sent ? "Sent" : "Send from Gmail"}</button>
+                      <button type="button" data-t="send" disabled={sent} onClick={send} className={cx(primary, "w-full", sent && "ld-sent")}>{sent ? "Sent" : "Send from Gmail"}</button>
                     </div>
                   </div>
                 </div>

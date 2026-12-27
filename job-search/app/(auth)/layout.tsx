@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Wordmark } from "@/components/ui";
 
 export const metadata: Metadata = { robots: { index: true, follow: true } };
@@ -29,14 +28,14 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
         <p className="text-[13px] text-veil">Free credits to start. No card needed.</p>
       </aside>
-      <div className="flex flex-col items-center justify-center px-5 py-12">
+      <main className="flex flex-col items-center justify-center px-5 py-12">
         <Link href="/" aria-label="Joblessly home" className="mb-10 md:hidden">
           <Wordmark className="text-[28px]" />
         </Link>
         <div className="w-full max-w-sm">
-          <Suspense>{children}</Suspense>
+          {children}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

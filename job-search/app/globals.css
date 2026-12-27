@@ -30,7 +30,7 @@
   --color-peach: #e9f3ff;
   --color-sage: #eaf6dc;
 
-  --font-display: var(--font-poppins-display), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 16px;
@@ -129,14 +129,18 @@ dialog::backdrop {
   animation: rise 700ms var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+/* Moves without fading, so the text is readable (and measured) from the first paint. */
+@keyframes lift-in {
+  from { transform: translateY(24px); }
+}
 .rise-sm {
-  animation: rise 420ms var(--ease-out) both;
+  animation: lift-in 420ms var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 45ms);
 }
 
 @supports (animation-timeline: view()) {
   .reveal {
-    animation: rise linear both;
+    animation: lift-in linear both;
     animation-timeline: view();
     animation-range: entry 5% cover 28%;
   }
@@ -259,7 +263,8 @@ html.theme-switching *::after {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .rise, .rise-sm, .reveal { animation: fade 300ms ease both; animation-timeline: auto; }
+  .rise { animation: fade 300ms ease both; }
+  .rise-sm, .reveal { animation: none; }
   .rotator > span, .marquee, .ping::before, .caret::after { animation: none; }
   .type-in, .strike::after { animation-duration: 1ms; }
   .lift:hover { transform: none; }
@@ -322,8 +327,8 @@ html.theme-switching *::after {
 .on-brand {
   --color-ink: var(--color-on-brand);
   --color-text: var(--color-on-brand);
-  --color-muted: color-mix(in srgb, var(--color-on-brand) 78%, transparent);
-  --color-veil: color-mix(in srgb, var(--color-on-brand) 78%, transparent);
+  --color-muted: var(--color-on-brand); /* anything fainter is hard to read on the blue */
+  --color-veil: var(--color-on-brand); /* anything fainter is hard to read on the blue */
   --color-line: color-mix(in srgb, var(--color-on-brand) 22%, transparent);
   --color-rim: color-mix(in srgb, var(--color-on-brand) 40%, transparent);
   color: var(--color-on-brand);

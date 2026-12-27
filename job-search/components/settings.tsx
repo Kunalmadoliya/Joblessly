@@ -56,7 +56,7 @@ function ProfileCard({ profile }: { profile: Profile }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: EASE_OUT }}
-            className={cx("mb-4 inline-flex rounded-[10px] px-4 py-2 text-[13px] font-medium", resume.error ? "border border-line-strong bg-sheet" : "bg-brand-tint text-brand")}
+            className={cx("mb-4 inline-flex rounded-[10px] px-4 py-2 text-[13px] font-medium", resume.error ? "border border-line-strong bg-sheet" : "bg-brand-tint text-brand-soft")}
             role={resume.error ? "alert" : "status"}
           >
             {resume.error ?? note}

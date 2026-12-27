@@ -4,8 +4,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
-const display = Poppins({ variable: "--font-poppins-display", subsets: ["latin"], weight: ["500", "600", "700"] });
-const body = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["400", "500", "600"] });
+const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -54,7 +53,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${display.variable} ${body.variable} h-full`} suppressHydrationWarning>
+    <html lang="en-IN" className={`${poppins.variable} h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

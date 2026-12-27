@@ -49,7 +49,7 @@ export function Board() {
         {COLUMNS.map(({ status }) => {
           const on = status === active;
           return (
-            <button key={status} role="tab" aria-selected={on} onClick={() => setPicked(status)} className={cx("rounded-xl px-0.5 py-2 text-center text-[11.5px] font-medium transition-colors", on ? "bg-brand-tint text-brand" : "text-muted")}>
+            <button key={status} role="tab" aria-selected={on} onClick={() => setPicked(status)} className={cx("rounded-xl px-0.5 py-2 text-center text-[11.5px] font-medium transition-colors", on ? "bg-brand-tint text-brand-soft" : "text-muted")}>
               <span className={cx("tabular block text-[16px] font-semibold leading-tight", !on && "text-ink")}>{inColumn(status).length}</span>
               {STATUS_UI[status].label}
             </button>
@@ -124,7 +124,7 @@ function Card({ row, onMove, onPick }: { row: Row; onMove: (s: Status) => void; 
             </Link>
             <p className="tabular truncate text-[12.5px] text-muted" title={contact}>{contact}</p>
           </div>
-          {note && <span className={cx("shrink-0 rounded-md px-2 py-0.5 text-[11.5px] font-medium @min-[900px]:hidden", overdue ? "bg-brand-tint text-brand" : "bg-paper text-muted")}>{note}</span>}
+          {note && <span className={cx("shrink-0 rounded-md px-2 py-0.5 text-[11.5px] font-medium @min-[900px]:hidden", overdue ? "bg-brand-tint text-brand-soft" : "bg-paper text-muted")}>{note}</span>}
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2 @min-[900px]:hidden">
