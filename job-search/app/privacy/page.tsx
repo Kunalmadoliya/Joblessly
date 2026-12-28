@@ -4,9 +4,12 @@ import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: `${SITE.url}/privacy` } };
 
+// Forwarding is shown only where it is set up, so the policy never describes a feature people can't use.
+const forwardingOn = Boolean(process.env.INBOUND_ADDRESS && process.env.INBOUND_WEBHOOK_SECRET);
+
 export default function Page() {
   return (
-    <LegalPage title="Privacy policy" updated="27 December 2026">
+    <LegalPage title="Privacy policy" updated="28 December 2026">
       <section>
         <p>
           Joblessly (&ldquo;we&rdquo;) helps job seekers find the HR emails and phone numbers companies publish, write emails, and send them from their own Gmail.
@@ -17,10 +20,11 @@ export default function Page() {
       <section>
         <h2>What we collect</h2>
         <ul>
-          <li><strong>Account:</strong> your name, email address and profile picture from Google sign-in.</li>
+          <li><strong>Account:</strong> your name and email address, and your profile picture if you sign in with Google. If you sign up with a password, we store it only in hashed form.</li>
+          <li><strong>Sign-in records:</strong> the IP address and browser used for each session, to keep accounts secure.</li>
           <li><strong>Profile and resume:</strong> the details you enter or that we read from the resume you upload (for example headline, skills, city, phone), and the resume file.</li>
-          <li><strong>Your work in the app:</strong> companies you save, notes, call logs, reminders, and the emails you write and send through Joblessly.</li>
-          <li><strong>Payments:</strong> handled by Razorpay. We receive the payment status and plan, never your card or bank details.</li>
+          <li><strong>Your work in the app:</strong> companies you save, notes, call logs, reminders, facts and requests saved to improve your drafts, how many credits you use, and the emails you write and send through Joblessly.</li>
+          <li><strong>Payments:</strong> handled by Razorpay. We keep the plan, amount, payment status and Razorpay&rsquo;s order and payment ids, never your card or bank details.</li>
         </ul>
       </section>
 
@@ -34,7 +38,7 @@ export default function Page() {
           <li>We cannot read, search, change or delete the mail in your Gmail account.</li>
           <li>We keep a copy of each email you write in Joblessly, with the address it went to, when it was sent, and the message and thread ids Gmail gives us, so you can see it in the app.</li>
           <li>Google gives us access tokens so we can send for you. We store them encrypted.</li>
-          <li>Nothing from your Gmail account is sent to OpenAI or any other AI provider. Drafts are written from your Joblessly profile, including your name, and the company&rsquo;s public details.</li>
+          <li>Nothing from your Gmail account is sent to OpenAI or any other AI provider. To write a draft, OpenAI gets your name, details from your Joblessly profile and resume (such as skills, projects, city and phone), what you ask the draft to mention, and the company&rsquo;s public details.</li>
         </ul>
         <p>
           Earlier versions of Joblessly offered inbox sorting to people who also allowed us to read their mail. That feature is off and we no longer read any mailbox.
@@ -49,39 +53,48 @@ export default function Page() {
         </p>
       </section>
 
-      <section>
+      {forwardingOn && <section>
         <h2>Job alerts you forward to us</h2>
         <p>
           If you use Job Alert Autopilot, you get a private Joblessly address and can set your mail to forward job alerts to it. We read only alerts from the job
           portals you pick, using OpenAI where needed, and keep the job details (role, company, location, pay, experience and job link). The forwarded email itself is
           deleted within about two days. This does not use Google&rsquo;s APIs.
         </p>
-      </section>
+      </section>}
 
       <section>
         <h2>The shared company directory</h2>
         <p>
-          When you search a company, its public details (name, website, a short description, and HR mailboxes or phone numbers listed on its own website) are saved
+          When you search a company, its public details (name, website, a short description, and work emails or phone numbers found on its website or on other public web pages) are saved
           so one search serves everyone. We never share who you are, your notes, your emails, your outcomes, or
-          anything from your Gmail. Counts like &ldquo;added by 5 job seekers&rdquo; appear only when at least 3 people contributed. Companies can ask us to remove
-          their contacts at any time.
+          anything from your Gmail. Counts like &ldquo;added by 5 job seekers&rdquo; appear only when at least 3 people contributed. A company, or a person whose
+          contact is listed, can ask us to remove it at any time by writing to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
         </p>
       </section>
 
       <section>
         <h2>Who processes data for us</h2>
         <ul>
-          <li>Google (sign-in and Gmail), OpenAI (writing drafts, reading resumes and forwarded job alerts), ImageKit (resume file storage), Neon (database), a Redis cache, Inngest (background jobs), Tavily (public web search for company contacts), Razorpay (payments), and our hosting provider.</li>
+          <li>Google (sign-in and Gmail), Better Auth (sign-in security and account dashboard, including sign-in activity), OpenAI (writing drafts, reading resumes, summarising companies{forwardingOn && " and reading forwarded job alerts"}), ImageKit (resume file storage), Neon (database), a Redis cache, Inngest (background jobs), Tavily (reading company websites and public web search for contacts), Razorpay (payments), and our hosting provider.</li>
         </ul>
-        <p>Each receives only what it needs to do its job. We do not sell personal data.</p>
+        <p>Each receives only what it needs to do its job. Some of them store or process data outside India. We do not sell personal data.</p>
+      </section>
+
+      <section>
+        <h2>Cookies</h2>
+        <p>
+          We use cookies to keep you signed in and to remember your sidebar size, and your browser&rsquo;s storage to remember your theme. We do not use advertising
+          cookies. Razorpay may set its own cookies when you pay.
+        </p>
       </section>
 
       <section>
         <h2>Your choices</h2>
         <ul>
-          <li>Disconnect Gmail in Settings: we revoke our access at Google. You can also delete your drafts and sent emails from Joblessly.</li>
+          <li>Disconnect Gmail in the app: we ask Google to revoke our access and delete the tokens we hold. Your drafts and sent emails stay in Joblessly unless you tick the box to delete them too.</li>
           <li>Edit or clear your profile, resume and saved memories in Profile.</li>
-          <li>Delete your account in Settings: your data is removed from our systems.</li>
+          <li>Delete your account in Settings: your profile, resume, board, emails and payment records are deleted from Joblessly. Emails you already sent stay in your Gmail.</li>
+          <li>Ask us for a copy of your data, a correction, or anything else about your privacy at <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</li>
           <li>You can also remove access any time at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">myaccount.google.com/permissions</a>.</li>
         </ul>
       </section>
@@ -89,14 +102,15 @@ export default function Page() {
       <section>
         <h2>Security and retention</h2>
         <p>
-          Data is sent over HTTPS and Google tokens are stored encrypted. We keep your data while your account is active and delete it when you delete your account
-          or disconnect the feature it belongs to. Rejected or unreadable uploads are deleted right away.
+          Data is sent over HTTPS and Google tokens are stored encrypted. We keep your data while your account is active and delete it when you delete your account.
+          Public company details stay in the shared directory, without any link to you. If an admin changed your account, a short record of that change is kept.
+          Razorpay keeps its own payment records as the law requires. Files that turn out not to be a readable resume are deleted.
         </p>
       </section>
 
       <section>
         <h2>Changes</h2>
-        <p>If this policy changes in a meaningful way, we will update the date above and tell you in the app.</p>
+        <p>If this policy changes in a meaningful way, we will update the date above and tell you by email or in the app.</p>
       </section>
     </LegalPage>
   );

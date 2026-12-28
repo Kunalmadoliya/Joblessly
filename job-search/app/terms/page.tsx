@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms of service", alternates: { can
 
 export default function Page() {
   return (
-    <LegalPage title="Terms of service" updated="20 December 2026">
+    <LegalPage title="Terms of service" updated="28 December 2026">
       <section>
         <p>
           These terms apply when you use Joblessly at {SITE.url.replace(/^https?:\/\//, "")}. By using it you agree to them. Questions:{" "}
@@ -17,7 +17,7 @@ export default function Page() {
       <section>
         <h2>What Joblessly does</h2>
         <p>
-          Joblessly finds contact details that companies publish, helps you write emails, sends the emails you approve from your own Gmail, and tracks your calls
+          Joblessly finds company contact details that are public on the web, helps you write emails, sends the emails you approve from your own Gmail, and tracks your calls
           and follow-ups. We do not guarantee that any contact is correct or that any company will reply or hire you.
         </p>
       </section>
@@ -25,9 +25,9 @@ export default function Page() {
       <section>
         <h2>Your account</h2>
         <ul>
-          <li>You sign in with Google and are responsible for activity on your account.</li>
-          <li>You must be at least 16 years old.</li>
-          <li>The information in your profile and resume must be true. AI-written drafts are suggestions: read them before sending.</li>
+          <li>You sign in with Google, or with an email address and password. Keep your sign-in details safe: you are responsible for activity on your account.</li>
+          <li>You must be at least 18 years old.</li>
+          <li>The information in your profile and resume must be true. AI-written drafts are suggestions and can contain mistakes: read them before sending.</li>
         </ul>
       </section>
 
@@ -47,7 +47,7 @@ export default function Page() {
         <h2>Plans and payments</h2>
         <ul>
           <li>The Free plan&rsquo;s credits are given once. Paid plans are 30-day passes paid through Razorpay and do not renew automatically.</li>
-          <li>Credits do not roll over. A credit used for work that fails is given back.</li>
+          <li>Unused credits do not roll over to the next pass. A credit used for work that fails is given back.</li>
           <li>If something went wrong with a payment, write to us and we will look into it.</li>
         </ul>
       </section>
@@ -55,14 +55,16 @@ export default function Page() {
       <section>
         <h2>Your content and Gmail</h2>
         <p>
-          You own your profile, resume and emails. You let us process them only to run the features you use. How we handle Gmail and other data is described in our{" "}
+          You own your profile, resume and emails. You let us process them only to run the features you use. Connecting Gmail is optional and lets Joblessly only send
+          the emails you approve: it cannot read your mailbox. You must also follow Google&rsquo;s rules for your Gmail account. How we handle Gmail and other data is described in our{" "}
           <a href="/privacy">Privacy policy</a>.
         </p>
       </section>
 
       <section>
         <h2>Ending</h2>
-        <p>You can disconnect Gmail or delete your account at any time in Settings. We may end the service with reasonable notice.</p>
+        <p>You can disconnect Gmail or delete your account at any time in the app. Deleting your account also ends any plan you have, and it can&rsquo;t be undone. We may
+          end the service with reasonable notice.</p>
       </section>
 
       <section>
@@ -71,6 +73,11 @@ export default function Page() {
           Joblessly is provided &ldquo;as is&rdquo;. To the extent the law allows, we are not liable for indirect losses, and our total liability is limited to what you
           paid us in the last 30 days. These terms are governed by the laws of India.
         </p>
+      </section>
+
+      <section>
+        <h2>Changes</h2>
+        <p>If these terms change in a meaningful way, we will update the date above and tell you by email or in the app.</p>
       </section>
     </LegalPage>
   );
