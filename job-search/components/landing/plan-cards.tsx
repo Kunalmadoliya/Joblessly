@@ -1,48 +1,151 @@
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
+import { useId, useState } from "react";
+import { EASE_OUT, SPRING } from "@/components/motion";
 import { cx } from "@/components/ui";
-import { METER_LABEL, PASS_DAYS, PLANS, type PlanId, type PlanSpec } from "@/lib/billing/plans";
+import { METER_LABEL, PASS_DAYS, PLANS, type PlanSpec } from "@/lib/billing/plans";
 
-const ORDER: PlanId[] = ["free", "student", "pro", "power"];
+const mainPlans = [PLANS.free, PLANS.pro, PLANS.power];
+const student = PLANS.student;
 
-const points = ({ limits, savedCompanies }: PlanSpec) => [
-  `${limits.site} ${METER_LABEL.site.many}`,
-  `${limits.draft} ${METER_LABEL.draft.many}`,
-  `${limits.resume_scan} ${METER_LABEL.resume_scan.many}`,
-  `${limits.email} emails a day`,
-  savedCompanies === null ? "Unlimited companies" : `Save ${savedCompanies} companies`,
-];
+function PlanLimits({ plan }: { plan: PlanSpec }) {
+  const { limits, savedCompanies } = plan;
+  const rows = [
+    [METER_LABEL.site.title, limits.site],
+    [METER_LABEL.draft.title, limits.draft],
+    [METER_LABEL.resume_scan.title, limits.resume_scan],
+    ["Emails per day", limits.email],
+    ["Saved companies", savedCompanies ?? "Unlimited"],
+  ];
+
+  return (
+    <dl className="space-y-3 border-t border-line pt-5 text-[15px]">
+      {rows.map(([label, value]) => (
+        <div key={label} className="flex items-baseline justify-between gap-2">
+          <dt className="text-ink-soft">{label}</dt>
+          <dd className="tabular font-semibold text-ink">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const button = "flex min-h-12 items-center justify-center rounded-xl px-5 font-medium transition-colors duration-150 motion-reduce:transition-none";
+const secondary = "border border-line-strong bg-sheet text-ink hover:bg-paper";
 
 export function PlanCards({ heading: PlanName = "h3" }: { heading?: "h2" | "h3" }) {
+  const [selected, setSelected] = useState(PLANS.pro.id);
+  const [expanded, setExpanded] = useState(false);
+  const selectorId = useId();
+  const limitsId = useId();
+  const reduceMotion = useReducedMotion();
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {ORDER.map((id) => {
-        const plan = PLANS[id];
-        const featured = id === "pro";
-        return (
-          <article key={id} className={cx("reveal rounded-[22px] bg-sheet p-6 lg:p-7", featured ? "shadow-[inset_0_0_0_2px_var(--color-brand)]" : "shadow-[inset_0_0_0_1px_var(--color-line)]")}>
-            <PlanName className="text-[18px] font-medium">{plan.name}</PlanName>
-            <p className="hero-type tabular mt-3.5 text-[44px]">{plan.priceLabel}</p>
-            <p className="mt-1 text-[15px] text-muted">{id === "free" ? "One time" : `For ${PASS_DAYS} days`}</p>
-            <Link
-              href={id === "free" ? "/sign-up" : `/sign-up?plan=${id}`}
+    <div className="mx-auto max-w-5xl">
+      <fieldset className="mb-7 grid grid-cols-3 gap-1 rounded-2xl bg-paper p-1 md:hidden">
+        <legend className="sr-only">Choose a plan to view</legend>
+        {mainPlans.map((plan) => (
+          <label
+            key={plan.id}
+            className="relative isolate cursor-pointer rounded-xl py-2 text-center text-sm text-muted transition-colors has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-brand motion-reduce:transition-none"
+          >
+            <input
+              type="radio"
+              name={selectorId}
+              value={plan.id}
+              checked={selected === plan.id}
+              onChange={() => setSelected(plan.id)}
+              className="sr-only"
+            />
+            {selected === plan.id && (
+              <motion.span
+                layoutId={selectorId}
+                transition={reduceMotion ? { duration: 0 } : SPRING}
+                className="absolute inset-0 -z-10 rounded-xl bg-sheet shadow-sm"
+              />
+            )}
+            {plan.name}
+            <span className="block text-base font-semibold">{plan.priceLabel}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <div className="grid gap-4 md:grid-cols-[1fr_1.08fr_1fr]">
+        {mainPlans.map((plan) => {
+          const { id } = plan;
+          const featured = id === "pro";
+          return (
+            <article
+              key={id}
               className={cx(
-                "mt-6 flex h-12 items-center justify-center rounded-xl text-[16px] font-medium transition-[background-color,transform] duration-150 active:scale-[0.98]",
-                featured ? "bg-brand text-on-brand hover:bg-brand-soft" : "shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-paper",
+                "flex flex-col gap-5 rounded-[22px] bg-sheet p-5 lg:p-7",
+                "max-md:col-start-1 max-md:row-start-1 max-md:transition-[opacity,visibility] max-md:duration-200 motion-reduce:transition-none",
+                selected !== id && "max-md:invisible max-md:pointer-events-none max-md:opacity-0",
+                featured ? "relative border-2 border-brand-soft md:py-7 lg:py-9" : "border border-line md:my-3",
               )}
             >
-              {id === "free" ? "Start free" : `Get ${plan.name}`}
-            </Link>
-            <ul className="mt-6 space-y-3 text-[16px] leading-snug text-ink-soft">
-              {points(plan).map((p) => (
-                <li key={p} className="flex gap-2.5">
-                  <svg viewBox="0 0 24 24" className="mt-0.5 size-[18px] shrink-0 text-brand" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-                  {p}
-                </li>
-              ))}
-            </ul>
-          </article>
-        );
-      })}
+              {featured && (
+                <span className="absolute -top-px left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-on-brand">
+                  Recommended
+                </span>
+              )}
+              <div>
+                <PlanName className={cx("text-xl font-semibold", featured && "md:text-2xl")}>{plan.name}</PlanName>
+                <p className={cx("hero-type tabular mt-3 text-[42px] leading-tight", featured && "md:mt-1.5 md:text-[48px]")}>{plan.priceLabel}</p>
+                <p className="mt-1 text-sm text-muted">
+                  {id === "free" ? "One-time credits" : `${PASS_DAYS} days · No auto-renewal`}
+                </p>
+              </div>
+              <PlanLimits plan={plan} />
+              <Link
+                href={id === "free" ? "/sign-up" : `/sign-up?plan=${id}`}
+                className={cx(button, "mt-auto", featured ? "bg-brand text-on-brand hover:bg-brand-soft" : secondary)}
+              >
+                {id === "free" ? "Start free" : `Get ${plan.name}`}
+              </Link>
+            </article>
+          );
+        })}
+      </div>
+
+      <article className="mt-4 flex flex-col gap-4 rounded-[22px] bg-brand-tint p-5 md:flex-row md:items-start md:justify-between lg:px-7">
+        <div className="flex gap-3 md:flex-1">
+          <svg className="mt-0.5 size-6 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+            <path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v6q6 5 12 0v-6m4-2v7" />
+          </svg>
+          <div className="flex-1">
+            <PlanName className="text-lg font-semibold">Are you a student?</PlanName>
+            <p className="mt-1 text-[15px] text-ink-soft">
+              Get the Student pass for <strong className="font-semibold text-ink">{student.priceLabel}</strong> for {PASS_DAYS} days. No auto-renewal.
+            </p>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={limitsId}
+              onClick={() => setExpanded(!expanded)}
+              className="mt-2 flex cursor-pointer items-center gap-1.5 py-1 text-sm font-medium"
+            >
+              What’s included
+              <svg className={cx("size-4 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} viewBox="0 0 16 16" fill="none" aria-hidden>
+                <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <motion.div
+              id={limitsId}
+              aria-hidden={!expanded}
+              initial={false}
+              animate={{ height: expanded ? "auto" : 0, opacity: expanded ? 1 : 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.28, ease: EASE_OUT }}
+              className="max-w-sm overflow-hidden"
+            >
+              <div className="pt-3"><PlanLimits plan={student} /></div>
+            </motion.div>
+          </div>
+        </div>
+        <Link href="/sign-up?plan=student" className={cx(button, secondary, "md:mt-3")}>Get Student</Link>
+      </article>
     </div>
   );
 }
