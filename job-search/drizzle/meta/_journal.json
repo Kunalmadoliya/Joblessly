@@ -134,6 +134,13 @@
       "when": 1798191053237,
       "tag": "0018_inbound_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798474826851,
+      "tag": "0019_personal_emails",
+      "breakpoints": true
     }
   ]
 }

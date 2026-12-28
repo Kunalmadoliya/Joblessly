@@ -30,7 +30,7 @@ describe.skipIf(!hasTestDb)("replies and follow-ups", async () => {
       .insert(emails)
       .values({ userId, companyId: c.id, toAddress: "hr@acme.test", subject: "Application: Backend Intern", body: "Hello", status: "sent", sentAt: new Date(Date.now() - 4 * 86_400_000), gmailThreadId: `th_${userId}`, gmailMessageId: `m_${userId}` })
       .returning();
-    return { userId, companyId: c.id, email: e };
+    return { userId, companyId: c.id, email: { ...e, companyId: c.id } };
   }
   const item = (id: string, threadId: string, from = "hr@acme.test") => ({
     id, threadId, labelIds: ["INBOX"], from, fromAddress: from, fromDomain: from.split("@")[1], subject: "Re: Application", snippet: "", receivedAt: new Date(), headers: {},

@@ -32,10 +32,13 @@ export async function sendApprovedEmail({ emailId, userId, periodKey, attachResu
   if (!email || email.status === "sent") return { skipped: true };
   if (await isBlocked(userId)) throw new NonRetriableError("This account is blocked, so the email wasn't sent.");
 
+  const { companyId } = email;
+  if (!companyId) throw new NonRetriableError("This email has no company, so it can't be sent from here.");
+
   const automated = email.kind !== "manual";
   const body = automated ? withOptOutFooter(email.body) : email.body;
   try {
-    await guardSend(userId, { to: email.toAddress, body, companyId: email.companyId, kind: email.kind, emailId, dailyReserved: true });
+    await guardSend(userId, { to: email.toAddress, body, companyId, kind: email.kind, emailId, dailyReserved: true });
   } catch (err) {
     if (err instanceof HttpError) throw new NonRetriableError(err.message, { cause: err });
     throw err;
@@ -63,14 +66,14 @@ export async function sendApprovedEmail({ emailId, userId, periodKey, attachResu
   }
 
   await markEmailSent(userId, emailId, { messageId: res.id, threadId: res.threadId });
-  await recordSent(userId, email);
+  await recordSent(userId, { ...email, companyId });
   await commit(userId, periodKey);
-  const entryId = await ensureEntry(userId, email.companyId);
+  const entryId = await ensureEntry(userId, companyId);
   await logActivity(userId, entryId, "email_sent", `Emailed ${email.toAddress}: "${email.subject}"`, { emailId });
   await moveEntry(userId, entryId, "awaiting", "email sent");
-  await publish(userId, { type: "email.sent", emailId, companyId: email.companyId });
+  await publish(userId, { type: "email.sent", emailId, companyId });
   if (email.kind === "follow_up") await followUpSent(userId, emailId);
-  else await scheduleFollowUp(userId, email).catch((err) => console.error("Couldn't schedule the follow-up", err));
+  else await scheduleFollowUp(userId, { ...email, companyId }).catch((err) => console.error("Couldn't schedule the follow-up", err));
   return { skipped: false };
 }
 

@@ -1,6 +1,7 @@
 import "server-only";
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { hasCompany } from "@/server/modules/emails/emails.repository";
 import { emails, followUps, inboxMessages, pipelineEntries, replyEvents, suppressionList, userProfiles } from "@/lib/db/schema";
 
 export type FollowUpRow = typeof followUps.$inferSelect;
@@ -9,10 +10,10 @@ export async function findSentEmailInThread(userId: string, threadId: string) {
   const [row] = await db
     .select()
     .from(emails)
-    .where(and(eq(emails.userId, userId), eq(emails.gmailThreadId, threadId), eq(emails.status, "sent")))
+    .where(and(eq(emails.userId, userId), eq(emails.gmailThreadId, threadId), eq(emails.status, "sent"), isNotNull(emails.companyId)))
     .orderBy(sql`${emails.kind} = 'follow_up'`, emails.sentAt)
     .limit(1);
-  return row ?? null;
+  return row && hasCompany(row) ? row : null;
 }
 
 export async function insertReplyEvent(values: typeof replyEvents.$inferInsert) {

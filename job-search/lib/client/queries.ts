@@ -19,6 +19,7 @@ export const keys = {
   usage: ["usage"] as const,
   feed: ["feed"] as const,
   inbox: (filter: string) => ["inbox", filter] as const,
+  sent: ["inbox", "sent"] as const,
   gmail: ["gmail"] as const,
   profile: ["profile"] as const,
   callbacks: ["callbacks"] as const,
@@ -64,7 +65,13 @@ export const useUsage = () => useAfterHydration(useQuery({ queryKey: keys.usage,
 export const useFeed = () => useQuery({ queryKey: keys.feed, queryFn: () => api<TimedEvent[]>("/api/feed") });
 export const useInbox = (filter: string) => useQuery({ queryKey: keys.inbox(filter), queryFn: () => api<InboxRow[]>(`/api/inbox?filter=${filter}`), enabled: INBOX_ACCESS });
 export type { EmailDetail, EmailListRow };
-export const useEmails = () => useQuery({ queryKey: keys.emails, queryFn: () => api<EmailListRow[]>("/api/emails") });
+/** Live updates can drop, so a list with an email on its way out also checks by itself. */
+export const useEmails = () =>
+  useQuery({
+    queryKey: keys.emails,
+    queryFn: () => api<EmailListRow[]>("/api/emails"),
+    refetchInterval: (q) => (q.state.data?.some((e) => e.status === "sending") ? 4_000 : false),
+  });
 export const useEmail = (id: string) => useQuery({ queryKey: keys.email(id), queryFn: () => api<EmailDetail>(`/api/emails/${id}`) });
 export const useGmail = () => useAfterHydration(useQuery({ queryKey: keys.gmail, queryFn: () => api<GmailStatus>("/api/gmail") }));
 export const useCallbacks = () => useQuery({ queryKey: keys.callbacks, queryFn: () => api<CallbackRow[]>("/api/callbacks") });

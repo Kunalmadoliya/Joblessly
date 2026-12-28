@@ -52,11 +52,11 @@ export async function listSent(userId: string) {
       kind: emails.kind,
       bounced: sql<boolean>`${emails.bouncedAt} is not null`,
       replied: exists(replied).mapWith(Boolean),
-      companyName: companies.name,
+      companyName: sql<string>`coalesce(${companies.name}, ${emails.toAddress})`,
       companyId: emails.companyId,
     })
     .from(emails)
-    .innerJoin(companies, eq(companies.id, emails.companyId))
+    .leftJoin(companies, eq(companies.id, emails.companyId))
     .where(and(eq(emails.userId, userId), eq(emails.status, "sent")))
     .orderBy(desc(emails.sentAt))
     .limit(100);

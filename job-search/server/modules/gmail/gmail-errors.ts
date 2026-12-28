@@ -9,3 +9,6 @@ export class GmailNotConnected extends Error {
     );
   }
 }
+
+/** A 403 for a permission this person never gave, not for a limit or a setting on our side. */
+export const isMissingPermission = (status: number, detail: string) => status === 403 && /insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficient authentication scopes/i.test(detail);

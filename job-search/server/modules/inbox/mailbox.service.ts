@@ -1,6 +1,7 @@
 import "server-only";
 import { HttpError } from "@/lib/api";
 import { GmailApiError } from "@/server/integrations/gmail-api";
+import { createPersonalEmail, deleteUnsentPersonalEmail, markEmailSent } from "@/server/modules/emails/emails.repository";
 import { guardPersonalSend } from "@/server/modules/emails/send-guard";
 import { gmailAccess, GmailNotConnected, listMailbox, readMail, sendGmail } from "@/server/modules/gmail/gmail.service";
 
@@ -12,7 +13,7 @@ async function gmailCall<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call();
   } catch (err) {
-    if (err instanceof GmailNotConnected) throw new HttpError(412, "Reconnect Gmail in Settings to see your email here.", "gmail_not_connected");
+    if (err instanceof GmailNotConnected) throw new HttpError(412, err.message, "gmail_not_connected");
     if (err instanceof GmailApiError && err.status === 404) throw new HttpError(404, "That email isn't in your Gmail any more.");
     if (err instanceof GmailApiError) {
       console.error("mailbox", err);
@@ -63,6 +64,15 @@ export async function replyToMail(userId: string, fromName: string, id: string, 
 export async function sendNewMail(userId: string, fromName: string, input: { to: string; subject: string; body: string }) {
   const to = input.to.trim().toLowerCase();
   await guardPersonalSend(userId, to);
-  await gmailCall(() => sendGmail(userId, { ...input, to, fromName }));
+  const emailId = await createPersonalEmail(userId, { toAddress: to, subject: input.subject, body: input.body });
+  let res: Awaited<ReturnType<typeof sendGmail>>;
+  try {
+    res = await gmailCall(() => sendGmail(userId, { ...input, to, fromName }));
+  } catch (err) {
+    // The person still has the text in front of them, with the error under it.
+    await deleteUnsentPersonalEmail(userId, emailId);
+    throw err;
+  }
+  await markEmailSent(userId, emailId, { messageId: res.id, threadId: res.threadId });
   return { sent: true, to };
 }

@@ -124,8 +124,8 @@ describe.skipIf(!hasTestDb)("send guard", async () => {
     const { userId, companyId } = await setup();
     const id = await sent(userId, companyId, `once-${randomUUID()}@acme.test`);
     const [e] = await db.select().from(emails).where(eq(emails.id, id));
-    await guard.recordSent(userId, e);
-    await guard.recordSent(userId, e);
+    await guard.recordSent(userId, { ...e, companyId });
+    await guard.recordSent(userId, { ...e, companyId });
     expect(await repo.countOutreachToAddress(e.toAddress, new Date(Date.now() - 86_400_000))).toBe(1);
   });
 });

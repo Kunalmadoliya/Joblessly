@@ -7,8 +7,8 @@ import { aiEnabled, classifyReply, writeFollowUp, type ReplyLabel, type ReplyVer
 import type { InboxItem } from "@/server/integrations/gmail-api";
 import { hasFeature, refund, spend } from "@/server/modules/billing/billing.service";
 import { scheduleCallback } from "@/server/modules/callbacks/callbacks.service";
-import type { EmailRow } from "@/server/modules/emails/emails.repository";
-import { findEmail, findUserName } from "@/server/modules/emails/emails.repository";
+import type { CompanyEmailRow } from "@/server/modules/emails/emails.repository";
+import { findEmail, findUserName, hasCompany } from "@/server/modules/emails/emails.repository";
 import { guardSend, recordBounce } from "@/server/modules/emails/send-guard";
 import { addSuppression, isSuppressed, otherEmailContacts } from "@/server/modules/emails/send-guard.repository";
 import { SEND_RULES } from "@/server/modules/emails/send-rules";
@@ -64,7 +64,7 @@ const LABEL_FOR_OUTCOME: Record<ReplyOutcome, ReplyLabel> = {
   other: "other",
 };
 
-export async function handleBounce(userId: string, sent: EmailRow) {
+export async function handleBounce(userId: string, sent: CompanyEmailRow) {
   const { paused } = await recordBounce(userId, sent.id);
   await cancelFollowUps(userId, sent.companyId, "The first email bounced.");
   const since = new Date(Date.now() - SEND_RULES.perContactDays * 86_400_000);
@@ -83,7 +83,7 @@ export async function handleBounce(userId: string, sent: EmailRow) {
 export async function handleReply(
   userId: string,
   m: InboxItem,
-  sent: EmailRow,
+  sent: CompanyEmailRow,
   readBody: () => Promise<string>,
   fallbackOutcome: ReplyOutcome | null,
 ): Promise<{ handled: boolean; label: ReplyLabel | null }> {
@@ -135,7 +135,7 @@ function fallbackVerdict(outcome: ReplyOutcome | null): ReplyVerdict {
   return { label: LABEL_FOR_OUTCOME[outcome ?? "other"], summary: "", extracted: { phone: null, date_time: null, link: null, action_needed: null } };
 }
 
-export async function scheduleFollowUp(userId: string, email: Pick<EmailRow, "id" | "companyId" | "kind">, sentAt = new Date()) {
+export async function scheduleFollowUp(userId: string, email: Pick<CompanyEmailRow, "id" | "companyId" | "kind">, sentAt = new Date()) {
   if (email.kind === "follow_up" || !(await followUpsOn(userId))) return null;
   const row = await insertFollowUp({ userId, companyId: email.companyId, originalEmailId: email.id, dueAt: followUpDueAt(sentAt) });
   if (!row) return null;
@@ -150,7 +150,7 @@ export async function runFollowUp(userId: string, followUpId: string): Promise<{
   if (!fu || fu.status !== "scheduled") return { status: "skipped", reason: "Already handled." };
   if (fu.dueAt > new Date()) return { status: "waiting" };
   const original = await findEmail(userId, fu.originalEmailId);
-  if (!original || original.status !== "sent") return skip(userId, fu.id, "The first email wasn't sent.");
+  if (!original || !hasCompany(original) || original.status !== "sent") return skip(userId, fu.id, "The first email wasn't sent.");
 
   const reason = followUpSkipReason({
     allowed: await followUpsOn(userId),
@@ -196,7 +196,7 @@ async function skip(userId: string, id: string, reason: string) {
   return { status: "skipped" as const, reason };
 }
 
-async function followUpLine(original: EmailRow, name: string) {
+async function followUpLine(original: CompanyEmailRow, name: string) {
   if (!aiEnabled()) return templateFollowUp(original.subject);
   const out = await writeFollowUp({ subject: original.subject, usedFacts: original.usedFacts ?? [], name }).catch(() => null);
   return out && followUpLineOk(out.body) ? out.body.trim() : templateFollowUp(original.subject);

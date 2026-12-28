@@ -1,8 +1,10 @@
-import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { companies, emails, user } from "@/lib/db/schema";
 
 export type EmailRow = typeof emails.$inferSelect;
+export type CompanyEmailRow = EmailRow & { companyId: string };
+export const hasCompany = (e: EmailRow): e is CompanyEmailRow => e.companyId !== null;
 
 export async function findEmail(userId: string, id: string): Promise<EmailRow | null> {
   return (await db.query.emails.findFirst({ where: and(eq(emails.id, id), eq(emails.userId, userId)) })) ?? null;
@@ -68,10 +70,20 @@ export async function markEmailFailed(userId: string, id: string, error: string)
     .where(and(eq(emails.id, id), eq(emails.userId, userId)));
 }
 
+/** An email written from scratch. It is saved before Gmail gets it, so a sent email always has a record. */
+export async function createPersonalEmail(userId: string, content: { toAddress: string; subject: string; body: string }) {
+  const [row] = await db.insert(emails).values({ userId, ...content, status: "sending" }).returning({ id: emails.id });
+  return row.id;
+}
+
+export async function deleteUnsentPersonalEmail(userId: string, id: string) {
+  await db.delete(emails).where(and(eq(emails.id, id), eq(emails.userId, userId), isNull(emails.companyId), eq(emails.status, "sending")));
+}
+
 const listColumns = {
   id: emails.id,
   companyId: emails.companyId,
-  companyName: companies.name,
+  companyName: sql<string>`coalesce(${companies.name}, ${emails.toAddress})`,
   companyDomain: companies.domain,
   toAddress: emails.toAddress,
   subject: emails.subject,
@@ -85,7 +97,7 @@ export async function listEmails(userId: string, limit = 300) {
   return db
     .select(listColumns)
     .from(emails)
-    .innerJoin(companies, eq(companies.id, emails.companyId))
+    .leftJoin(companies, eq(companies.id, emails.companyId))
     .where(eq(emails.userId, userId))
     .orderBy(desc(emails.updatedAt))
     .limit(limit);
@@ -95,7 +107,7 @@ export async function findEmailDetail(userId: string, id: string) {
   const [row] = await db
     .select({ ...listColumns, body: emails.body, gmailThreadId: emails.gmailThreadId, createdAt: emails.createdAt })
     .from(emails)
-    .innerJoin(companies, eq(companies.id, emails.companyId))
+    .leftJoin(companies, eq(companies.id, emails.companyId))
     .where(and(eq(emails.id, id), eq(emails.userId, userId)));
   return row ?? null;
 }

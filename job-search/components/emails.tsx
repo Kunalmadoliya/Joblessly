@@ -121,7 +121,7 @@ export function EmailsPage() {
   const emails = useEmails();
   const replies = useInbox("replies");
   const alerts = useInbox("alerts");
-  const sent = useQuery({ queryKey: ["inbox", "sent"], queryFn: () => api<SentRow[]>("/api/inbox/sent") });
+  const sent = useQuery({ queryKey: keys.sent, queryFn: () => api<SentRow[]>("/api/inbox/sent") });
 
   const linked = open ? emails.data?.find((e) => e.id === open) : undefined;
   const [picked, setPicked] = useState<Tab | null>(null);
@@ -148,12 +148,20 @@ export function EmailsPage() {
     },
   });
 
+  // The two lists load separately. An email that has just gone out must not vanish until the second one catches up.
+  const sentIds = new Set(sent.data?.map((e) => e.id));
+  const oldestSent = sent.data?.at(-1)?.sentAt ?? "";
+  const justSent = (id: string) => {
+    const at = emails.data?.find((e) => e.id === id)?.sentAt;
+    return !sentIds.has(id) && !!at && at > oldestSent;
+  };
+
   const lists: Record<Tab, { rows: Row[]; loading: boolean; error: Error | null }> = {
     replies: { rows: replies.data?.map(fromInbox) ?? [], loading: replies.isLoading, error: replies.error },
     alerts: { rows: alerts.data?.map(fromInbox) ?? [], loading: alerts.isLoading, error: alerts.error },
     drafts: { rows: emails.data?.filter((e) => e.status === "draft" || e.status === "failed").map(fromEmail) ?? [], loading: emails.isLoading, error: emails.error },
     sent: {
-      rows: [...(emails.data?.filter((e) => e.status === "sending").map(fromEmail) ?? []), ...(sent.data?.map(fromSent) ?? [])],
+      rows: [...(emails.data?.filter((e) => e.status === "sending" || (e.status === "sent" && justSent(e.id))).map(fromEmail) ?? []), ...(sent.data?.map(fromSent) ?? [])],
       loading: sent.isLoading || emails.isLoading,
       error: sent.error,
     },
@@ -506,14 +514,13 @@ function OwnEmail({ id }: { id: string }) {
   const { data: email, error } = useEmail(id);
   if (error) return <p className="p-7 text-[14px] font-medium" role="alert">{error.message}</p>;
   if (!email) return <p className="p-7 text-[14px] text-muted">Opening…</p>;
-  const company = <TextLink href={`/app/companies/${email.companyId}`}>{email.companyName}</TextLink>;
   if (email.status === "draft" || email.status === "failed") return <EmailEditor key={email.id} email={email} />;
   return (
     <article className="p-5 md:p-7">
       <PaneHeader
         name={email.companyName}
         title={email.subject}
-        meta={<>To {email.toAddress} at {company}{email.status === "sending" ? ", sending now…" : email.sentAt && <>, {timeAgo(email.sentAt)}</>}</>}
+        meta={<>To {email.toAddress}{email.companyId && <> at <TextLink href={`/app/companies/${email.companyId}`}>{email.companyName}</TextLink></>}{email.status === "sending" ? ", sending now…" : email.sentAt && <>, {timeAgo(email.sentAt)}</>}</>}
         actions={email.gmailThreadId && <OpenInGmail threadId={email.gmailThreadId} />}
       />
       <p className="mt-6 max-w-[68ch] whitespace-pre-wrap text-[16px] leading-[1.7] text-ink-soft [overflow-wrap:anywhere]">{email.body}</p>
@@ -535,7 +542,7 @@ function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
   const refresh = () => {
     qc.invalidateQueries({ queryKey: keys.email(email.id) });
     qc.invalidateQueries({ queryKey: keys.emails });
-    qc.invalidateQueries({ queryKey: keys.company(email.companyId) });
+    if (email.companyId) qc.invalidateQueries({ queryKey: keys.company(email.companyId) });
   };
   const check = () => {
     const r = sendInput.safeParse(value);
@@ -642,8 +649,16 @@ function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
 }
 
 function Compose({ onDone }: { onDone: () => void }) {
+  const qc = useQueryClient();
   const [v, setV] = useState({ to: "", subject: "", body: "" });
-  const send = useMutation({ mutationFn: () => api<{ to: string }>("/api/inbox/mail/send", { method: "POST", json: v }) });
+  const send = useMutation({
+    mutationFn: () => api<{ to: string }>("/api/inbox/mail/send", { method: "POST", json: v }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.emails });
+      qc.invalidateQueries({ queryKey: keys.sent });
+    },
+    onError: () => qc.invalidateQueries({ queryKey: keys.gmail }),
+  });
   if (send.data)
     return (
       <div className="p-5 md:p-7" role="status">

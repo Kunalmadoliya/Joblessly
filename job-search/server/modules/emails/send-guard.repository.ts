@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { contactOutreachLog, contacts, emails, suppressionList, userProfiles } from "@/lib/db/schema";
 
@@ -11,6 +11,8 @@ export async function countSentSince(userId: string, since: Date, includeSending
     .where(
       and(
         eq(emails.userId, userId),
+        // Emails written from scratch have their own hourly limit.
+        isNotNull(emails.companyId),
         includeSending
           ? sql`(${emails.status} = 'sending' or (${emails.status} = 'sent' and ${emails.sentAt} >= ${since}))`
           : and(eq(emails.status, "sent"), gte(emails.sentAt, since)),
@@ -27,6 +29,7 @@ export async function sentToAddressSince(userId: string, address: string, since:
       and(
         eq(emails.userId, userId),
         eq(emails.status, "sent"),
+        isNotNull(emails.companyId),
         gte(emails.sentAt, since),
         sql`lower(${emails.toAddress}) = ${lower(address)}`,
         exceptEmailId ? ne(emails.id, exceptEmailId) : undefined,

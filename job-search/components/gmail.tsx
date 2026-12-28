@@ -130,7 +130,7 @@ export function GmailRow({ compact = false }: { compact?: boolean }) {
 
 export function DisconnectDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
-  const [wipe, setWipe] = useState(true);
+  const [wipe, setWipe] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const disconnect = useMutation({
     mutationFn: () => api("/api/gmail/disconnect", { method: "POST", json: { deleteEmails: wipe } }),

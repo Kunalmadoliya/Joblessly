@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { aiEnabled, writeEmailDraft } from "@/server/integrations/openai";
 import { HttpError } from "@/lib/api";
-import { commit, spend } from "@/server/modules/billing/billing.service";
+import { commit, refund, spend } from "@/server/modules/billing/billing.service";
 import { guardSend } from "./send-guard";
 import { CANDIDATE_FACT_SOURCES, recall, remember } from "@/server/modules/memory/memory.service";
 import { rateLimit } from "@/server/cache/rate-limit";
@@ -20,6 +20,7 @@ import {
   findEmail,
   findOpenDraft,
   findUserName,
+  markEmailFailed,
   markEmailSending,
   returnFreeRegeneration,
   upsertDraft,
@@ -161,7 +162,7 @@ export async function saveDraft(userId: string, runId: string, draft: ComposedDr
 
 export async function requestSend(userId: string, emailId: string, input: SendInput) {
   const email = await findEmail(userId, emailId);
-  if (!email) throw new HttpError(404, "That draft doesn't exist.");
+  if (!email?.companyId) throw new HttpError(404, "That draft doesn't exist.");
   if (email.status === "sent" || email.status === "sending") throw new HttpError(409, "This email was already sent.");
 
   await rateLimit(`send:${userId}`, 20, 60, "sends a minute");
@@ -173,8 +174,16 @@ export async function requestSend(userId: string, emailId: string, input: SendIn
 
   const periodKey = await spend(userId, "email");
   await markEmailSending(userId, emailId, { toAddress: input.toAddress, subject: input.subject, body: input.body });
-  await inngest.send(
-    emailSendApproved.create({ emailId, userId, periodKey, attachResume: input.attachResume === true }, { id: `send-${emailId}-${Date.now()}` }),
-  );
+  try {
+    await inngest.send(
+      emailSendApproved.create({ emailId, userId, periodKey, attachResume: input.attachResume === true }, { id: `send-${emailId}-${Date.now()}` }),
+    );
+  } catch (err) {
+    console.error("send not queued", err);
+    const message = "Sending didn't start. Try again in a minute.";
+    await markEmailFailed(userId, emailId, message);
+    await refund(userId, periodKey);
+    throw new HttpError(503, message, "not_queued");
+  }
   return { queued: true };
 }

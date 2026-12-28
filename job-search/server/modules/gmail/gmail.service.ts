@@ -7,7 +7,7 @@ import { allowsRead, allowsSend } from "@/lib/gmail-scopes";
 import { keys } from "@/server/cache/keys";
 import { cacheDel, cacheGet, cacheSet, tryLock } from "@/server/cache/redis-safe";
 import * as api from "@/server/integrations/gmail-api";
-import { GmailNotConnected } from "./gmail-errors";
+import { GmailNotConnected, isMissingPermission } from "./gmail-errors";
 import { findGmailSettings, findGoogleAccount, forgetGmail, setNeedsReconnect } from "./gmail.repository";
 import { createTokenProvider, TokenUnavailable } from "./token-provider";
 
@@ -75,7 +75,14 @@ async function withToken<T>(userId: string, need: "send" | "modify", call: (acce
   try {
     return await call(token);
   } catch (err) {
-    if (!(err instanceof api.GmailApiError) || err.status !== 401) throw err;
+    if (!(err instanceof api.GmailApiError)) throw err;
+    // Google's screen lets people untick the Gmail box, and our saved list of permissions can't tell.
+    if (isMissingPermission(err.status, err.message)) {
+      await tokens.forget(userId);
+      await setNeedsReconnect(userId, true);
+      throw new GmailNotConnected(need);
+    }
+    if (err.status !== 401) throw err;
     await tokens.forget(userId);
     return call(await tokenFor(userId, need));
   }
