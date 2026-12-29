@@ -16,7 +16,7 @@ Job portals and resume filters turn most freshers away before a person reads a w
 
 - **HR contact finder.** Type a company name or website and get the phone numbers and HR emails it publishes, with the page each one came from.
 - **Honest labels.** Every contact is marked Official, Web or Guessed, with a score, so you know which one to try first.
-- **AI cold emails from your resume.** Upload your resume once and pick the job you want. AI writes a short email of 70 to 120 words using only facts from your profile. You edit it and press send.
+- **AI job application emails from your resume.** Upload your resume once and pick the job you want. AI writes a short email of 70 to 120 words using only facts from your profile. You edit it and press send.
 - **Sent from your Gmail.** Emails go out from your own address with your resume attached, so replies come to your inbox.
 - **Call-back reminders.** Nobody picked up? Choose a time and Joblessly reminds you with the number ready to dial.
 - **Job search board.** Every company sits in one place: to call, called, awaiting, selected or rejected.
@@ -32,7 +32,6 @@ Job portals and resume filters turn most freshers away before a person reads a w
 
 - Freshers and final-year students looking for off-campus jobs
 - Students looking for internships
-- Freelancers looking for clients
 - People switching careers
 
 ## Pricing
