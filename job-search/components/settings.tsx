@@ -4,6 +4,7 @@ import { BrandLoader } from "./brand-loader";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
+import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
@@ -14,7 +15,7 @@ import { confirmResume, ResumeNeedsConfirmation, uploadResume } from "@/lib/clie
 import { timeAgo } from "./format";
 import { profileFormInput } from "@/lib/validators";
 import { EASE_OUT, Segmented } from "./motion";
-import { Button, Empty, FieldError, Label, PageHeader, Panel, cx, inputCls, textareaCls } from "./ui";
+import { Button, ButtonLink, Empty, FieldError, Label, PageHeader, Panel, cx, inputCls, textareaCls } from "./ui";
 
 
 export function Settings() {
@@ -38,7 +39,12 @@ const fieldsOf = (p: Profile): ProfileFields => ({
 
 const isEmpty = (p: Profile) => !p.headline && !p.targetRoles && !p.resumeText && !p.signature;
 
+/** Where to go back to after the resume, when someone came here from an email they wanted to write. */
+const COMPANY_PATH = /^\/app\/companies\/[0-9a-f-]{36}(\?|$)/;
+
 function ProfileCard({ profile }: { profile: Profile }) {
+  const next = useSearchParams().get("next");
+  const back = next && COMPANY_PATH.test(next) ? next : null;
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const { inputRef, ...resume } = useResumeUpload((msg) => {
@@ -47,11 +53,22 @@ function ProfileCard({ profile }: { profile: Profile }) {
   });
   const mode = editing ? "edit" : isEmpty(profile) ? "empty" : "view";
 
+  const ready = back !== null && mode === "view" && profile.resumeText.trim() !== "";
+
   return (
     <div>
+      {ready && (
+        <section className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-card bg-brand-tint px-5 py-4 md:px-6" role="status">
+          <div>
+            <p className="text-[15.5px] font-medium">Your resume is in</p>
+            <p className="mt-0.5 text-[14px] text-ink-soft">This is what AI will use. Check it, then go back to your email.</p>
+          </div>
+          <ButtonLink href={back}>Write the email</ButtonLink>
+        </section>
+      )}
       <input ref={inputRef} type="file" accept=".pdf,.docx" className="sr-only" id="resume-file" onChange={(e) => e.target.files?.[0] && resume.read(e.target.files[0])} />
       <AnimatePresence>
-        {(note || resume.error) && (
+        {((note && !ready) || resume.error) && (
           <motion.p
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}

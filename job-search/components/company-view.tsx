@@ -14,7 +14,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CompanyDetail } from "@/lib/data";
 import { api, type Jsonify } from "@/lib/client/api";
@@ -37,8 +37,10 @@ type Status = keyof typeof STATUS_UI;
 export function CompanyView() {
   const { id } = useParams<{ id: string }>();
   const { data, error, isLoading } = useCompany(id);
-  const [composeTo, setComposeTo] = useState<string | null>(null);
-  const [role, setRole] = useState<string | null>(null);
+  const params = useSearchParams();
+  // Undefined until the person opens or closes the composer. A link with ?write=1 opens it, for the address in ?to if it's one of ours.
+  const [picked, setComposeTo] = useState<string | null | undefined>(undefined);
+  const [role, setRole] = useState<string | null>(params.get("role")?.slice(0, 80) || null);
 
   if (isLoading) return <BrandLoader />;
   if (error || !data)
@@ -52,6 +54,7 @@ export function CompanyView() {
   const phones = contacts.filter((c) => c.kind === "phone").sort((a, b) => phoneRank(a.value) - phoneRank(b.value) || b.confidence - a.confidence);
   const mails = contacts.filter((c) => c.kind === "email");
   const phone = phones[0];
+  const composeTo = picked === undefined ? (params.get("write") === "1" ? ((mails.find((c) => c.value === params.get("to")) ?? mails[0])?.value ?? null) : null) : picked;
   /** Set when nobody published this address. It names a published one to use instead, if we found any. */
   const guessNote = (to: string) => (mails.find((c) => c.value === to)?.source === "pattern" ? { better: mails.find((c) => c.source !== "pattern")?.value ?? null } : null);
 
@@ -404,6 +407,41 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
   );
 }
 
+/** The email box, out of reach behind one step: the resume. */
+function ResumeFirst({ companyId, to, role, onClose }: Pick<ComposerProps, "companyId" | "to" | "role" | "onClose">) {
+  const back = `/app/companies/${companyId}?${new URLSearchParams({ write: "1", to, ...(role ? { role } : {}) })}`;
+  return (
+    <section className="surface relative isolate overflow-hidden rounded-card" aria-labelledby="resume-first">
+      <div aria-hidden className="select-none blur-[3px]">
+        <div className="flex h-12 items-center justify-between bg-paper px-6 text-[14px] font-medium">
+          New message
+          <span className="flex gap-4 text-muted"><span>–</span><span>×</span></span>
+        </div>
+        <div className="space-y-4 px-6 pb-6 pt-4 text-[14.5px]">
+          <p className="truncate border-b border-line pb-3.5"><span className="mr-3 text-muted">To</span>{to}</p>
+          <p className="truncate border-b border-line pb-3.5"><span className="mr-3 text-muted">Subject</span>{role ?? ""}</p>
+          <div className="space-y-3 pb-3 pt-1">
+            {["w-1/4", "w-11/12", "w-4/5", "w-10/12", "w-2/3", "w-3/4", "w-1/3"].map((w) => (
+              <span key={w} className={cx("block h-3 rounded-full bg-line", w)} />
+            ))}
+          </div>
+          <span className="inline-flex h-10 items-center rounded-xl bg-brand px-7 font-medium text-on-brand">Send</span>
+        </div>
+      </div>
+      <div className="absolute inset-0 z-10 grid place-items-center bg-sheet/45 p-5">
+        <div className="rise-sm w-full max-w-[380px] rounded-2xl border border-line bg-sheet p-6 text-center shadow-[0_18px_44px_-18px_rgb(16_24_40/0.3)]">
+          <h2 id="resume-first" className="text-[18px] font-semibold tracking-[-0.01em]">Upload your resume first</h2>
+          <p className="mt-1.5 text-[14px] text-muted">AI writes this email from your real work. You come back here after.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <ButtonLink href={`/app/settings?${new URLSearchParams({ next: back })}`}>Upload resume</ButtonLink>
+            <Button tone="ghost" onClick={onClose}>Not now</Button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 type ComposerProps = {
   companyId: string;
   to: string;
@@ -480,10 +518,7 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
   if (profile && !profile.resumeText.trim())
     return (
       <div ref={root} className="scroll-mt-24">
-        <Panel title="Upload your resume first" aside={<button className="font-semibold text-muted hover:text-ink" onClick={onClose}>Close</button>}>
-          <p className="max-w-[56ch] text-[14.5px] text-muted">AI writes this email from your real work, so it needs your resume. It reads it once, fills in your profile, and every email after that is ready in seconds.</p>
-          <ButtonLink href="/app/settings" className="mt-5">Upload resume</ButtonLink>
-        </Panel>
+        <ResumeFirst companyId={companyId} to={to} role={role} onClose={onClose} />
       </div>
     );
 
