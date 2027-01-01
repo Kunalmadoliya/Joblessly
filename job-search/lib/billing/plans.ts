@@ -97,7 +97,7 @@ export const PLANS: Record<PlanId, PlanSpec> = {
   },
 };
 
-// The directory is admin-only for now, so no plan advertises it. Job Alert Autopilot needs inbox access, which is on only in the local demo.
+// The directory is admin-only for now, so no plan advertises it. Job Alert Autopilot needs inbox access.
 export const LIVE_FEATURES: ReadonlySet<PlanFeature | "autopilot"> = new Set<PlanFeature | "autopilot">(INBOX_ACCESS ? ["autopilot"] : []);
 
 export function planPoints(p: PlanSpec): string[] {

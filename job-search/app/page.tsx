@@ -7,6 +7,7 @@ import { PlanCards } from "@/components/landing/plan-cards";
 import { CtaButton, FaqList, Heading, LandingShell, faqLd, type QA } from "@/components/landing/shell";
 import { ShareButton } from "@/components/share";
 import { PLANS } from "@/lib/billing/plans";
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -38,7 +39,9 @@ const FAQ: QA[] = [
   },
   {
     q: "What do you keep from my Gmail?",
-    a: "Nothing from your inbox. Joblessly can only send the emails you approve, and it can't read your mail. We keep a copy of the emails you write in Joblessly, and you can delete them when you disconnect Gmail.",
+    a: INBOX_ACCESS
+      ? "We keep a copy of the emails you write in Joblessly. We read your mail only if you allow inbox access. Then we keep the sender, subject and preview of the emails we sort, plus the jobs in your alerts. OpenAI helps sort them. Disconnect Gmail any time."
+      : "Nothing from your inbox. Joblessly can only send the emails you approve, and it can't read your mail. We keep a copy of the emails you write in Joblessly, and you can delete them when you disconnect Gmail.",
   },
 ];
 

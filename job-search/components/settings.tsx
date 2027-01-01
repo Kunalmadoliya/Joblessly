@@ -588,7 +588,7 @@ export function GmailPanel() {
             {connected ? (
               <Button tone="outline" size="sm" onClick={() => setAsking(true)}>Disconnect</Button>
             ) : (
-              <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>{connect.isPending ? "Opening…" : "Connect Gmail"}</Button>
+              <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate(false)}>{connect.isPending ? "Opening…" : "Connect Gmail"}</Button>
             )}
           </div>
           {INBOX_ACCESS && connected && (
@@ -603,11 +603,11 @@ export function GmailPanel() {
                   {g.inboxSyncEnabled ? "On" : "Off"}
                 </label>
               ) : (
-                <Button tone="outline" size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>Allow inbox access</Button>
+                <Button tone="outline" size="sm" disabled={connect.isPending} onClick={() => connect.mutate(true)}>Allow inbox access</Button>
               )}
             </div>
           )}
-          <p className="px-1 pt-1 text-[13px] text-muted">{INBOX_ACCESS ? "For sorting, we keep only the sender, subject and preview. Never attachments or passwords." : "Joblessly can only send. It can’t read your inbox."}</p>
+          <p className="px-1 pt-1 text-[13px] text-muted">{g.canRead ? "For sorting, we keep the sender, subject and preview. AI (OpenAI) reads the mail our rules can’t sort." : "Joblessly can only send. It can’t read your inbox."}</p>
         </div>
       )}
       {error && <p className="mt-4 text-[13px] font-medium" role="alert">{error.message}</p>}

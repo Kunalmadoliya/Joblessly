@@ -260,7 +260,7 @@ export function EmailsPage() {
 
       <div className="surface overflow-hidden rounded-card lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(280px,min(410px,36%))_minmax(0,1fr)]">
         {needsGmail && !writing ? (
-          <GmailPrompt canRead={gmail.data!.canRead} canSend={gmail.data!.canSend} />
+          <GmailPrompt inbox={tab !== "sent"} canRead={gmail.data!.canRead} canSend={gmail.data!.canSend} />
         ) : (
           <>
             <div className={cx("flex min-w-0 flex-col lg:min-h-0", reading && "max-lg:hidden")}>
@@ -362,7 +362,8 @@ function Skeleton() {
   );
 }
 
-export function GmailPrompt({ canRead, canSend }: { canRead: boolean; canSend: boolean }) {
+/** `inbox` is set where the page needs to read mail, not just send it. */
+export function GmailPrompt({ inbox, canRead, canSend }: { inbox: boolean; canRead: boolean; canSend: boolean }) {
   const connect = useConnectGmail();
   const sorting = useInboxSorting();
   const busy = connect.isPending || sorting.isPending;
@@ -372,12 +373,17 @@ export function GmailPrompt({ canRead, canSend }: { canRead: boolean; canSend: b
         <span className="chip mx-auto grid size-14 place-items-center rounded-2xl"><GmailMark className="size-7" /></span>
         <h2 className="mt-5 text-[17px] font-semibold tracking-[-0.01em]">{canRead ? "Reply sorting is off" : canSend ? "Let Joblessly read replies" : "Connect your Gmail"}</h2>
         <p className="mt-1.5 text-[14px] text-muted">
-          {!INBOX_ACCESS ? "Send from your own address. Replies come to your Gmail." : canRead ? "Turn it on to see company replies here." : canSend ? "You can send already. Allow inbox access to see company replies here." : "Send from your own address and see company replies here."}
+          {!INBOX_ACCESS || !inbox ? "Send from your own address. Replies come to your Gmail." : canRead ? "Turn it on to see company replies here." : canSend ? "You can send already. Allow inbox access to see company replies here." : "Send from your own address and see company replies here."}
         </p>
-        <Button className="mt-5 !h-11 !px-6" disabled={busy} onClick={() => (canRead ? sorting.mutate(true) : connect.mutate())}>
+        <Button className="mt-5 !h-11 !px-6" disabled={busy} onClick={() => (canRead ? sorting.mutate(true) : connect.mutate(inbox))}>
           {busy ? "One moment…" : canRead ? "Turn on" : canSend ? "Allow inbox access" : "Connect Gmail"}
         </Button>
         <p className="mt-3 text-[12.5px] text-muted">Nothing is sent until you press Send.</p>
+        {INBOX_ACCESS && inbox && (
+          <p className="mt-2 text-[12.5px] text-muted">
+            We read recent mail to find replies and job alerts, and OpenAI helps sort it. <TextLink href="/privacy">Privacy policy</TextLink>
+          </p>
+        )}
       </div>
     </div>
   );
@@ -620,7 +626,7 @@ function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
       <AttachResume file={resumeFile} checked={attach} onChange={setAttach} />
       <div className="flex flex-wrap items-center gap-2">
         {gmail.data && !gmail.data.canSend ? (
-          <Button type="button" disabled={connect.isPending} onClick={() => connect.mutate()}>Connect Gmail to send</Button>
+          <Button type="button" disabled={connect.isPending} onClick={() => connect.mutate(false)}>Connect Gmail to send</Button>
         ) : (
           <Button type="submit" disabled={send.isPending}>{send.isPending ? "Sending…" : "Send from Gmail"}</Button>
         )}

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { LegalPage, SUPPORT_EMAIL } from "@/components/legal-page";
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Terms of service", alternates: { canonical: `${SITE.url}/terms` } };
 
 export default function Page() {
   return (
-    <LegalPage title="Terms of service" updated="28 December 2026">
+    <LegalPage title="Terms of service" updated="1 January 2027">
       <section>
         <p>
           These terms apply when you use Joblessly at {SITE.url.replace(/^https?:\/\//, "")}. By using it you agree to them. Questions:{" "}
@@ -55,8 +56,8 @@ export default function Page() {
       <section>
         <h2>Your content and Gmail</h2>
         <p>
-          You own your profile, resume and emails. You let us process them only to run the features you use. Connecting Gmail is optional and lets Joblessly only send
-          the emails you approve: it cannot read your mailbox. You must also follow Google&rsquo;s rules for your Gmail account. How we handle Gmail and other data is described in our{" "}
+          You own your profile, resume and emails. You let us process them only to run the features you use. Connecting Gmail is optional and lets Joblessly send
+          the emails you approve. {INBOX_ACCESS ? "It reads your mail only if you also allow inbox access." : "It cannot read your mailbox."} You must also follow Google&rsquo;s rules for your Gmail account. How we handle Gmail and other data is described in our{" "}
           <a href="/privacy">Privacy policy</a>.
         </p>
       </section>

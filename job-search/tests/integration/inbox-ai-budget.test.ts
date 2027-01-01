@@ -39,7 +39,7 @@ describe.skipIf(!hasTestDb)("inbox AI budget", async () => {
     from: `Person ${i} <p${i}@unknown-${i}.test>`,
     fromAddress: `p${i}@unknown-${i}.test`,
     fromDomain: `unknown-${i}.test`,
-    subject: "Hello",
+    subject: "Your application for the developer job",
     snippet: "Quick question",
     receivedAt: new Date(),
     headers: {},

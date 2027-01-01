@@ -3,7 +3,7 @@ import { and, count, desc, eq, gte, inArray, sql, type SQL } from "drizzle-orm";
 import { HttpError } from "@/lib/api";
 import { db } from "@/lib/db";
 import { inboxMessages, senderMemory } from "@/lib/db/schema";
-import { features } from "@/lib/env";
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { isKnownSite, isSharedMail, KNOWN_SITE_DOMAINS, readSite, sameSite, siteName, siteRoot } from "@/lib/job-sites";
 import { autopilotJobLimit } from "@/server/modules/billing/billing.service";
 import { listRecentInbox } from "@/server/modules/gmail/gmail.service";
@@ -81,7 +81,7 @@ async function fetchOlder(userId: string, domain: string) {
 }
 
 export async function addJobSite(userId: string, input: string) {
-  if (!features.gmailSync()) throw new HttpError(503, "Job Alert Autopilot isn't switched on for this app yet.", "autopilot_off");
+  if (!INBOX_ACCESS) throw new HttpError(503, "Job Alert Autopilot isn't switched on for this app yet.", "autopilot_off");
   if ((await autopilotJobLimit(userId)) === 0) throw new HttpError(402, "Job Alert Autopilot comes with the Student, Pro and Power plans.", "feature_locked");
   const site = readSite(input);
   if ("problem" in site) throw new HttpError(400, site.problem, "bad_site");

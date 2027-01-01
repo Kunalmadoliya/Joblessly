@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { HttpError } from "@/lib/api";
 import { features } from "@/lib/env";
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import type { AlertPortal, JobPortal } from "@/lib/db/schema";
 import { siteName } from "@/lib/job-sites";
 import type { autopilotSettingsInput, sendInput } from "@/lib/validators";
@@ -195,7 +196,7 @@ const NO_JOBS = "-";
 
 /** The jobs inside one alert email. Gmail is read the first time; after that the list comes from our own data. */
 export async function openAlert(userId: string, gmailMessageId: string) {
-  if (!features.gmailSync()) throw new HttpError(503, "Job Alert Autopilot isn't switched on for this app yet.", "autopilot_off");
+  if (!INBOX_ACCESS) throw new HttpError(503, "Job Alert Autopilot isn't switched on for this app yet.", "autopilot_off");
   if ((await autopilotJobLimit(userId)) === 0) throw new HttpError(402, PAID_ONLY, "feature_locked");
   const mail = await findAlertMail(userId, gmailMessageId);
   if (!mail) throw new HttpError(404, "That job alert isn't in your list.");

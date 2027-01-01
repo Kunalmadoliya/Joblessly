@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage, SUPPORT_EMAIL } from "@/components/legal-page";
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: `${SITE.url}/privacy` } };
@@ -9,7 +10,7 @@ const forwardingOn = Boolean(process.env.INBOUND_ADDRESS && process.env.INBOUND_
 
 export default function Page() {
   return (
-    <LegalPage title="Privacy policy" updated="28 December 2026">
+    <LegalPage title="Privacy policy" updated="1 January 2027">
       <section>
         <p>
           Joblessly (&ldquo;we&rdquo;) helps job seekers find the HR emails and phone numbers companies publish, write emails, and send them from their own Gmail.
@@ -31,24 +32,41 @@ export default function Page() {
       <section>
         <h2>Gmail data</h2>
         <p>
-          If you connect Gmail, we ask Google for one Gmail permission: <strong>send email on your behalf</strong> (gmail.send). We use it only to send the emails you
-          write or edit in Joblessly, from your own address, when you press Send or approve them. If you choose to attach your resume, we attach that file.
+          If you connect Gmail, we ask Google for permission to <strong>send email on your behalf</strong> (gmail.send). We use it only to send the emails you write or
+          edit in Joblessly, from your own address, when you press Send or approve them. If you choose to attach your resume, we attach that file.
         </p>
         <ul>
-          <li>We cannot read, search, change or delete the mail in your Gmail account.</li>
           <li>We keep a copy of each email you write in Joblessly, with the address it went to, when it was sent, and the message and thread ids Gmail gives us, so you can see it in the app.</li>
-          <li>Google gives us access tokens so we can send for you. We store them encrypted.</li>
-          <li>Nothing from your Gmail account is sent to OpenAI or any other AI provider. To write a draft, OpenAI gets your name, details from your Joblessly profile and resume (such as skills, projects, city and phone), what you ask the draft to mention, and the company&rsquo;s public details.</li>
+          <li>Google gives us access tokens so we can work for you. We store them encrypted.</li>
+          <li>To write a draft, OpenAI gets your name, details from your Joblessly profile and resume (such as skills, projects, city and phone), what you ask the draft to mention, and the company&rsquo;s public details.</li>
         </ul>
-        <p>
-          Earlier versions of Joblessly offered inbox sorting to people who also allowed us to read their mail. That feature is off and we no longer read any mailbox.
-          The sender, subject, one-line preview and reply summary kept from that time are deleted when you disconnect Gmail or delete your account.
-        </p>
+        {INBOX_ACCESS ? (
+          <>
+            <p><strong>If you also allow inbox access</strong></p>
+            <p>
+              Replies, All mail and Job Alert Autopilot need a second, optional Gmail permission: <strong>read and change your mail</strong> (gmail.modify). We ask for it
+              only when you choose Allow inbox access or connect Gmail from one of those pages. Sending works without it.
+            </p>
+            <ul>
+              <li><strong>What we read:</strong> while sorting is on, we check your recent mail about every 10 minutes to find company replies and job alerts. When you add a job site, we look for its alerts from the last 30 days. We also read the emails you open in Joblessly.</li>
+              <li><strong>What we change:</strong> we add a &ldquo;Joblessly/Company replies&rdquo; label to replies from companies. We do not delete your mail.</li>
+              <li><strong>What we keep:</strong> the sender, subject, one-line preview, date, and how we sorted each email we check, and the jobs found in an alert (such as role, company, location, pay and link). If you correct how an email was sorted, we keep that correction to sort your mail better. We do not save the full text of your mail or its attachments.</li>
+              <li><strong>What OpenAI gets:</strong> when our own rules can&rsquo;t sort an email or read a job alert, we send its sender, subject and text to OpenAI to do it. We do not use it to train AI models.</li>
+              <li><strong>Companies in your job alerts:</strong> if you choose to scan one, we search for it by name, like any company you type in. The public details we find can be saved to the shared directory. Your email, and the fact that you got the alert, are not.</li>
+              <li><strong>Stopping:</strong> turn off sorting in Settings, or disconnect Gmail. Disconnecting deletes the sorted emails and corrections. The jobs found in alerts are deleted with your account.</li>
+            </ul>
+          </>
+        ) : (
+          <p>
+            We cannot read, search, change or delete the mail in your Gmail account, and nothing from it is sent to OpenAI or any other AI provider. The sender, subject,
+            one-line preview and reply summary kept from when inbox sorting was offered are deleted when you disconnect Gmail or delete your account.
+          </p>
+        )}
         <p>
           <strong>Limited Use.</strong> Joblessly&rsquo;s use and transfer of information received from Google APIs adheres to the{" "}
           <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Google API Services User Data Policy</a>, including the
-          Limited Use requirements. We use this data only to send the emails you approve and show them to you. We do not sell it, use it for advertising, or use it to train AI
-          models, and no person reads it unless you ask us to for support, it is needed for security, or the law requires it. Nothing read from your Gmail is ever
+          Limited Use requirements. We use this data only to run the features described above for you. We do not sell it, use it for advertising, or use it to train AI
+          models, and no person reads it unless you ask us to for support, it is needed for security, or the law requires it. Your emails are never
           added to the shared company directory.
         </p>
       </section>
@@ -75,7 +93,7 @@ export default function Page() {
       <section>
         <h2>Who processes data for us</h2>
         <ul>
-          <li>Google (sign-in and Gmail), Better Auth (sign-in security and account dashboard, including sign-in activity), OpenAI (writing drafts, reading resumes, summarising companies{forwardingOn && " and reading forwarded job alerts"}), ImageKit (resume file storage), Neon (database), a Redis cache, Inngest (background jobs), Tavily (reading company websites and public web search for contacts), Razorpay (payments), and our hosting provider.</li>
+          <li>Google (sign-in and Gmail), Better Auth (sign-in security and account dashboard, including sign-in activity), OpenAI (writing drafts, reading resumes, summarising companies{INBOX_ACCESS && ", sorting mail and reading job alerts if you allow inbox access"}{forwardingOn && " and reading forwarded job alerts"}), ImageKit (resume file storage), Neon (database), a Redis cache, Inngest (background jobs), Tavily (reading company websites and public web search for contacts), Razorpay (payments), and our hosting provider.</li>
         </ul>
         <p>Each receives only what it needs to do its job. Some of them store or process data outside India. We do not sell personal data.</p>
       </section>

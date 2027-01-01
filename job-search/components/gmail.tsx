@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
 import { keys, useGmail, type GmailStatus } from "@/lib/client/queries";
-import { CONNECT_SCOPES, INBOX_ACCESS } from "@/lib/gmail-scopes";
+import { connectScopes } from "@/lib/gmail-scopes";
 import { Button, cx } from "./ui";
 
 export function GmailMark({ className }: { className?: string }) {
@@ -22,15 +22,15 @@ export function GmailMark({ className }: { className?: string }) {
   );
 }
 
-/** Google brings the user back to the page they started on. */
+/** Google brings the user back to the page they started on. Pass true to ask for reading mail as well as sending. */
 export function useConnectGmail() {
   const path = usePathname();
   return useMutation({
-    mutationFn: async () => {
-      const back = `${path}?gmail=back`;
+    mutationFn: async (inbox: boolean) => {
+      const back = `${path}?gmail=${inbox ? "inbox" : "back"}`;
       const res = await authClient.linkSocial({
         provider: "google",
-        scopes: CONNECT_SCOPES,
+        scopes: connectScopes(inbox),
         callbackURL: back,
         errorCallbackURL: back,
         // Without the last one, Google adds back everything this person allowed before.
@@ -55,7 +55,8 @@ export function GmailReturn() {
   const path = usePathname();
   const router = useRouter();
   const qc = useQueryClient();
-  const back = params.get("gmail") === "back";
+  const inbox = params.get("gmail") === "inbox";
+  const back = inbox || params.get("gmail") === "back";
   const started = useRef(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -64,18 +65,18 @@ export function GmailReturn() {
     started.current = true;
     void (async () => {
       const g = await api<GmailStatus>("/api/gmail").catch(() => null);
-      if (g?.canRead && !g.inboxSyncEnabled) await api("/api/inbox/enable", { method: "POST", json: { enabled: true } }).catch(() => undefined);
+      if (inbox && g?.canRead && !g.inboxSyncEnabled) await api("/api/inbox/enable", { method: "POST", json: { enabled: true } }).catch(() => undefined);
       await qc.invalidateQueries({ queryKey: keys.gmail });
       setNote(
-        g?.canSend && (g.canRead || !INBOX_ACCESS)
+        g?.canSend && (g.canRead || !inbox)
           ? "Gmail is connected."
           : g?.canSend
             ? "You can send, but replies won't show up. Connect again and tick the box that lets Joblessly read mail."
-            : `Gmail wasn't connected. Try again and tick ${INBOX_ACCESS ? "both boxes" : "the box that lets Joblessly send email"} on Google's screen.`,
+            : `Gmail wasn't connected. Try again and tick ${inbox ? "both boxes" : "the box that lets Joblessly send email"} on Google's screen.`,
       );
       router.replace(path, { scroll: false });
     })();
-  }, [back, path, qc, router]);
+  }, [back, inbox, path, qc, router]);
 
   if (!note) return null;
   return (
@@ -94,7 +95,7 @@ export function GmailRow({ compact = false }: { compact?: boolean }) {
   const [asking, setAsking] = useState(false);
   if (g && !g.googleConfigured) return null;
   const on = g?.canSend === true;
-  const act = () => (on ? setAsking(true) : connect.mutate());
+  const act = () => (on ? setAsking(true) : connect.mutate(false));
 
   return (
     <>
@@ -154,7 +155,7 @@ export function DisconnectDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="p-6">
         <h2 id="disconnect-title" className="text-[17px] font-semibold tracking-[-0.01em]">Disconnect Gmail?</h2>
-        <p className="mt-1.5 text-[14px] text-muted">{INBOX_ACCESS ? "Joblessly stops reading and sending, and deletes the replies and job alerts it sorted." : "Joblessly stops sending from your Gmail, and Google removes its access."}</p>
+        <p className="mt-1.5 text-[14px] text-muted">Joblessly loses access to your Gmail, and deletes any replies and job alerts it sorted.</p>
         <label className="tile mt-5 flex cursor-pointer items-start gap-3 rounded-xl p-4">
           <input type="checkbox" checked={wipe} onChange={(e) => setWipe(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[var(--color-brand)]" />
           <span>

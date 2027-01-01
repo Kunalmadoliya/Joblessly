@@ -95,7 +95,7 @@ export function JobAlerts() {
           <ButtonLink href="/app/billing" className="mt-5">See plans</ButtonLink>
         </Panel>
       ) : !canRead ? (
-        <Panel><GmailPrompt canRead={gmail.data.canRead} canSend={gmail.data.canSend} /></Panel>
+        <Panel><GmailPrompt inbox canRead={gmail.data.canRead} canSend={gmail.data.canSend} /></Panel>
       ) : open ? (
         <AlertView key={open.id} alert={open} searchesLeft={usage.meters.site.unlimited ? null : Math.max(0, usage.meters.site.limit - usage.meters.site.used)} onBack={() => setPicked(null)} />
       ) : (

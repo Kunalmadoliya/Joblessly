@@ -63,7 +63,7 @@ No. You read and edit every draft, and nothing goes out until you press send.
 
 ### What happens to my Gmail data?
 
-Joblessly can only send the emails you approve. It can't read your inbox. It keeps a copy of the emails you write in it, and you can delete them when you disconnect Gmail.
+Joblessly sends only the emails you approve, and keeps a copy of the ones you write in it. It reads your mail only if you also allow inbox access, for Replies, All mail and Job Alert Autopilot. Then it keeps the sender, subject and preview of the emails it sorts, and the jobs found in your alerts. OpenAI helps sort them. Disconnect Gmail any time.
 
 ## Built with
 
