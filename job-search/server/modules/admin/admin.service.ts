@@ -16,8 +16,10 @@ import {
   userTotals,
 } from "./admin.repository";
 
-export { dailySeries, listUsers, overview, recentPayments } from "./admin.repository";
+export { listUsers, overview, recentPayments } from "./admin.repository";
+export { insights } from "./insights.repository";
 export type { AdminPayment, AdminUser, DayPoint, Overview } from "./admin.repository";
+export type { InsightDays, Insights } from "./insights.repository";
 
 export { isAdminEmail };
 

@@ -29,6 +29,10 @@
   --color-mint: #d6f5e7;
   --color-peach: #e9f3ff;
   --color-sage: #eaf6dc;
+  /* Chart lines, in this order. Checked for colour-blind readers on both backgrounds. */
+  --color-series-1: #0a72e8;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
 
   --font-display: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
@@ -66,6 +70,9 @@ html.dark {
   --color-mint: #12352a;
   --color-peach: #142a40;
   --color-sage: #1f2d17;
+  --color-series-1: #3d9bff;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
   color-scheme: dark;
 }
 

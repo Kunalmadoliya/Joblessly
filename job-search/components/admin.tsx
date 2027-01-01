@@ -1,13 +1,14 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 import { createPortal } from "react-dom";
-import type { AdminPayment, AdminUser, DayPoint, Overview, UserDetail } from "@/server/modules/admin/admin.service";
+import type { AdminPayment, AdminUser, DayPoint, Insights, Overview, UserDetail } from "@/server/modules/admin/admin.service";
 import { PAID_PLANS, PLANS } from "@/lib/billing/plans";
 import { api, type Jsonify } from "@/lib/client/api";
 import { shortDate, timeAgo } from "./format";
-import { DailyBars } from "./charts";
+import { BarList, Change, DailyBars, LineChart } from "./charts";
+import { Segmented } from "./motion";
 import { Badge, Button, Card, Label, cx, inputCls } from "./ui";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -45,7 +46,7 @@ export function AdminPanel() {
         ))}
       </div>
 
-      <UsageCharts />
+      <InsightCharts />
 
       {o && (
         <Card className="p-6 md:p-7">
@@ -83,19 +84,75 @@ export function AdminPanel() {
 
 const pick = (series: DayPoint[], k: keyof Omit<DayPoint, "day">) => series.map((d) => ({ day: d.day, value: d[k] }));
 
-function UsageCharts() {
-  const stats = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api<DayPoint[]>("/api/admin/stats"), refetchInterval: 60_000 });
-  const d = stats.data ?? [];
+const RANGES = [{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }] as const;
+const people = (n: number) => (n === 1 ? "person" : "people");
+
+function InsightCharts() {
+  const [days, setDays] = useState<"7" | "30" | "90">("30");
+  const { data: d, error, isPlaceholderData } = useQuery({
+    queryKey: ["admin", "insights", days],
+    queryFn: () => api<Insights>(`/api/admin/insights?days=${days}`),
+    refetchInterval: 60_000,
+    placeholderData: keepPreviousData,
+  });
+  const ranked = (rows: Insights["features"], unit?: string) => rows.map((r) => ({ label: r.label, value: r.people, note: unit && r.times ? `${r.times.toLocaleString("en-IN")} ${unit}` : undefined }));
+  const joined = d?.funnel[0].people ?? 0;
+
   return (
-    <Card className="p-6 md:p-7">
-      <h2 className="text-[17px] font-semibold">Usage</h2>
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 sm:grid-cols-2 xl:grid-cols-4">
-        <DailyBars title="Signups" data={pick(d, "signups")} />
-        <DailyBars title="Company searches" data={pick(d, "searches")} />
-        <DailyBars title="Emails sent" data={pick(d, "emails")} />
-        <DailyBars title="AI drafts and scans" data={pick(d, "ai")} />
+    <section aria-labelledby="insights" className="!mt-10 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
+        <h2 id="insights" className="text-[22px] font-semibold tracking-[-0.015em]">How people use Joblessly</h2>
+        <Segmented options={RANGES} value={days} onChange={setDays} label="Time range" className="well flex rounded-xl p-1" itemClassName="h-9 px-4 text-[14px] font-medium" />
       </div>
-    </Card>
+      {error && !d && <p className="text-[14px] text-muted" role="alert">{error.message}</p>}
+      {!d && !error && <Card variant="soft" className="h-96" />}
+      {d && (
+        <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-5 transition-opacity lg:grid-cols-3", isPlaceholderData && "opacity-60")}>
+          <Card className="p-6 md:p-7 lg:col-span-3">
+            <LineChart
+              tall
+              title="Activity"
+              points={d.points}
+              lines={[
+                { key: "searches", label: "Company searches", total: d.now.searches },
+                { key: "drafts", label: "AI email drafts", total: d.now.drafts },
+                { key: "emails", label: "Emails sent", total: d.now.emails },
+              ]}
+            />
+          </Card>
+          <Card className="p-6 md:p-7">
+            <LineChart title="New people" note={<Change now={d.now.signups} before={d.before.signups} days={d.days} />} points={d.points} lines={[{ key: "signups", label: "joined", total: d.now.signups }]} />
+          </Card>
+          <Card className="p-6 md:p-7">
+            <LineChart title="Active people" note={<Change now={d.now.active} before={d.before.active} days={d.days} />} points={d.points} lines={[{ key: "active", label: "active", total: d.now.active }]} />
+          </Card>
+          <Card className="p-6 md:p-7">
+            <LineChart title="Revenue" note={<Change now={d.now.revenue} before={d.before.revenue} days={d.days} format={inr} />} points={d.points} lines={[{ key: "revenue", label: "paid", total: d.now.revenue }]} format={inr} />
+          </Card>
+          <Card className="p-6 md:p-7">
+            <BarList
+              title="How far new people get"
+              hint={`${joined.toLocaleString("en-IN")} ${people(joined)} joined in the last ${d.days} days`}
+              of={joined}
+              rows={d.funnel.map((s) => ({ label: s.label, value: s.people, note: `${joined ? Math.round((s.people / joined) * 100) : 0}%` }))}
+              empty="Nobody joined in this period."
+            />
+          </Card>
+          <Card className="p-6 md:p-7">
+            <BarList title="What people use" hint="People who used each part" rows={ranked(d.features, "times")} empty="No activity in this period." />
+          </Card>
+          <Card className="p-6 md:p-7">
+            <BarList title="Plans" hint="Everyone, today" rows={ranked(d.plans)} empty="No people yet." />
+          </Card>
+          <Card className="p-6 md:p-7 lg:col-span-2">
+            <BarList title="Most searched companies" hint="People who searched each one" rows={ranked(d.companies, "searches")} empty="No searches in this period." />
+          </Card>
+          <Card className="p-6 md:p-7">
+            <BarList title="Jobs people want" hint="From the profiles of active people" rows={ranked(d.roles)} empty="No roles added yet." />
+          </Card>
+        </div>
+      )}
+    </section>
   );
 }
 
