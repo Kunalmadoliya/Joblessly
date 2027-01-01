@@ -35,10 +35,11 @@ export function AccountSettings() {
               <dd><TextLink href="/app/billing">See plan and credits</TextLink></dd>
             </div>
           </dl>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2">
             <ShareButton label="Invite a friend" tone="outline" />
             <Button
               tone="ghost"
+              className="max-sm:!bg-paper"
               onClick={async () => {
                 await signOut();
                 router.push("/");
@@ -50,7 +51,7 @@ export function AccountSettings() {
           </div>
         </Panel>
         <Panel title="Appearance" description="Light by default. System matches your device.">
-          <ThemeToggle showLabels />
+          <ThemeToggle showLabels className="max-sm:!flex" />
         </Panel>
 
         </div>

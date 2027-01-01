@@ -2,21 +2,22 @@ import { creditUnits } from "@/lib/billing/plans";
 
 export function CreditUnitsTable() {
   return (
-    <div role="region" aria-label="What uses a credit" tabIndex={0} className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-left text-[14px]">
-        <thead className="text-[13px] text-muted">
+    <div role="region" aria-label="What uses a credit" tabIndex={0} className="sm:overflow-x-auto">
+      {/* Three columns don't fit a phone, so each row becomes a small block there. */}
+      <table className="w-full text-left text-[14px] max-sm:block sm:min-w-[560px]">
+        <thead className="text-[13px] text-muted max-sm:sr-only">
           <tr className="border-b border-line">
             {["What", "Exactly what it is", "Uses a credit?"].map((h) => (
               <th key={h} className="py-2 pr-4 font-semibold">{h}</th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody className="divide-y divide-line max-sm:block">
           {creditUnits().map((u) => (
-            <tr key={u.unit} className="align-top">
-              <td className="py-3 pr-4 font-semibold">{u.unit}</td>
-              <td className="max-w-[60ch] py-3 pr-4 leading-snug text-muted">{u.what}</td>
-              <td className="py-3 pr-4 whitespace-nowrap">{u.cost}</td>
+            <tr key={u.unit} className="align-top max-sm:block max-sm:py-4 max-sm:first:pt-0">
+              <td className="font-semibold max-sm:block max-sm:text-[15px] sm:py-3 sm:pr-4">{u.unit}</td>
+              <td className="max-w-[60ch] leading-snug text-muted max-sm:mt-1 max-sm:block sm:py-3 sm:pr-4">{u.what}</td>
+              <td className="max-sm:mt-2 max-sm:block sm:py-3 sm:pr-4 sm:whitespace-nowrap"><span className="text-muted sm:hidden">Uses a credit? </span>{u.cost}</td>
             </tr>
           ))}
         </tbody>

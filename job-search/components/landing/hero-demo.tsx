@@ -33,7 +33,7 @@ const ICONS = [
   "M4 4h4.5v16H4zM10 4h4.5v11H10zM16 4h4.5v7H16z",
 ];
 
-const btn = "inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-[11px] px-3.5 text-[14.5px] font-medium transition-[background-color,transform] duration-150 active:scale-[0.97] sm:px-[18px] sm:text-[15.5px]";
+const btn = "inline-flex h-10 shrink-0 max-[359px]:px-2.5 max-[359px]:text-[13.5px] items-center justify-center whitespace-nowrap rounded-[11px] px-3.5 text-[14.5px] font-medium transition-[background-color,transform] duration-150 active:scale-[0.97] sm:px-[18px] sm:text-[15.5px]";
 const primary = cx(btn, "bg-brand text-on-brand hover:bg-brand-soft");
 const outline = cx(btn, "shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-paper");
 
@@ -172,7 +172,7 @@ export function HeroDemo() {
     <div ref={root} id="how" className="scroll-mt-24">
       <div role="group" aria-label="Choose what the demo shows" className="mx-auto mb-7 flex gap-0.5 rounded-[14px] sm:w-max sm:gap-1 bg-line/60 p-1">
         {VIEWS.map((label, i) => (
-          <button key={label} type="button" aria-pressed={i === view} onClick={() => show(i)} className={cx("h-10 rounded-[11px] flex-auto text-[13.5px] font-medium transition-[background-color,color,box-shadow] duration-150 sm:h-11 sm:px-5 sm:text-[16px]", i === view ? "bg-sheet text-ink shadow-[0_1px_3px_rgb(16_32_52/0.12)]" : "text-muted hover:text-ink")}>
+          <button key={label} type="button" aria-pressed={i === view} onClick={() => show(i)} className={cx("h-10 max-sm:h-11 rounded-[11px] flex-auto whitespace-nowrap text-[13.5px] max-[359px]:text-[11.5px] font-medium transition-[background-color,color,box-shadow] duration-150 sm:h-11 sm:px-5 sm:text-[16px]", i === view ? "bg-sheet text-ink shadow-[0_1px_3px_rgb(16_32_52/0.12)]" : "text-muted hover:text-ink")}>
             {label}
           </button>
         ))}
@@ -230,11 +230,11 @@ export function HeroDemo() {
                           </div>
                           <span className="ml-auto text-[14.5px] font-medium text-muted">{CONTACTS.length} found</span>
                         </div>
-                        <ul className="grid gap-2.5">
+                        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
                           {CONTACTS.map((c, i) => (
-                            <li key={c.value} className="ld-in flex min-h-[66px] items-center gap-3 rounded-2xl bg-sheet py-2 pl-4 pr-3 sm:pl-5" style={{ animationDelay: `${60 + i * 70}ms` }}>
+                            <li key={c.value} className="ld-in flex min-h-[66px] items-center gap-3 rounded-2xl bg-sheet py-2 pl-4 pr-3 max-[359px]:gap-2 max-[359px]:pl-3 max-[359px]:pr-2 sm:pl-5" style={{ animationDelay: `${60 + i * 70}ms` }}>
                               <span className="flex min-w-0 flex-1 flex-col items-start gap-x-3 sm:flex-row sm:items-center">
-                                <span className="text-[15.5px] font-medium sm:text-[16.5px]">{c.value}</span>
+                                <span className="max-w-full text-[15.5px] font-medium [overflow-wrap:anywhere] max-[359px]:text-[13.5px] sm:text-[16.5px]">{c.value}</span>
                                 <span className={cx("text-[13.5px] font-medium sm:rounded-lg sm:px-2.5 sm:py-1", c.tag === "Guessed" ? "text-muted sm:bg-paper" : "text-brand-soft sm:bg-brand-tint")}>{c.tag}</span>
                               </span>
                               {c.href ? (

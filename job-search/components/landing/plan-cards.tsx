@@ -126,7 +126,7 @@ export function PlanCards({ heading: PlanName = "h3" }: { heading?: "h2" | "h3" 
               aria-expanded={expanded}
               aria-controls={limitsId}
               onClick={() => setExpanded(!expanded)}
-              className="mt-2 flex cursor-pointer items-center gap-1.5 py-1 text-sm font-medium"
+              className="mt-2 flex cursor-pointer items-center gap-1.5 py-1 max-md:-mb-2 max-md:mt-0 max-md:py-3 text-sm font-medium"
             >
               What’s included
               <svg className={cx("size-4 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} viewBox="0 0 16 16" fill="none" aria-hidden>

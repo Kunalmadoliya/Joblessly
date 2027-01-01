@@ -1,7 +1,7 @@
 import { pageButtons } from "@/lib/pages";
 import { cx } from "./ui";
 
-const cell = "tabular grid h-8 min-w-8 place-items-center rounded-[9px] px-1.5 text-[13.5px] font-medium transition-colors";
+const cell = "tabular grid h-8 min-w-8 max-lg:h-10 max-lg:min-w-10 place-items-center rounded-[9px] px-1.5 text-[13.5px] font-medium transition-colors";
 const idle = "text-muted hover:bg-ink/[0.05] hover:text-ink disabled:pointer-events-none disabled:opacity-35";
 
 const Arrow = ({ d }: { d: string }) => (

@@ -92,11 +92,11 @@ export function CreditMeter({ meter, used, limit, unlimited = false, compact = f
         <>
           <p className="tabular">
             {unlimited ? (
-              <span className="display text-[44px]">Unlimited</span>
+              <span className="display text-[44px] max-sm:text-[24px]">Unlimited</span>
             ) : (
               <>
-                <span className={cx("display text-[44px]", out && "text-brand")}>{left}</span>
-                <span className="text-[15px] text-muted"> of {limit} left</span>
+                <span className={cx("display text-[44px] max-sm:text-[30px]", out && "text-brand")}>{left}</span>
+                <span className="text-[15px] text-muted max-sm:text-[13px]"> of {limit} left</span>
               </>
             )}
           </p>
@@ -119,7 +119,7 @@ export function CreditMeter({ meter, used, limit, unlimited = false, compact = f
           transition={{ duration: 0.7, ease: EASE_OUT }}
         />
       </div>
-      {!compact && <p className="mt-2 text-[13px] leading-snug text-muted">{label.hint}</p>}
+      {!compact && <p className="mt-2 text-[13px] leading-snug text-muted max-sm:hidden">{label.hint}</p>}
     </div>
   );
 }

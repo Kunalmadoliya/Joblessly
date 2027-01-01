@@ -89,6 +89,21 @@ body {
   line-height: 1.6;
 }
 
+/* Phones and tablets: no grey flash or double-tap wait on tap, and no zoom when a field is focused (iOS zooms below 16px). */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+a, button, label, summary, [role="button"] {
+  touch-action: manipulation;
+}
+@media (max-width: 1023px) {
+  input:not([type="checkbox"], [type="radio"]), textarea, select {
+    font-size: 16px;
+  }
+}
+
 ::selection {
   background: color-mix(in srgb, var(--color-brand) 24%, transparent);
   color: inherit;

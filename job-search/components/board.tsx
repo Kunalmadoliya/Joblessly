@@ -124,7 +124,7 @@ export function Board() {
         {COLUMNS.map(({ status }) => {
           const on = status === active;
           return (
-            <button key={status} role="tab" aria-selected={on} onClick={() => setPicked(status)} className={cx("rounded-xl px-0.5 py-2 text-center text-[11.5px] font-medium transition-colors", on ? "bg-brand-tint text-brand-soft" : "text-muted")}>
+            <button key={status} role="tab" aria-selected={on} onClick={() => setPicked(status)} className={cx("rounded-xl min-w-0 px-0.5 py-2 text-center text-[12px] font-medium max-[359px]:text-[10.5px] transition-colors", on ? "bg-brand-tint text-brand-soft" : "text-muted")}>
               <span className={cx("tabular block text-[16px] font-semibold leading-tight", !on && "text-ink")}>{inColumn(status).length}</span>
               {STATUS_UI[status].label}
             </button>
@@ -178,10 +178,10 @@ function Card({ row, onMove, onPick, drag }: { row: Row; onMove: (s: Status) => 
         <div className="flex items-center gap-3 @min-[900px]:gap-2.5">
           <CompanyAvatar name={row.company.name} className="@min-[900px]:!size-8 @min-[900px]:!text-[13px]" />
           <div className="min-w-0 flex-1">
-            <Link href={href} className={cx("block truncate text-[14.5px] font-medium leading-snug hover:text-brand @min-[900px]:text-[14px]", row.status === "rejected" && "text-muted line-through")}>
+            <Link href={href} className={cx("block truncate text-[15px] font-medium leading-snug hover:text-brand @min-[900px]:text-[14px]", row.status === "rejected" && "text-muted line-through")}>
               {row.company.name}
             </Link>
-            <p className="tabular truncate text-[12.5px] text-muted" title={contact}>{contact}</p>
+            <p className="tabular truncate text-[13px] text-muted @min-[900px]:text-[12.5px]" title={contact}>{contact}</p>
           </div>
           {note && <span className={cx("shrink-0 rounded-md px-2 py-0.5 text-[11.5px] font-medium @min-[900px]:hidden", overdue ? "bg-brand-tint text-brand-soft" : "bg-paper text-muted")}>{note}</span>}
         </div>

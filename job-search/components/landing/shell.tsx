@@ -29,7 +29,7 @@ export function CtaButton({ href, children }: { href: string; children: ReactNod
 export function Heading({ id, title, sub }: { id?: string; title: string; sub?: string }) {
   return (
     <div id={id} className="reveal mx-auto max-w-3xl scroll-mt-28 text-center">
-      <h2 className="hero-type text-[clamp(2.1rem,4.6vw,3rem)]">{title}</h2>
+      <h2 className="hero-type text-[clamp(1.9rem,1.4rem+2.3vw,3rem)]">{title}</h2>
       {sub && <p className="mt-4 text-[18px] text-muted">{sub}</p>}
     </div>
   );
@@ -70,12 +70,12 @@ function Footer() {
     ["Log in", "/sign-in"],
   ];
   return (
-    <footer className="mx-auto flex max-w-[1180px] flex-col gap-5 px-5 pb-10 pt-28 text-[15.5px] text-muted md:flex-row md:items-center md:justify-between">
+    <footer className="mx-auto flex max-w-[1180px] flex-col gap-5 px-5 pb-10 pt-20 sm:pt-28 text-[15.5px] text-muted md:flex-row md:items-center md:justify-between">
       <div className="flex items-center gap-3">
         <Wordmark className="text-[21px] text-ink" />
         <span className="text-[14.5px]">&copy; Joblessly</span>
       </div>
-      <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+      <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 max-sm:gap-y-0 max-sm:*:py-2.5">
         {links.map(([l, h]) => (
           <Link key={h} href={h} className="transition-colors hover:text-ink">{l}</Link>
         ))}

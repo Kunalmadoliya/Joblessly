@@ -95,11 +95,11 @@ export default function Home() {
   );
 }
 
-const SECTION = "mx-auto max-w-[1180px] px-5 pt-24 md:pt-[140px]";
+const SECTION = "mx-auto max-w-[1180px] px-4 pt-20 sm:px-5 sm:pt-24 md:pt-[140px]";
 
 function Hero() {
   return (
-    <section className="px-5 pt-12 md:pt-16">
+    <section className="px-4 pt-8 sm:px-5 sm:pt-12 md:pt-16">
       <div className="text-center">
         <h1 className="hero-type rise-sm text-[clamp(3rem,7.4vw,4.75rem)] [--i:1]">
           Stop applying.{" "}
@@ -111,14 +111,14 @@ function Hero() {
         <div className="rise-sm mt-8 [--i:3]">
           <CtaButton href="/sign-up">Get started free</CtaButton>
         </div>
-        <div className="rise-sm mt-12 [--i:4]">
-          <p className="text-[16px] text-muted">Works with any company. Pick one to try it.</p>
+        <div className="rise-sm mt-10 sm:mt-12 [--i:4]">
+          <p className="text-balance text-[16px] text-muted">Works with any company. Pick one to try it.</p>
           <Suspense>
             <LogoMarquee />
           </Suspense>
         </div>
       </div>
-      <div className="rise-sm mt-14 [--i:5] md:mt-[72px]">
+      <div className="rise-sm mt-8 sm:mt-14 [--i:5] md:mt-[72px]">
         {/* Each demo hydrates on its own, so none of them holds up the page. */}
         <Suspense>
           <HeroDemo />
@@ -130,7 +130,7 @@ function Hero() {
 
 function Closing() {
   return (
-    <section className="px-5 pt-28 text-center md:pt-[150px]">
+    <section className="px-5 pt-20 sm:pt-28 text-center md:pt-[150px]">
       <h2 className="hero-type reveal text-[clamp(2.6rem,6vw,4rem)]">
         Your next job is <span className="block">one call away.</span>
       </h2>

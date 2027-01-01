@@ -117,7 +117,7 @@ export function GmailRow({ compact = false }: { compact?: boolean }) {
           {on && <span title="Connected" className="size-1.5 rounded-full bg-good" />}
           {g &&
             (on ? (
-              <button onClick={act} className="ml-auto h-8 rounded-lg px-2 text-[12.5px] font-medium text-muted transition-colors hover:text-ink">Disconnect</button>
+              <button onClick={act} className="ml-auto h-8 max-lg:h-10 rounded-lg px-2 text-[12.5px] max-lg:text-[14px] font-medium text-muted transition-colors hover:text-ink">Disconnect</button>
             ) : (
               <Button size="sm" className="ml-auto" disabled={connect.isPending} onClick={act}>{connect.isPending ? "Opening…" : "Connect"}</Button>
             ))}

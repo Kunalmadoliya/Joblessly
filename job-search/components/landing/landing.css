@@ -35,6 +35,9 @@ html.dark .landing {
   border-radius: 999px;
   transition: max-width 420ms var(--arrive), background-color 250ms ease, border-color 250ms ease, box-shadow 250ms ease;
 }
+@media (max-width: 359px) {
+  .ld-nav { gap: 4px; padding-left: 8px; }
+}
 .ld-nav[data-compact] {
   max-width: 900px;
   border-color: var(--color-line);

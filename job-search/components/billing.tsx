@@ -76,6 +76,9 @@ export function Billing() {
   const current = usage?.plan;
   const forGood = usage?.window === "month";
   const ids: PlanId[] = ["free", "student", "pro", "power"];
+  // Phones show one plan at a time, starting with the one they came for, then their own.
+  const [picked, setPicked] = useState<PlanId | null>(null);
+  const shown = picked ?? ids.find((id) => id === highlight) ?? (current && current !== "free" ? current : "pro");
 
   return (
     <div>
@@ -87,7 +90,7 @@ export function Billing() {
       <Panel title="What you have left" aside={usage && <Badge variant="soft" className="capitalize">{usage.plan}</Badge>}>
         {usage ? (
           <>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:gap-6 lg:grid-cols-4">
               {(["site", "draft", "resume_scan", "email"] as Meter[]).map((k) => (
                 <CreditMeter key={k} meter={k} {...usage.meters[k]} />
               ))}
@@ -115,7 +118,15 @@ export function Billing() {
 
       <h2 className="mt-10 font-display text-[20px] font-semibold tracking-[-0.02em]">Plans</h2>
       <p className="mt-1 text-[14px] text-muted">30-day pass. Never auto-renews.</p>
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <div role="group" aria-label="Choose a plan to view" className="mt-4 grid grid-cols-4 gap-1 rounded-2xl bg-line/60 p-1 md:hidden">
+        {ids.map((id) => (
+          <button key={id} type="button" aria-pressed={shown === id} onClick={() => setPicked(id)} className={cx("min-h-13 min-w-0 rounded-xl py-1.5 text-[13px] transition-colors", shown === id ? "bg-sheet text-ink shadow-sm ring-1 ring-line" : "text-muted")}>
+            {PLANS[id].name}
+            <span className="tabular block text-[15px] font-semibold">{PLANS[id].priceLabel}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 max-md:mt-3 md:grid-cols-2 xl:grid-cols-4">
         {ids.map((id) => {
           const p = PLANS[id];
           const isCurrent = current === id;
@@ -124,7 +135,8 @@ export function Billing() {
               key={id}
               aria-label={p.name}
               className={cx(
-                "surface relative flex flex-col rounded-card p-6 md:p-7 transition-[box-shadow,transform] duration-200",
+                "surface relative flex flex-col rounded-card p-6 max-sm:p-5 md:p-7 transition-[box-shadow,transform] duration-200",
+                shown !== id && "max-md:hidden",
                 isCurrent ? "outline-2 outline-offset-0 outline-brand [outline-style:solid]" : "hover:-translate-y-0.5",
                 highlight === id && !isCurrent && "ring-2 ring-ink ring-offset-4 ring-offset-canvas",
               )}

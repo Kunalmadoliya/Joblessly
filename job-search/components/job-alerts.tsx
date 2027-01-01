@@ -103,7 +103,7 @@ export function JobAlerts() {
           <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="Job sites">
             <SiteChip on={only === null} onClick={() => setSite(null)} count={rows.length}>All sites</SiteChip>
             {names.map((n) => <SiteChip key={n} on={only === n} onClick={() => setSite(n)} count={counts.get(n) ?? 0}>{n}</SiteChip>)}
-            <button type="button" onClick={() => setAdding(true)} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[14px] font-medium text-brand-soft transition-colors hover:bg-brand-tint">
+            <button type="button" onClick={() => setAdding(true)} className="inline-flex h-10 max-lg:h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[14px] font-medium text-brand-soft transition-colors hover:bg-brand-tint">
               <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M8 3v10M3 8h10" /></svg>
               Add job site
             </button>
@@ -116,13 +116,13 @@ export function JobAlerts() {
             <ul className="surface divide-y divide-line overflow-hidden rounded-card">
               {shown.map((a) => (
                 <li key={a.id}>
-                  <button onClick={() => openAlertRow(a)} className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-ink/[0.025] md:px-6">
+                  <button onClick={() => openAlertRow(a)} className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-ink/[0.025] max-sm:gap-3 max-sm:px-4 max-sm:py-3.5 md:px-6">
                     <CompanyAvatar name={siteOf(a)} />
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 text-[15.5px] font-medium [overflow-wrap:anywhere] sm:line-clamp-1">{decodeEntities(a.subject)}</span>
-                      <span className="mt-0.5 block text-[14px] text-muted">{siteOf(a)}, {timeAgo(a.receivedAt)}</span>
+                      <span className="mt-0.5 block text-[14px] text-muted">{a.isNew && <span className="mr-1.5 font-medium text-brand-soft sm:hidden">New</span>}{siteOf(a)}, {timeAgo(a.receivedAt)}</span>
                     </span>
-                    {a.isNew && <Badge variant="solid" className="shrink-0">New</Badge>}
+                    {a.isNew && <Badge variant="solid" className="shrink-0 max-sm:hidden">New</Badge>}
                     <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 6 6 6-6 6" /></svg>
                   </button>
                 </li>
@@ -138,7 +138,7 @@ export function JobAlerts() {
 
 function SiteChip({ on, count, onClick, children }: { on: boolean; count: number; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cx("inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[14px] font-medium transition-colors", on ? "bg-brand-tint text-brand-soft" : "chip text-ink-soft")}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={cx("inline-flex h-10 max-lg:h-11 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[14px] font-medium transition-colors", on ? "bg-brand-tint text-brand-soft" : "chip text-ink-soft")}>
       {children}
       <span className={cx("tabular font-normal", on ? "text-brand-soft" : "text-muted")}>{count}</span>
     </button>
@@ -290,15 +290,15 @@ function AlertView({ alert, searchesLeft, onBack }: { alert: Alert; searchesLeft
   };
 
   return (
-    <section className="surface rounded-card p-5 md:p-7">
+    <section className="surface rounded-card p-5 max-sm:p-4 md:p-7">
       <div className="flex items-center justify-between gap-3">
-        <button onClick={onBack} className="-ml-1 inline-flex h-9 items-center gap-1.5 rounded-lg pr-2 text-[14px] font-medium text-muted hover:text-ink">
+        <button onClick={onBack} className="-ml-1 inline-flex h-9 max-lg:h-11 items-center gap-1.5 rounded-lg pr-2 text-[14px] font-medium text-muted hover:text-ink">
           <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
           All alerts
         </button>
-        <a href={`https://mail.google.com/mail/u/0/#all/${alert.threadId}`} target="_blank" rel="noreferrer" className="text-[14px] font-medium text-muted underline-offset-4 hover:text-ink hover:underline">Open in Gmail</a>
+        <a href={`https://mail.google.com/mail/u/0/#all/${alert.threadId}`} target="_blank" rel="noreferrer" className="inline-flex items-center text-[14px] font-medium text-muted underline-offset-4 hover:text-ink hover:underline max-lg:h-11">Open in Gmail</a>
       </div>
-      <h2 className="mt-4 text-[20px] font-semibold leading-snug tracking-[-0.015em] text-balance">{decodeEntities(alert.subject)}</h2>
+      <h2 className="mt-4 max-sm:mt-2 text-[20px] font-semibold leading-snug tracking-[-0.015em] text-balance">{decodeEntities(alert.subject)}</h2>
       <p className="mt-1 text-[14px] text-muted">{siteOf(alert)}, {timeAgo(alert.receivedAt)}</p>
 
       {list.isLoading || searches.isLoading ? (
@@ -312,12 +312,13 @@ function AlertView({ alert, searchesLeft, onBack }: { alert: Alert; searchesLeft
         <Empty className="mt-8">We couldn’t find a company name in this email. Open it in Gmail to check.</Empty>
       ) : (
         <>
-          <ul className="mt-6 divide-y divide-line border-y border-line">
+          <ul className="mt-6 divide-y divide-line border-y border-line max-sm:mt-4">
             {companies.map((c) => (
               <CompanyRow key={c.name} company={c} state={c.state} on={chosen.some((x) => x.name === c.name)} locked={working} onToggle={() => toggle(c.name)} />
             ))}
           </ul>
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+          {/* On phones the button stays above the tab bar, however long the list is. */}
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 max-sm:sticky max-sm:bottom-[calc(env(safe-area-inset-bottom)+3.75rem)] max-sm:-mx-4 max-sm:-mb-4 max-sm:mt-0 max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-y-2 max-sm:rounded-b-card max-sm:bg-sheet max-sm:p-4 max-sm:text-center">
             {working ? (
               <Button size="lg" disabled>{busy > 1 ? `Scanning ${busy} companies…` : "Scanning…"}</Button>
             ) : (

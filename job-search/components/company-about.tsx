@@ -27,7 +27,7 @@ export function CompanyAbout({ company, role, onRole, onWrite, composing }: Prop
 
   return (
     <>
-      <p className="max-w-[56ch] text-[19px] font-medium leading-[1.5] tracking-[-0.01em] text-pretty">{lead}</p>
+      <p className="max-w-[56ch] text-[19px] max-sm:text-[17px] font-medium leading-[1.5] tracking-[-0.01em] text-pretty">{lead}</p>
       <AnimatePresence initial={false}>
         {open && (
           <motion.div {...grow} className="overflow-hidden">

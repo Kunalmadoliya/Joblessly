@@ -12,7 +12,7 @@ export function DeleteAccount() {
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <button onClick={() => setAsking(true)} className="ml-auto h-10 px-2 text-[13.5px] font-medium text-muted underline-offset-4 hover:text-ink hover:underline">Delete account</button>
+      <button onClick={() => setAsking(true)} className="ml-auto h-10 max-sm:col-span-2 max-sm:ml-0 max-sm:h-11 px-2 text-[13.5px] font-medium text-muted underline-offset-4 hover:text-ink hover:underline">Delete account</button>
       {asking && <DeleteDialog onClose={() => setAsking(false)} />}
     </>
   );

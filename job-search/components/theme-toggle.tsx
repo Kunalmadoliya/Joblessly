@@ -87,8 +87,8 @@ export function ThemeToggle({ className, showLabels }: { className?: string; sho
             title={o.mode === "system" ? "Match my device" : o.label}
             onClick={() => choose(o.mode)}
             className={cx(
-              "flex h-8 items-center gap-1.5 rounded-[8px] text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-150",
-              showLabels ? "px-3" : "w-8 justify-center",
+              "flex h-8 max-lg:h-10 items-center gap-1.5 rounded-[8px] text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-150",
+              showLabels ? "justify-center px-3 max-sm:flex-1" : "w-8 justify-center",
               on ? "bg-sheet text-ink shadow-[0_1px_3px_rgb(16_32_52/0.18)]" : "text-muted hover:text-ink",
             )}
           >

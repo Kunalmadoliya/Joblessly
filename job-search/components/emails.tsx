@@ -225,8 +225,9 @@ export function EmailsPage() {
         actions={
           <>
             {canRead && (
-              <Button tone="outline" size="sm" disabled={sync.isPending} onClick={() => sync.mutate()} title={gmail.data?.lastSyncedAt ? `Checked ${timeAgo(gmail.data.lastSyncedAt)}` : undefined}>
-                {sync.isPending ? "Checking…" : "Check now"}
+              <Button tone="outline" size="sm" className="max-sm:w-10 max-sm:!px-0" disabled={sync.isPending} onClick={() => sync.mutate()} title={gmail.data?.lastSyncedAt ? `Checked ${timeAgo(gmail.data.lastSyncedAt)}` : undefined}>
+                <svg viewBox="0 0 24 24" className={cx("size-[18px] sm:hidden", sync.isPending && "animate-spin motion-reduce:animate-none")} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 11.5A8 8 0 1 0 18 17.3M20 5v6.5h-6.5" /></svg>
+                <span className="max-sm:sr-only">{sync.isPending ? "Checking…" : "Check now"}</span>
               </Button>
             )}
             {gmail.data?.canSend && <Button size="sm" onClick={() => setWriting(true)}>Write email</Button>}
@@ -240,7 +241,7 @@ export function EmailsPage() {
       )}
 
       <div className={cx("mb-3 flex flex-wrap items-center justify-between gap-3", reading && "max-lg:hidden")}>
-        <Segmented role="tablist" label="Emails" value={tab} onChange={go} options={tabs} className="w-full !gap-0.5 sm:w-auto" itemClassName="!h-9 !gap-1.5 !px-2 flex-1 !text-[13px] !font-medium sm:!px-3 sm:!text-[14.5px]" />
+        <Segmented role="tablist" label="Emails" value={tab} onChange={go} options={tabs} className="w-full !gap-0.5 sm:w-auto" itemClassName="!h-11 lg:!h-9 !gap-1.5 !px-1.5 flex-1 !text-[14px] !font-medium sm:!px-3 sm:!text-[14.5px]" />
         {!needsGmail && (
           <form
             role="search"
@@ -253,7 +254,7 @@ export function EmailsPage() {
             }}
           >
             <label className="sr-only" htmlFor="mail-search">Search emails</label>
-            <input id="mail-search" type="search" value={text} onChange={(e) => { setText(e.target.value); if (tab !== "all") setTurned(null); }} placeholder={tab === "all" ? "Search Gmail, press Enter" : "Search"} className={cx(inputCls, "!h-9 !rounded-[10px] !px-3 max-lg:!text-[16px] lg:!text-[14.5px]")} />
+            <input id="mail-search" type="search" value={text} onChange={(e) => { setText(e.target.value); if (tab !== "all") setTurned(null); }} placeholder={tab === "all" ? "Search Gmail, press Enter" : "Search"} className={cx(inputCls, "!h-11 lg:!h-9 !rounded-[10px] !px-3 max-lg:!text-[16px] lg:!text-[14.5px]")} />
           </form>
         )}
       </div>
@@ -303,7 +304,7 @@ export function EmailsPage() {
                     setSelected(null);
                     setWriting(false);
                   }}
-                  className="flex h-12 w-full items-center gap-1.5 border-b border-line px-4 text-[14px] font-medium text-muted lg:hidden"
+                  className="flex h-12 w-full items-center gap-1.5 border-b border-line px-3.5 text-[15px] font-medium text-brand lg:hidden"
                 >
                   <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
                   Back

@@ -76,7 +76,7 @@ export function AppShell({ user, isAdmin, startCompact, children }: { user: User
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/75 backdrop-blur-xl lg:hidden">
-            <div className="flex h-14 items-center gap-3 px-5">
+            <div className="flex h-14 items-center gap-3 px-4 md:px-8">
               <Link href="/app" aria-label="Joblessly, home">
                 <Wordmark className="text-[18px]" />
               </Link>
@@ -85,7 +85,7 @@ export function AppShell({ user, isAdmin, startCompact, children }: { user: User
               </div>
             </div>
           </header>
-          <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-4 pb-28 pt-5 md:px-8 lg:pb-8 lg:pt-8">
+          <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] pt-5 md:px-8 lg:pb-8 lg:pt-8">
             <GmailReturn />
             <PageTransition>{children}</PageTransition>
           </main>
@@ -97,19 +97,24 @@ export function AppShell({ user, isAdmin, startCompact, children }: { user: User
   );
 }
 
-/** Phones: the three pages people use daily, and everything else behind More. */
+/** Shorter names, so five tabs fit on a small phone. */
+const TAB_LABEL: Record<string, string> = { "/app/alerts": "Alerts" };
+const TABS = ["/app", "/app/board", "/app/emails", "/app/alerts"];
+
+/** Phones: the pages people use daily, and everything else behind More. */
 function TabBar({ items, isActive, user }: { items: Item[]; isActive: (href: string) => boolean; user: User }) {
-  const main = items.slice(0, 3);
-  const tab = "flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors [&_svg]:size-[21px]";
+  const main = items.filter((n) => TABS.includes(n.href));
+  const rest = items.filter((n) => !TABS.includes(n.href));
+  const tab = "flex min-h-13 min-w-0 flex-col items-center justify-center gap-1 text-[12px] leading-none font-medium transition-colors active:opacity-60 [&_svg]:size-[22px]";
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-sheet px-3 pb-[calc(env(safe-area-inset-bottom)+0.4rem)] pt-1.5 lg:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-line bg-sheet px-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)] pt-1 lg:hidden">
       {main.map((n) => (
         <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cx(tab, isActive(n.href) ? "text-brand" : "text-muted")}>
           {n.icon}
-          {n.label}
+          {TAB_LABEL[n.href] ?? n.label}
         </Link>
       ))}
-      <MobileMenu items={items} isActive={isActive} user={user} className={cx(tab, main.some((n) => isActive(n.href)) ? "text-muted" : "text-brand")} />
+      <MobileMenu items={rest} isActive={isActive} user={user} className={cx(tab, main.some((n) => isActive(n.href)) ? "text-muted" : "text-brand")} />
     </nav>
   );
 }
@@ -150,6 +155,7 @@ function SideNav({ items, isActive, compact = false, pillId = "side-pill" }: { i
 function MobileMenu({ items, isActive, user, className }: { items: Item[]; isActive: (href: string) => boolean; user: User; className: string }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
+  const router = useRouter();
   const panel = useRef<HTMLDivElement>(null);
 
   const [lastPath, setLastPath] = useState(path);
@@ -200,25 +206,48 @@ function MobileMenu({ items, isActive, user, className }: { items: Item[]; isAct
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              className="surface absolute inset-y-2 right-2 flex w-[min(82vw,300px)] flex-col rounded-2xl px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-4"
-              initial={{ x: "calc(100% + 0.5rem)" }}
-              animate={{ x: 0 }}
-              exit={{ x: "calc(100% + 0.5rem)" }}
+              className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[22px] bg-sheet px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-4 sm:mx-auto sm:max-w-[520px]"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
               transition={{ duration: 0.28, ease: EASE_OUT }}
             >
-              <div className="mb-6 flex items-center justify-between px-3">
-                <Wordmark className="text-[18px]" />
-                <button aria-label="Close menu" onClick={() => setOpen(false)} className="chip grid size-9 place-items-center rounded-[10px] text-muted hover:text-ink">
+              <div className="flex items-center gap-3 pb-3">
+                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-tint text-[15px] font-semibold text-brand-soft">{(user.name.trim()[0] ?? user.email[0] ?? "?").toUpperCase()}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-medium">{user.name}</span>
+                  <span className="block truncate text-[13px] text-muted">{user.email}</span>
+                </span>
+                <button aria-label="Close menu" onClick={() => setOpen(false)} className="grid size-11 shrink-0 place-items-center rounded-full bg-paper text-muted">
                   <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
                     <path d="M6 6l12 12M18 6 6 18" />
                   </svg>
                 </button>
               </div>
-              <SideNav items={items} isActive={isActive} pillId="drawer-pill" />
-              <div className="mt-auto space-y-3">
+              <nav aria-label="More pages" className="divide-y divide-line border-y border-line">
+                {items.map((n) => (
+                  <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} onClick={() => setOpen(false)} className={cx("flex h-13 items-center gap-3.5 px-1 text-[15.5px] font-medium active:opacity-60", isActive(n.href) && "text-brand")}>
+                    <span className={cx(!isActive(n.href) && "text-muted")}>{n.icon}</span>
+                    {n.label}
+                    <svg viewBox="0 0 24 24" className="ml-auto size-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 6 6 6-6 6" /></svg>
+                  </Link>
+                ))}
+              </nav>
+              <div className="mt-4 space-y-3">
                 <GmailRow />
                 <Credits />
-                <AccountMenu user={user} />
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <ShareButton label="Invite a friend" tone="outline" className="!h-11" />
+                <button
+                  className="h-11 rounded-[10px] text-[14px] font-medium text-muted active:bg-paper"
+                  onClick={async () => {
+                    await signOut();
+                    router.push("/");
+                  }}
+                >
+                  Sign out
+                </button>
               </div>
             </motion.div>
           </div>
@@ -265,7 +294,7 @@ function CreditsChip() {
   const s = useSearchesLeft();
   if (!s) return null;
   return (
-    <Link href="/app/billing" className="chip tabular flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-[12px] font-medium text-muted hover:text-ink">
+    <Link href="/app/billing" className="chip tabular flex h-10 items-center gap-1.5 rounded-[10px] px-3.5 text-[12px] font-medium text-muted hover:text-ink">
       <span aria-hidden className={cx("size-1.5 rounded-full", !s.unlimited && s.left === 0 ? "bg-line-strong" : "bg-brand")} />
       {s.unlimited ? "Unlimited searches" : s.left === 0 ? "No searches left" : <>{s.left}<span className="hidden min-[380px]:inline"> search{s.left === 1 ? "" : "es"}</span> left</>}
     </Link>

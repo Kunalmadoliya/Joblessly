@@ -25,7 +25,7 @@ export function Today() {
     <div>
       <Greeting />
       <ResumeFirst />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
         <div className="min-w-0 md:col-span-2 [&>*]:h-full"><SearchPanel /></div>
         <div className="min-w-0 md:col-span-2 xl:col-span-1 [&>*]:h-full"><BoardStrip /></div>
         <div className="min-w-0 [&>*]:h-full"><CallsPanel /></div>
@@ -42,9 +42,9 @@ function Greeting() {
   const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const today = useSyncExternalStore(() => () => undefined, () => new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "long" }), () => "");
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-7 max-sm:mb-5 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-[28px] font-medium leading-tight tracking-[-0.03em]">
+        <h1 className="font-display text-[28px] max-sm:text-[25px] font-medium leading-tight tracking-[-0.03em]">
           {part}{name ? `, ${name}` : ""}
         </h1>
         <p className="mt-1 text-[14px] text-muted">Find a company, then call or email.</p>
@@ -106,6 +106,11 @@ const STEPS = [
 
 const PER_PAGE = 5;
 
+/** Ready to type on a computer. On a phone it would open the keyboard over the page. */
+const focusWithKeyboard = (el: HTMLInputElement | null) => {
+  if (el && matchMedia("(hover: hover) and (pointer: fine)").matches) el.focus({ preventScroll: true });
+};
+
 function SearchPanel() {
   const search = useSearch();
   const jobs = useJobs();
@@ -151,26 +156,33 @@ function SearchPanel() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.32, ease: EASE_OUT }}
-        className={cx("tile rounded-xl px-4 py-3.5", j.status !== "failed" && "tile-hover")}
+        className={cx("tile relative rounded-xl px-4 py-3.5 max-sm:px-3 max-sm:py-3", j.status !== "failed" && "tile-hover")}
       >
-        <div className={cx("flex items-center gap-3.5", j.role && "max-sm:flex-wrap")}>
+        <div className="flex items-center gap-3.5 max-sm:gap-3">
           <span aria-hidden className={cx("gloss grid size-10 shrink-0 place-items-center rounded-full text-[15px] font-semibold uppercase", j.status === "failed" ? "gloss-slate" : "gloss-sky")}>
             {prettyQuery(j.query)[0] ?? "?"}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-medium">{prettyQuery(j.query)}</p>
+            <p className="truncate text-[15px] font-medium">
+              {j.companyId && j.status === "done" ? (
+                // On phones the whole row opens the company, so there is no Open button to squeeze the name.
+                <Link href={`/app/companies/${j.companyId}`} className="max-sm:after:absolute max-sm:after:inset-0 max-sm:after:rounded-xl sm:pointer-events-none">{prettyQuery(j.query)}</Link>
+              ) : (
+                prettyQuery(j.query)
+              )}
+            </p>
             <p className={cx("text-[13px] text-muted", j.status !== "failed" && "truncate")}>
               {j.status === "failed"
                 ? "We couldn't find this site. Try the exact web address."
                 : busy
                   ? (lastMessage.get(j.id) ?? "Starting…")
-                  : `${j.role ? `${j.role}. ` : ""}${j.phones} phone${j.phones === 1 ? "" : "s"}, ${j.emails} email${j.emails === 1 ? "" : "s"}, searched ${timeAgo(j.createdAt)}`}
+                  : <>{j.role ? `${j.role}. ` : ""}{j.phones} phone{j.phones === 1 ? "" : "s"}, {j.emails} email{j.emails === 1 ? "" : "s"}<span className="max-sm:hidden">, searched {timeAgo(j.createdAt)}</span></>}
             </p>
           </div>
           {j.companyId && j.status === "done" ? (
-            <div className={cx("flex shrink-0 flex-wrap justify-end gap-2", j.role && "max-sm:w-full max-sm:justify-start max-sm:pl-[54px]")}>
+            <div className="relative z-10 flex shrink-0 justify-end gap-2">
               {j.role && j.emails > 0 && (
-                <ButtonLink size="sm" href={`/app/companies/${j.companyId}?${new URLSearchParams({ write: "1", role: j.role })}`}>Write email</ButtonLink>
+                <ButtonLink size="sm" href={`/app/companies/${j.companyId}?${new URLSearchParams({ write: "1", role: j.role })}`} aria-label={`Write email to ${prettyQuery(j.query)}`}><span className="max-sm:hidden">Write email</span><span className="sm:hidden">Email</span></ButtonLink>
               )}
               {j.phone && !(j.role && j.emails > 0) && (
                 <AnchorButton size="sm" href={`tel:${j.phone}`} aria-label={`Call ${formatPhone(j.phone)}`}>
@@ -178,7 +190,7 @@ function SearchPanel() {
                   <span className="sm:hidden">Call</span>
                 </AnchorButton>
               )}
-              <ButtonLink size="sm" tone="outline" href={`/app/companies/${j.companyId}`}>Open</ButtonLink>
+              <ButtonLink size="sm" tone="outline" href={`/app/companies/${j.companyId}`} className="max-sm:hidden">Open</ButtonLink>
             </div>
           ) : (
             <Badge variant="soft" className={cx("shrink-0", busy && "animate-pulse motion-reduce:animate-none")}>
@@ -195,7 +207,7 @@ function SearchPanel() {
     <Panel title="Search a company" description="We find its phone numbers and HR emails.">
       <div>
         <form
-          className="well flex items-center gap-2 rounded-[10px] p-1.5 pl-5"
+          className="well flex items-center gap-2 rounded-[10px] p-1.5 pl-5 max-sm:pl-4"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -206,7 +218,7 @@ function SearchPanel() {
             {(f) => (
               <>
                 <label htmlFor="q" className="sr-only">Company name or website</label>
-                <input id="q" autoFocus className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted/80" placeholder="Company or website, like zomato.com" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
+                <input id="q" ref={focusWithKeyboard} enterKeyHint="search" autoCapitalize="none" className="h-11 min-w-0 flex-1 bg-transparent text-ellipsis text-[15px] outline-none placeholder:text-muted/80" placeholder="Company or website, like zomato.com" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
               </>
             )}
           </form.Field>
@@ -333,19 +345,20 @@ function CallsPanel() {
             {data!.slice(0, 6).map((c) => {
               const due = new Date(c.dueAt) <= new Date();
               return (
-                <motion.li key={c.id} layout="position" exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.22, ease: EASE_OUT }} className={cx("flex items-center gap-3 rounded-xl p-4", due ? "gloss gloss-sun" : "tile")}>
+                <motion.li key={c.id} layout="position" exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.22, ease: EASE_OUT }} className={cx("flex items-center gap-3 rounded-xl p-4 max-sm:p-3", due ? "gloss gloss-sun" : "tile")}>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <Link href={`/app/companies/${c.company.id}`} className="truncate font-medium hover:underline">{c.company.name}</Link>
-                      {due && <span className="tag inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium"><span aria-hidden className="ping size-1.5 rounded-full bg-current" />Due now</span>}
+                      {due && <span className="tag max-lg:hidden inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium"><span aria-hidden className="ping size-1.5 rounded-full bg-current" />Due now</span>}
                     </div>
                     <p className={cx("tabular truncate text-[13px]", due ? "opacity-75" : "text-muted")}>
+                      {due && <span className="lg:hidden">Due now. </span>}
                       {due ? `Attempt ${c.attempt + 1}` : `${timeUntil(c.dueAt)}, at ${clock(c.dueAt)}. Attempt ${c.attempt + 1}.`}
                     </p>
                   </div>
                   {c.phone ? (
                     <AnchorButton size="sm" href={`tel:${c.phone}`} tone={due ? "solid" : "outline"} onClick={() => act.mutate({ id: c.id, action: "done" })}>
-                      Call {formatPhone(c.phone)}
+                      <span>Call<span className="max-lg:sr-only"> {formatPhone(c.phone)}</span></span>
                     </AnchorButton>
                   ) : (
                     <Button size="sm" tone="outline" onClick={() => act.mutate({ id: c.id, action: "done" })}>Mark done</Button>

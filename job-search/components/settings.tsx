@@ -200,28 +200,32 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
     { done: !!profile.signature, label: "Email sign-off" },
     { done: memories >= 3, label: "3 facts AI remembers" },
   ];
+  const actions = (
+    <>
+      <Button tone="outline" size="sm" disabled={resume.busy} onClick={resume.pick}>{resume.busy ? "Reading…" : "Upload resume"}</Button>
+      <Button size="sm" onClick={onEdit}>Edit profile</Button>
+    </>
+  );
   const score = Math.round((checks.filter((c) => c.done).length / checks.length) * 100);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-sm:space-y-4">
       <section className="surface overflow-hidden rounded-card p-2">
-        <div aria-hidden className="aurora h-24 rounded-xl md:h-32" />
-        <div className="px-4 pb-4 md:px-5 md:pb-5">
+        <div aria-hidden className="aurora h-24 rounded-xl max-sm:h-16 md:h-32" />
+        <div className="px-4 pb-4 max-sm:px-2 max-sm:pb-2 md:px-5 md:pb-5">
           <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 md:-mt-12">
-            <span aria-hidden className="gloss gloss-sky grid size-20 place-items-center rounded-full font-display text-[30px] font-semibold ring-4 ring-sheet md:size-24 md:text-[36px]">
+            <span aria-hidden className="gloss gloss-sky grid size-20 max-sm:ml-1 place-items-center rounded-full font-display text-[30px] font-semibold ring-4 ring-sheet md:size-24 md:text-[36px]">
               {(name.trim()[0] ?? "?").toUpperCase()}
             </span>
-            <div className="flex gap-2">
-              <Button tone="outline" size="sm" disabled={resume.busy} onClick={resume.pick}>{resume.busy ? "Reading…" : "Upload resume"}</Button>
-              <Button size="sm" onClick={onEdit}>Edit profile</Button>
-            </div>
+            <div className="flex gap-2 max-sm:hidden">{actions}</div>
           </div>
-          <h1 className="mt-4 font-display text-[26px] font-semibold leading-tight tracking-[-0.03em]">{name || "You"}</h1>
+          <h1 className="mt-4 max-sm:mt-3 font-display text-[26px] max-sm:text-[23px] font-semibold leading-tight tracking-[-0.03em]">{name || "You"}</h1>
           <p className={cx("mt-1 max-w-[60ch] text-[15px]", profile.headline ? "text-ink-soft" : "text-muted")}>
             {profile.headline || <button className="text-brand hover:underline" onClick={onEdit}>Add a headline</button>}
           </p>
-          <div className="tile mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 rounded-xl p-4 md:p-5">
-            <div className="flex flex-wrap gap-2 text-[12.5px] text-muted">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:hidden">{actions}</div>
+          <div className="tile mt-5 max-sm:mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 rounded-xl p-4 md:p-5">
+            <div className="flex min-w-0 flex-wrap gap-2 text-[12.5px] text-muted max-sm:w-full max-sm:flex-col max-sm:flex-nowrap max-sm:gap-1 max-sm:text-[14px]">
               {session?.user.email && <Chip>{session.user.email}</Chip>}
               <Chip>Follow up after {profile.followUpDays} {profile.followUpDays === 1 ? "day" : "days"}</Chip>
               {profile.updatedAt && <Chip>Updated {timeAgo(profile.updatedAt)}</Chip>}
@@ -242,9 +246,9 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
         </div>
       </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
           <RolesCard profile={profile} roles={roles} />
-          <Panel title="Resume" aside={<button className="font-medium text-brand hover:underline disabled:opacity-60" disabled={resume.busy} onClick={resume.pick}>{resume.busy ? "Reading…" : "Replace"}</button>}>
+          <Panel title="Resume" aside={<button className="font-medium text-brand hover:underline disabled:opacity-60 max-lg:-m-2 max-lg:p-3 max-lg:text-[14px]" disabled={resume.busy} onClick={resume.pick}>{resume.busy ? "Reading…" : "Replace"}</button>}>
             {profile.resumeText ? (
               <>
                 <div className="flex items-center gap-3">
@@ -262,7 +266,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
               <Empty>No resume yet. Upload one and AI fills in your profile.</Empty>
             )}
           </Panel>
-          <Panel title="How your emails end" aside={<button className="font-medium text-brand hover:underline" onClick={onEdit}>Edit</button>}>
+          <Panel title="How your emails end" aside={<button className="font-medium text-brand hover:underline max-lg:-m-2 max-lg:p-3 max-lg:text-[14px]" onClick={onEdit}>Edit</button>}>
             {profile.signature ? (
               <p className="whitespace-pre-line border-l-2 border-brand/40 pl-4 text-[14px] leading-relaxed text-ink-soft">{profile.signature}</p>
             ) : (
@@ -278,7 +282,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
 const splitRoles = (s: string) => s.split(/[,\n]/).map((r) => r.trim()).filter(Boolean);
 
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="chip inline-flex h-8 items-center rounded-[10px] px-3.5 text-muted">{children}</span>;
+  return <span className="chip inline-flex items-center text-muted sm:h-8 sm:rounded-[10px] sm:px-3.5 max-sm:!bg-transparent max-sm:!shadow-none max-sm:!text-muted max-sm:[overflow-wrap:anywhere]">{children}</span>;
 }
 
 function RolesCard({ profile, roles }: { profile: Profile; roles: string[] }) {
@@ -307,14 +311,14 @@ function RolesCard({ profile, roles }: { profile: Profile; roles: string[] }) {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.16, ease: EASE_OUT }}
-              className="chip inline-flex h-9 items-center gap-1 rounded-[10px] pl-3.5 pr-1 text-[13.5px] font-medium"
+              className="chip inline-flex h-9 max-lg:h-11 items-center gap-1 rounded-[10px] pl-3.5 pr-1 text-[13.5px] max-lg:text-[14px] font-medium"
             >
               {r}
               <button
                 aria-label={`Remove ${r}`}
                 disabled={save.isPending}
                 onClick={() => save.mutate(roles.filter((x) => x !== r))}
-                className="grid size-7 place-items-center rounded-full text-muted transition-colors hover:bg-line hover:text-ink"
+                className="grid size-7 max-lg:size-10 place-items-center rounded-full text-muted transition-colors hover:bg-line hover:text-ink"
               >
                 <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M7 7l10 10M17 7 7 17" /></svg>
               </button>
@@ -581,7 +585,7 @@ export function GmailPanel() {
         <div className="space-y-3">
           <div className="tile flex flex-wrap items-center gap-3 rounded-xl p-4">
             <GmailMark className="size-6 shrink-0" />
-            <div className="min-w-44 flex-1">
+            <div className="min-w-44 max-sm:min-w-32 flex-1">
               <p className="text-[14.5px] font-medium">{connected ? "Connected" : "Not connected"}</p>
               <p className="text-[13px] text-muted">Nothing is sent until you press Send.</p>
             </div>

@@ -13,8 +13,9 @@ const tones: Record<Tone, string> = {
   inverse: "bg-ink text-sheet hover:bg-ink-soft disabled:bg-line-strong",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3.5 text-[13px]",
-  md: "h-10 px-4.5 text-[14px]",
+  // Taller on phones and tablets, so a thumb hits them.
+  sm: "h-8 px-3.5 text-[13px] max-lg:h-10",
+  md: "h-10 px-4.5 text-[14px] max-lg:h-11",
   lg: "h-13 px-7 text-[15px]",
 };
 const base =
@@ -218,17 +219,20 @@ export function PageHeader({
   title,
   description,
   actions,
+  wideActions = false,
   className,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  /** On phones, give the buttons their own row and share its width. */
+  wideActions?: boolean;
   className?: string;
 }) {
   return (
     <header
       className={cx(
-        "mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4",
+        "mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 max-sm:mb-5",
         className,
       )}
     >
@@ -243,7 +247,7 @@ export function PageHeader({
         )}
       </div>
       {actions && (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        <div className={cx("flex flex-wrap items-center gap-2", wideActions && "max-sm:w-full max-sm:flex-nowrap max-sm:*:flex-1")}>{actions}</div>
       )}
     </header>
   );
@@ -266,14 +270,14 @@ export function Panel({
   return (
     <section
       className={cx(
-        "rounded-card p-6 md:p-7",
+        "rounded-card p-6 max-sm:p-4 md:p-7",
         tone === "plain" ? "surface" : "tile",
         className,
       )}
       {...p}
     >
       {(title || aside) && (
-        <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="mb-5 flex items-center justify-between gap-3 max-sm:mb-4">
           <div className="min-w-0">
             {title && (
               <h2 className="text-[17px] font-semibold tracking-[-0.01em]">
@@ -310,7 +314,7 @@ export function ChipLink({
   return (
     <Link
       className={cx(
-        "chip inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3.5 text-[12.5px] font-medium",
+        "chip inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3.5 text-[12.5px] font-medium max-lg:h-10",
         className,
       )}
       {...p}
