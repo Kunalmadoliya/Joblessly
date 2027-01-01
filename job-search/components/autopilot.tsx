@@ -47,7 +47,7 @@ export function AutopilotPanel() {
     >
       {locked ? (
         <Empty>
-          Autopilot is in the Pro (25 jobs a month) and Power (60) plans. <TextLink href="/app/billing">See plans</TextLink>
+          Job Alert Autopilot comes with the Student, Pro and Power plans. <TextLink href="/app/billing">See plans</TextLink>
         </Empty>
       ) : (
         <div className="grid gap-8 lg:grid-cols-2">
@@ -104,7 +104,7 @@ function SettingsForm({ initial, canScan }: { initial: Settings; canScan: boolea
     >
       <label className="flex items-center gap-3 text-[15px] font-semibold">
         <input type="checkbox" className="size-4 accent-[var(--color-brand)]" checked={s.enabled} disabled={save.isPending} onChange={(e) => submit(e.target.checked)} />
-        {s.enabled ? "Autopilot is on" : "Turn on Autopilot"}
+        {s.enabled ? "Job Alert Autopilot is on" : "Turn on Job Alert Autopilot"}
       </label>
 
       <fieldset>
@@ -270,7 +270,7 @@ function ReviewQueue({ enabled }: { enabled: boolean }) {
       <h3 className="text-[15px] font-semibold">Mail it?</h3>
       <p className="mt-0.5 text-[13px] text-muted">Drafted emails for jobs from your alerts. Edit, then send or skip.</p>
       <ul className="mt-4 space-y-3">
-        {items.length === 0 && <Empty>{enabled ? "No emails waiting. New job alerts show up here once they're drafted." : "Turn on Autopilot to start."}</Empty>}
+        {items.length === 0 && <Empty>{enabled ? "No emails waiting. New job alerts show up here once they're drafted." : "Turn on Job Alert Autopilot to start."}</Empty>}
         {items.map((j) => (
           <ReviewItem key={j.id} job={j} />
         ))}

@@ -2,10 +2,14 @@ import "server-only";
 import { z } from "zod";
 import { HttpError } from "@/lib/api";
 import { features } from "@/lib/env";
-import type { JobPortal } from "@/lib/db/schema";
+import type { AlertPortal, JobPortal } from "@/lib/db/schema";
+import { siteName } from "@/lib/job-sites";
 import type { autopilotSettingsInput, sendInput } from "@/lib/validators";
 import { inngest } from "@/server/inngest/client";
 import { inboxSyncRequested, jobAlertReceived } from "@/server/inngest/events";
+import { keys } from "@/server/cache/keys";
+import { rateLimit } from "@/server/cache/rate-limit";
+import { cacheGet, cacheSet } from "@/server/cache/redis-safe";
 import { aiEnabled, extractAlertJobs } from "@/server/integrations/openai";
 import type { InboxItem } from "@/server/integrations/gmail-api";
 import { assertRoomForCompany, autopilotJobLimit, refund, reserve } from "@/server/modules/billing/billing.service";
@@ -22,19 +26,21 @@ import { publish } from "@/server/realtime/publish";
 import {
   countProcessedSince,
   enableInboxSync,
+  findAlertMail,
   findBestEmailContact,
   findPosting,
   findSettings,
   insertPostings,
   insertSource,
   listPostings,
+  listPostingsByHash,
   movePosting,
   saveSettings,
   updatePosting,
   type AutopilotSettingsRow,
   type JobPostingStatus,
 } from "./autopilot.repository";
-import { alertText, parseAlertEmail, portalForSender, type ExtractedJob } from "./job-alert-parsers";
+import { alertText, parseAlertEmail, PORTAL_NAMES, PORTAL_SENDERS, portalForSender, type ExtractedJob } from "./job-alert-parsers";
 import { dedupeHash, experienceOf, jobPostingText, scoreJob } from "./job-match";
 
 const DAY = 86_400_000;
@@ -47,6 +53,8 @@ const istDayStart = (now: Date) => {
   const ist = new Date(now.getTime() + IST_MS);
   return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - IST_MS);
 };
+
+const PAID_ONLY = "Job Alert Autopilot comes with the Student, Pro and Power plans.";
 
 const autopilotAvailable = () => features.gmailSync() || features.inbound();
 
@@ -81,8 +89,8 @@ export async function getAutopilot(userId: string) {
 
 export async function updateAutopilot(userId: string, input: z.infer<typeof autopilotSettingsInput>) {
   if (input.enabled) {
-    if (!autopilotAvailable()) throw new HttpError(503, "Autopilot isn't switched on for this app yet.", "autopilot_off");
-    if ((await autopilotJobLimit(userId)) === 0) throw new HttpError(402, "Job Alert Autopilot is in the Pro and Power plans. Pick one to use it.", "feature_locked");
+    if (!autopilotAvailable()) throw new HttpError(503, "Job Alert Autopilot isn't switched on for this app yet.", "autopilot_off");
+    if ((await autopilotJobLimit(userId)) === 0) throw new HttpError(402, PAID_ONLY, "feature_locked");
   }
   const sources = input.enabled ? await alertSources(userId) : null;
   if (sources && !sources.gmailRead && !sources.forwarding) {
@@ -111,14 +119,17 @@ export async function queueJobAlert(userId: string, m: InboxItem, s: AutopilotSe
   return true;
 }
 
-export async function extractJobs(userId: string, gmailMessageId: string, portal: JobPortal, inboundId?: string): Promise<{ jobs: ExtractedJob[]; parsedBy: "parser" | "ai" | "none" }> {
+export async function extractJobs(userId: string, gmailMessageId: string, portal: AlertPortal, inboundId?: string): Promise<{ jobs: ExtractedJob[]; parsedBy: "parser" | "ai" | "none" }> {
   const html = inboundId ? await findInboundHtml(userId, inboundId) : await readMessageHtml(userId, gmailMessageId);
   if (!html?.trim()) return { jobs: [], parsedBy: "none" };
   const { jobs: parsed, expected } = parseAlertEmail(portal, html);
   const parsedBy = parsed.length ? ("parser" as const) : ("none" as const);
-  if (parsed.length && parsed.length >= expected) return { jobs: parsed, parsedBy };
+  // The parser only knows the layouts of our own five portals. On any other site AI reads the email first.
+  const other = portal === "other";
+  if (!other && parsed.length && parsed.length >= expected) return { jobs: parsed, parsedBy };
   if (!aiEnabled()) return { jobs: parsed, parsedBy };
-  const out = parsed.length ? await extractAlertJobs(portal, alertText(html)).catch(() => null) : await extractAlertJobs(portal, alertText(html));
+  const from = other ? "a job site" : portal;
+  const out = parsed.length ? await extractAlertJobs(from, alertText(html)).catch(() => null) : await extractAlertJobs(from, alertText(html));
   if (!out) return { jobs: parsed, parsedBy };
   const jobs = out.jobs
     .filter((j) => j.role.trim() && j.company.trim())
@@ -133,11 +144,11 @@ export async function extractJobs(userId: string, gmailMessageId: string, portal
       experienceMax: j.experience_max,
       jobUrl: j.job_url && /^https?:\/\//.test(j.job_url) ? j.job_url.slice(0, 500) : null,
     }));
-  if (jobs.length > parsed.length) return { jobs, parsedBy: "ai" };
+  if (jobs.length > parsed.length || (other && jobs.length)) return { jobs, parsedBy: "ai" };
   return { jobs: parsed, parsedBy };
 }
 
-export async function saveAlertJobs(userId: string, gmailMessageId: string, portal: JobPortal, jobs: ExtractedJob[], parsedBy: "parser" | "ai" | "none") {
+export async function saveAlertJobs(userId: string, gmailMessageId: string, portal: AlertPortal, jobs: ExtractedJob[], parsedBy: "parser" | "ai" | "none") {
   const sourceId = await insertSource({ userId, portal, gmailMessageId, jobsFound: jobs.length, parsedBy });
   if (!sourceId || !jobs.length) return [];
   const [s, profile] = await Promise.all([findSettings(userId), findProfile(userId)]);
@@ -177,6 +188,34 @@ export async function saveAlertJobs(userId: string, gmailMessageId: string, port
     .map((r) => r.id);
 }
 
+const ALL_PORTALS = Object.keys(PORTAL_SENDERS) as JobPortal[];
+const ALERT_JOBS_TTL = 30 * DAY / 1000;
+/** Saved when an alert has no jobs in it, so opening it again doesn't pay for reading it again. */
+const NO_JOBS = "-";
+
+/** The jobs inside one alert email. Gmail is read the first time; after that the list comes from our own data. */
+export async function openAlert(userId: string, gmailMessageId: string) {
+  if (!features.gmailSync()) throw new HttpError(503, "Job Alert Autopilot isn't switched on for this app yet.", "autopilot_off");
+  if ((await autopilotJobLimit(userId)) === 0) throw new HttpError(402, PAID_ONLY, "feature_locked");
+  const mail = await findAlertMail(userId, gmailMessageId);
+  if (!mail) throw new HttpError(404, "That job alert isn't in your list.");
+  const portal = portalForSender(mail.fromDomain, ALL_PORTALS) ?? "other";
+  const site = portal === "other" ? siteName(mail.fromDomain) : PORTAL_NAMES[portal];
+
+  const key = keys.alertJobs(userId, gmailMessageId);
+  const known = await cacheGet(key);
+  if (known === NO_JOBS) return { site, items: [] };
+  let hashes = known ? known.split(",") : [];
+  if (!hashes.length) {
+    await rateLimit(`alert-open:${userId}`, 60, 3600, "new job alerts an hour");
+    const { jobs, parsedBy } = await extractJobs(userId, gmailMessageId, portal);
+    await saveAlertJobs(userId, gmailMessageId, portal, jobs, parsedBy);
+    hashes = [...new Set(jobs.map((j) => dedupeHash(userId, j)))];
+    await cacheSet(key, hashes.join(",") || NO_JOBS, ALERT_JOBS_TTL);
+  }
+  return { site, items: await listPostingsByHash(userId, hashes) };
+}
+
 type Claim = { go: false; reason: string } | { go: true; crawlJobId: string; query: string; siteCredit: string };
 
 export async function claimJob(userId: string, postingId: string, now = new Date()): Promise<Claim> {
@@ -188,10 +227,11 @@ export async function claimJob(userId: string, postingId: string, now = new Date
   };
 
   const s = await activeAutopilot(userId);
-  if (!s) return skip("Autopilot is off.");
+  if (!s) return skip("Job Alert Autopilot is off.");
+  if (!(await findProfile(userId))?.resumeText.trim()) return skip("Upload your resume first, so AI can write the email.");
   const limit = await autopilotJobLimit(userId);
   if (limit !== null && (await countProcessedSince(userId, new Date(now.getTime() - MONTH))) >= limit) {
-    return skip(`You've used all ${limit} Autopilot jobs for this month.`);
+    return skip(`You've used all ${limit} Job Alert Autopilot jobs for this month.`);
   }
   if ((await countProcessedSince(userId, istDayStart(now))) >= s.dailyCap) return skip(`Today's limit of ${s.dailyCap} jobs is reached.`);
   try {

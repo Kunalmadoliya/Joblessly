@@ -132,8 +132,8 @@ async function fetchSummary(accessToken: string, id: string): Promise<InboxItem>
   };
 }
 
-export async function listRecentMessages(accessToken: string, newerThanDays: number, max: number): Promise<InboxItem[]> {
-  const q = encodeURIComponent(`newer_than:${newerThanDays}d -in:sent -in:chats -in:drafts`);
+export async function listRecentMessages(accessToken: string, newerThanDays: number, max: number, from?: string): Promise<InboxItem[]> {
+  const q = encodeURIComponent(`newer_than:${newerThanDays}d -in:sent -in:chats -in:drafts${from ? ` from:${from}` : ""}`);
   const list = await gmail<{ messages?: { id: string }[] }>(accessToken, `/messages?q=${q}&maxResults=${max}&includeSpamTrash=true`);
   return mapPool(list.messages ?? [], 10, ({ id }) => fetchSummary(accessToken, id));
 }

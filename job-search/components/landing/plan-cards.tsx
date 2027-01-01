@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { EASE_OUT, SPRING } from "@/components/motion";
 import { cx } from "@/components/ui";
-import { METER_LABEL, PASS_DAYS, PLANS, type PlanSpec } from "@/lib/billing/plans";
+import { LIVE_FEATURES, METER_LABEL, PASS_DAYS, PLANS, type PlanSpec } from "@/lib/billing/plans";
 
 const mainPlans = [PLANS.free, PLANS.pro, PLANS.power];
 const student = PLANS.student;
@@ -18,6 +18,7 @@ function PlanLimits({ plan }: { plan: PlanSpec }) {
     [METER_LABEL.resume_scan.title, limits.resume_scan],
     ["Emails per day", limits.email],
     ["Saved companies", savedCompanies ?? "Unlimited"],
+    ...(LIVE_FEATURES.has("autopilot") ? [["Job Alert Autopilot", plan.autopilotJobs > 0 ? "Yes" : "No"]] : []),
   ];
 
   return (

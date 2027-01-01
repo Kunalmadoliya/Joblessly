@@ -1,6 +1,6 @@
 import { and, desc, eq, exists, gte, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { companies, emails, inboxMessages } from "@/lib/db/schema";
+import { companies, emails, inboxMessages, jobAlertSources } from "@/lib/db/schema";
 import { REPLY_MIN_CONFIDENCE } from "./mail-signals";
 
 export type InboxFilter = "replies" | "alerts";
@@ -14,9 +14,16 @@ export async function listInbox(userId: string, filter: InboxFilter) {
     ),
     alerts: and(eq(inboxMessages.userId, userId), eq(inboxMessages.category, "job_alert")),
   }[filter];
+  const read = db
+    .select({ one: sql`1` })
+    .from(jobAlertSources)
+    .where(and(eq(jobAlertSources.userId, inboxMessages.userId), eq(jobAlertSources.gmailMessageId, inboxMessages.gmailMessageId)));
   return db
     .select({
       id: inboxMessages.id,
+      /** A job alert from this week that nobody has opened yet. Opening one saves its jobs. */
+      isNew: sql<boolean>`${inboxMessages.category} = 'job_alert' and ${inboxMessages.receivedAt} > now() - interval '7 days' and not ${exists(read)}`,
+      fromDomain: inboxMessages.fromDomain,
       messageId: inboxMessages.gmailMessageId,
       fromAddress: inboxMessages.fromAddress,
       threadId: inboxMessages.gmailThreadId,

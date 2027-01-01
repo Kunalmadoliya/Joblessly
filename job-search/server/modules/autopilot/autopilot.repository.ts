@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { autopilotSettings, contacts, emails, jobAlertSources, jobPostings, userProfiles, type JobPortal } from "@/lib/db/schema";
+import { autopilotSettings, contacts, emails, inboxMessages, jobAlertSources, jobPostings, userProfiles, type AlertPortal } from "@/lib/db/schema";
 
 export type AutopilotSettingsRow = typeof autopilotSettings.$inferSelect;
 export type JobPostingRow = typeof jobPostings.$inferSelect;
@@ -25,7 +25,7 @@ export async function saveSettings(userId: string, patch: Partial<Omit<Autopilot
   return row;
 }
 
-export async function insertSource(values: { userId: string; portal: JobPortal; gmailMessageId: string; jobsFound: number; parsedBy: "parser" | "ai" | "none" }) {
+export async function insertSource(values: { userId: string; portal: AlertPortal; gmailMessageId: string; jobsFound: number; parsedBy: "parser" | "ai" | "none" }) {
   const [row] = await db.insert(jobAlertSources).values(values).onConflictDoNothing().returning({ id: jobAlertSources.id });
   return row?.id ?? null;
 }
@@ -64,6 +64,23 @@ export async function countProcessedSince(userId: string, since: Date) {
     .from(jobPostings)
     .where(and(eq(jobPostings.userId, userId), isNotNull(jobPostings.processedAt), gte(jobPostings.processedAt, since)));
   return row?.n ?? 0;
+}
+
+export async function findAlertMail(userId: string, gmailMessageId: string) {
+  const [row] = await db
+    .select({ fromDomain: inboxMessages.fromDomain })
+    .from(inboxMessages)
+    .where(and(eq(inboxMessages.userId, userId), eq(inboxMessages.gmailMessageId, gmailMessageId), eq(inboxMessages.category, "job_alert")));
+  return row ?? null;
+}
+
+export async function listPostingsByHash(userId: string, hashes: string[]) {
+  if (!hashes.length) return [];
+  return db
+    .select({ id: jobPostings.id, role: jobPostings.role, companyName: jobPostings.companyName, location: jobPostings.location, jobUrl: jobPostings.jobUrl })
+    .from(jobPostings)
+    .where(and(eq(jobPostings.userId, userId), inArray(jobPostings.dedupeHash, hashes)))
+    .orderBy(desc(jobPostings.matchScore), jobPostings.companyName);
 }
 
 export async function listPostings(userId: string, statuses: JobPostingStatus[] | null, limit = 100) {

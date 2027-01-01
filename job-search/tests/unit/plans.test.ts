@@ -14,8 +14,9 @@ describe("plan matrix", () => {
     expect(PLANS[id].hourlySendCap).toBe(15);
   });
 
-  it("keeps the directory and Autopilot to Pro and Power", () => {
-    expect([PLANS.free, PLANS.student].every((p) => !p.features.directoryAccess && p.directoryAddsPerMonth === 0 && p.autopilotJobs === 0)).toBe(true);
+  it("keeps the directory to Pro and Power, and Job Alert Autopilot to paid plans", () => {
+    expect([PLANS.free, PLANS.student].every((p) => !p.features.directoryAccess && p.directoryAddsPerMonth === 0)).toBe(true);
+    expect([PLANS.free.autopilotJobs, PLANS.student.autopilotJobs]).toEqual([0, 10]);
     expect(PLANS.pro).toMatchObject({ autopilotJobs: 25, directoryAddsPerMonth: 100, features: { directoryAccess: true, autoFollowUp: true } });
     expect(PLANS.power).toMatchObject({ autopilotJobs: 60, directoryAddsPerMonth: 300, features: { csvExport: true, priority: true } });
     expect(PLANS.student.features.replyTracking).toBe(true);

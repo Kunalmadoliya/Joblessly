@@ -105,6 +105,7 @@ export function useSearch() {
         pagesCrawled: 0,
         companyId: null,
         createdAt: new Date().toISOString(),
+        role: null,
         phone: null,
         phones: 0,
         emails: 0,

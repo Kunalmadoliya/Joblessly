@@ -1,0 +1,13 @@
+{
+  "ai: guess website": 2300,
+  "open website": 120,
+  "tavily: list pages": 1500,
+  "tavily: read pages": 2500,
+  "ai: web search": 12500,
+  "ai: write summary": 1700,
+  "ai: check it's a resume": 2300,
+  "ai: read resume": 2300,
+  "ai: embeddings": 2300,
+  "storage: check file": 300,
+  "storage: download file": 300
+}

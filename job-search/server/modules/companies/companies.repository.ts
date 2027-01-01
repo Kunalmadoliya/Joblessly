@@ -105,6 +105,8 @@ export async function listCrawlJobs(userId: string) {
       pagesCrawled: crawlJobs.pagesCrawled,
       companyId: crawlJobs.companyId,
       createdAt: crawlJobs.createdAt,
+      /** The job this company was scanned for, when it came from a job alert. */
+      role: sql<string | null>`(select p.role from job_postings p where p.user_id = "crawl_jobs"."user_id" and lower(p.company_name) = lower("crawl_jobs"."query") order by p.match_score desc, p.created_at desc limit 1)`,
       phone: sql<string | null>`(select c.value from contacts c where c.company_id = "crawl_jobs"."company_id" and c.kind = 'phone' order by (c.value like '+91%') desc, c.confidence desc limit 1)`,
       phones: sql<number>`(select count(*)::int from contacts c where c.company_id = "crawl_jobs"."company_id" and c.kind = 'phone')`,
       emails: sql<number>`(select count(*)::int from contacts c where c.company_id = "crawl_jobs"."company_id" and c.kind = 'email')`,

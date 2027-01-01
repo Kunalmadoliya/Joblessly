@@ -1,3 +1,5 @@
+import { INBOX_ACCESS } from "@/lib/gmail-scopes";
+
 export type PlanId = "free" | "student" | "pro" | "power";
 export type PaidPlanId = Exclude<PlanId, "free">;
 export type Meter = "email" | "site" | "draft" | "resume_scan";
@@ -58,7 +60,7 @@ export const PLANS: Record<PlanId, PlanSpec> = {
     hourlySendCap: 15,
     savedCompanies: 200,
     bulkImport: 25,
-    autopilotJobs: 0,
+    autopilotJobs: 10,
     directoryAddsPerMonth: 0,
     features: { replyTracking: true, autoFollowUp: false, scheduledSend: false, csvExport: false, priority: false, directoryAccess: false },
     blurb: "30 company searches and 15 AI email drafts for 30 days",
@@ -95,8 +97,8 @@ export const PLANS: Record<PlanId, PlanSpec> = {
   },
 };
 
-// The directory is admin-only for now, so no plan advertises it.
-export const LIVE_FEATURES: ReadonlySet<PlanFeature | "autopilot"> = new Set<PlanFeature | "autopilot">();
+// The directory is admin-only for now, so no plan advertises it. Job Alert Autopilot needs inbox access, which is on only in the local demo.
+export const LIVE_FEATURES: ReadonlySet<PlanFeature | "autopilot"> = new Set<PlanFeature | "autopilot">(INBOX_ACCESS ? ["autopilot"] : []);
 
 export function planPoints(p: PlanSpec): string[] {
   const live = (f: PlanFeature | "autopilot") => LIVE_FEATURES.has(f);
@@ -109,7 +111,7 @@ export function planPoints(p: PlanSpec): string[] {
   ];
   if (live("replyTracking") && p.features.replyTracking) points.push("Reply tracking in your Gmail");
   if (live("autoFollowUp") && p.features.autoFollowUp) points.push("Auto follow-up, once per company");
-  if (live("autopilot") && p.autopilotJobs > 0) points.push(`Job Alert Autopilot: ${p.autopilotJobs} jobs a month`);
+  if (live("autopilot") && p.autopilotJobs > 0) points.push("Job Alert Autopilot: scan companies from your job alert emails");
   if (live("directoryAccess") && p.features.directoryAccess) points.push(`Company directory: add ${p.directoryAddsPerMonth} companies a month, no search credit`);
   if (live("scheduledSend") && p.features.scheduledSend) points.push("Scheduled sending at the best time (IST)");
   if (live("csvExport") && p.features.csvExport) points.push("CSV export");
@@ -138,8 +140,8 @@ export function creditUnits(): { unit: string; what: string; cost: string }[] {
   if (LIVE_FEATURES.has("autopilot")) {
     rows.push({
       unit: "Job Alert Autopilot",
-      what: "Reads job-alert emails from portals in your Gmail, finds the company's HR contact and drafts an email for you to approve. Each job uses 1 search and 1 draft.",
-      cost: "Uses the credits above",
+      what: "Lists the companies in your job alert emails. You pick the ones to scan. In Student, Pro and Power.",
+      cost: "1 search each",
     });
   }
   return rows;

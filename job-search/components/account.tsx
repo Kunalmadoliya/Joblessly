@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "@/lib/auth-client";
-import { AutopilotPanel } from "./autopilot";
 import { DeleteAccount } from "./delete-account";
 import { GmailPanel } from "./settings";
 import { ShareButton } from "./share";
@@ -55,9 +54,6 @@ export function AccountSettings() {
         </Panel>
 
         </div>
-      </div>
-      <div className="mt-5">
-        <AutopilotPanel />
       </div>
     </div>
   );

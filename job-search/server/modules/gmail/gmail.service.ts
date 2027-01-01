@@ -108,8 +108,8 @@ export async function sentMessageId(userId: string, gmailMessageId: string): Pro
   }
 }
 
-export async function listRecentInbox(userId: string, newerThanDays = 2, max = 50) {
-  return withToken(userId, "modify", async (accessToken) => ({ accessToken, items: await api.listRecentMessages(accessToken, newerThanDays, max) }));
+export async function listRecentInbox(userId: string, newerThanDays = 2, max = 50, from?: string) {
+  return withToken(userId, "modify", async (accessToken) => ({ accessToken, items: await api.listRecentMessages(accessToken, newerThanDays, max, from) }));
 }
 
 export async function listMailbox(userId: string, opts: { pageToken?: string; q?: string }) {

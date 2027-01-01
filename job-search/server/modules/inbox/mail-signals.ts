@@ -1,3 +1,5 @@
+import { isKnownSite } from "@/lib/job-sites";
+
 export const JOB_BOARDS = /(^|\.)(naukri|linkedin|indeed|indeedemail|foundit|monster|monsterindia|instahyre|cutshort|wellfound|glassdoor|internshala|hirist|iimjobs|apna)\.(com|in|co)$/;
 
 const ATS_DOMAINS = [
@@ -58,7 +60,7 @@ const matchesDomain = (domain: string, list: readonly string[]) => {
   return list.some((s) => d === s || d.endsWith(`.${s}`));
 };
 
-export const isJobBoard = (domain: string) => JOB_BOARDS.test(domain.toLowerCase());
+export const isJobBoard = (domain: string) => JOB_BOARDS.test(domain.toLowerCase()) || isKnownSite(domain);
 
 export const isAtsSender = (domain: string) => matchesDomain(domain, ATS_DOMAINS);
 

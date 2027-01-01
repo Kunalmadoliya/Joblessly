@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, or, sql } from "drizzle-orm";
 import { classifyMail, embed, aiEnabled, type MailVerdict } from "@/server/integrations/openai";
 import { db } from "@/lib/db";
 import { classificationFeedback, companies, emails, pipelineEntries, senderMemory } from "@/lib/db/schema";
@@ -51,7 +51,12 @@ export async function decide(
 
   if (!companyId) {
     const mem = await db.query.senderMemory.findFirst({
-      where: and(eq(senderMemory.userId, userId), eq(senderMemory.domain, m.fromDomain)),
+      // A job site someone added also covers what comes before it, like news.site.com. Other corrections are for that exact sender.
+      where: and(
+        eq(senderMemory.userId, userId),
+        or(eq(senderMemory.domain, m.fromDomain), and(eq(senderMemory.category, "job_alert"), sql`${m.fromDomain} like '%.' || ${senderMemory.domain}`)),
+      ),
+      orderBy: sql`length(${senderMemory.domain}) desc`,
     });
     if (mem && mem.category !== "company_reply") {
       return { ...base, category: mem.category, outcome: mem.outcome, confidence: 0.95, decidedBy: "memory" };

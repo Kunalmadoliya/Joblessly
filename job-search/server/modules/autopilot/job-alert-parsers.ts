@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import type { JobPortal } from "@/lib/db/schema";
+import type { AlertPortal, JobPortal } from "@/lib/db/schema";
 
 export const PORTAL_SENDERS: Record<JobPortal, readonly string[]> = {
   linkedin: ["linkedin.com"],
@@ -221,8 +221,8 @@ export function parseAlertBlocks(html: string): ExtractedJob[] {
     .slice(0, 30);
 }
 
-export function parseAlertEmail(portal: JobPortal, html: string): { jobs: ExtractedJob[]; expected: number } {
-  const byLinks = parseJobAlert(portal, html);
+export function parseAlertEmail(portal: AlertPortal, html: string): { jobs: ExtractedJob[]; expected: number } {
+  const byLinks = portal === "other" ? [] : parseJobAlert(portal, html);
   const byBlocks = parseAlertBlocks(html);
   return { jobs: byBlocks.length > byLinks.length ? byBlocks : byLinks, expected: countApplyButtons(html) };
 }

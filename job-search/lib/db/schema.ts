@@ -639,6 +639,8 @@ export const followUps = pgTable(
 
 export const JOB_PORTALS = ["linkedin", "naukri", "indeed", "foundit", "internshala"] as const;
 export type JobPortal = (typeof JOB_PORTALS)[number];
+/** Any other job site: one we know by name only, or one the person added. */
+export type AlertPortal = JobPortal | "other";
 
 export const autopilotSettings = pgTable("autopilot_settings", {
   userId: text("user_id")
@@ -664,7 +666,7 @@ export const jobAlertSources = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    portal: text("portal").$type<JobPortal>().notNull(),
+    portal: text("portal").$type<AlertPortal>().notNull(),
     gmailMessageId: text("gmail_message_id").notNull(),
     jobsFound: integer("jobs_found").default(0).notNull(),
     parsedBy: text("parsed_by").$type<"parser" | "ai" | "none">().default("none").notNull(),
@@ -683,7 +685,7 @@ export const jobPostings = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     sourceId: uuid("source_id").references(() => jobAlertSources.id, { onDelete: "set null" }),
-    portal: text("portal").$type<JobPortal>().notNull(),
+    portal: text("portal").$type<AlertPortal>().notNull(),
     role: text("role").notNull(),
     companyName: text("company_name").notNull(),
     location: text("location").default("").notNull(),

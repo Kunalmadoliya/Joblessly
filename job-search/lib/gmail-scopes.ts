@@ -6,9 +6,10 @@ export const GMAIL_SCOPES = {
 /**
  * Reading Gmail (Replies, Job alerts, All mail) needs gmail.modify, a restricted scope with a yearly security
  * assessment. While this is off we ask only for gmail.send, and never read a mailbox, whatever was granted before.
- * Before turning it on: get gmail.modify approved by Google, then update the privacy policy and the README.
+ * It is on only for the local demo (npm run dev:demo). A production build always has it off.
+ * Before turning it on for everyone: get gmail.modify approved by Google, then update the privacy policy and the README.
  */
-export const INBOX_ACCESS: boolean = false;
+export const INBOX_ACCESS: boolean = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_INBOX_ACCESS === "true";
 
 /** What the Connect Gmail button asks for. It must match the scopes listed in the Google Cloud console. */
 export const CONNECT_SCOPES: string[] = INBOX_ACCESS ? [GMAIL_SCOPES.send, GMAIL_SCOPES.modify] : [GMAIL_SCOPES.send];

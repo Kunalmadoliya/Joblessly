@@ -153,7 +153,7 @@ function SearchPanel() {
         transition={{ duration: 0.32, ease: EASE_OUT }}
         className={cx("tile rounded-xl px-4 py-3.5", j.status !== "failed" && "tile-hover")}
       >
-        <div className="flex items-center gap-3.5">
+        <div className={cx("flex items-center gap-3.5", j.role && "max-sm:flex-wrap")}>
           <span aria-hidden className={cx("gloss grid size-10 shrink-0 place-items-center rounded-full text-[15px] font-semibold uppercase", j.status === "failed" ? "gloss-slate" : "gloss-sky")}>
             {prettyQuery(j.query)[0] ?? "?"}
           </span>
@@ -164,12 +164,15 @@ function SearchPanel() {
                 ? "We couldn't find this site. Try the exact web address."
                 : busy
                   ? (lastMessage.get(j.id) ?? "Starting…")
-                  : `${j.phones} phone${j.phones === 1 ? "" : "s"}, ${j.emails} email${j.emails === 1 ? "" : "s"}, searched ${timeAgo(j.createdAt)}`}
+                  : `${j.role ? `${j.role}. ` : ""}${j.phones} phone${j.phones === 1 ? "" : "s"}, ${j.emails} email${j.emails === 1 ? "" : "s"}, searched ${timeAgo(j.createdAt)}`}
             </p>
           </div>
           {j.companyId && j.status === "done" ? (
-            <div className="flex shrink-0 flex-wrap justify-end gap-2">
-              {j.phone && (
+            <div className={cx("flex shrink-0 flex-wrap justify-end gap-2", j.role && "max-sm:w-full max-sm:justify-start max-sm:pl-[54px]")}>
+              {j.role && j.emails > 0 && (
+                <ButtonLink size="sm" href={`/app/companies/${j.companyId}?${new URLSearchParams({ write: "1", role: j.role })}`}>Write email</ButtonLink>
+              )}
+              {j.phone && !(j.role && j.emails > 0) && (
                 <AnchorButton size="sm" href={`tel:${j.phone}`} aria-label={`Call ${formatPhone(j.phone)}`}>
                   <span className="hidden sm:inline">Call {formatPhone(j.phone)}</span>
                   <span className="sm:hidden">Call</span>
