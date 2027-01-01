@@ -1,5 +1,6 @@
-import { extractPages, mapSite } from "@/server/integrations/tavily";
+import { extractPages, mapSite, type ExtractedPage } from "@/server/integrations/tavily";
 import { extractContactsFromMarkdown, type FoundContact } from "./contact-extractor";
+import { fetchXml } from "./safe-fetch";
 import type { CrawlResult } from "./site-crawler";
 
 const MAP_LIMIT = 20;
@@ -10,6 +11,10 @@ const SKIP = /\.(pdf|jpe?g|png|gif|svg|webp|zip|mp4|docx?|xlsx?)$|\/(wp-admin|wp
 const EXCLUDE_PATHS = ["/blog/.+", "/news/.+", "/wp-content/.*", "/tag/.*", "/category/.*", "/products?/.+", "/shop/.*"];
 
 const GUESSES = ["/contact", "/contact-us", "/careers", "/about", "/about-us"];
+
+const THIN_PAGE_CHARS = 200;
+const ADVANCED_MAX_PAGES = 5;
+const SITEMAP_SKIP = /\/(blog|news|products?|shop)\/.|\.xml$/i;
 
 const pathKey = (url: string) => {
   try {
@@ -58,13 +63,31 @@ export function choosePages(homepage: string, domain: string, mapped: string[], 
   return chosen;
 }
 
+export function pagesFromSitemap(xml: string) {
+  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].replace(/&amp;/g, "&")).filter((u) => !SITEMAP_SKIP.test(u)).slice(0, 500);
+}
+
+// Sites drawn by JavaScript fail or come back almost empty in basic mode. Advanced mode renders them, but costs more, so it only runs then.
+async function readPages(urls: string[], homepage: string): Promise<ExtractedPage[]> {
+  const pages = new Map((await extractPages(urls)).map((p) => [pathKey(p.url), p]));
+  const size = (url: string) => pages.get(pathKey(url))?.content.trim().length ?? 0;
+  if (size(homepage) >= THIN_PAGE_CHARS) return [...pages.values()];
+  const retry = urls.filter((u) => size(u) < THIN_PAGE_CHARS).slice(0, ADVANCED_MAX_PAGES);
+  for (const p of await extractPages(retry, "advanced").catch(() => [])) if (p.content.trim().length > size(p.url)) pages.set(pathKey(p.url), p);
+  return [...pages.values()];
+}
+
 export async function crawlWithTavily(
   homepage: string,
   domain: string,
   opts: { onPage?: (url: string, n: number) => void } = {},
 ): Promise<CrawlResult> {
-  const mapped = await mapSite(homepage, { limit: MAP_LIMIT, excludePaths: EXCLUDE_PATHS }).catch(() => [] as string[]);
-  const pages = await extractPages(choosePages(homepage, domain, mapped));
+  const [mapped, sitemap] = await Promise.all([
+    mapSite(homepage, { limit: MAP_LIMIT, excludePaths: EXCLUDE_PATHS }).catch(() => [] as string[]),
+    fetchXml(new URL("/sitemap.xml", homepage).toString()).catch(() => null),
+  ]);
+  const found = mapped.length ? mapped : pagesFromSitemap(sitemap?.html ?? "");
+  const pages = await readPages(choosePages(homepage, domain, found), homepage);
 
   const contacts = new Map<string, FoundContact>();
   const texts: string[] = [];

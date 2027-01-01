@@ -51,8 +51,8 @@ const extractReply = z.object({
 
 export type ExtractedPage = { url: string; content: string };
 
-export async function extractPages(urls: string[]): Promise<ExtractedPage[]> {
+export async function extractPages(urls: string[], depth: "basic" | "advanced" = "basic"): Promise<ExtractedPage[]> {
   if (!urls.length) return [];
-  const out = await call("/extract", { urls: urls.slice(0, 20), extract_depth: "basic", format: "markdown", timeout: 30 }, extractReply);
+  const out = await call("/extract", { urls: urls.slice(0, 20), extract_depth: depth, format: "markdown", timeout: 30 }, extractReply);
   return out.results.map((r) => ({ url: r.url, content: r.raw_content ?? "" })).filter((r) => r.content.trim());
 }

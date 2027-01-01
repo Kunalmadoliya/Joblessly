@@ -101,6 +101,19 @@ describe.skipIf(!hasTestDb)("company directory and teaser", async () => {
     expect((await db.select().from(contacts).where(eq(contacts.companyId, c.id))).some((r) => r.value.startsWith("jobs@"))).toBe(false);
   });
 
+  it("stops calling an email guessed once a page lists it, and keeps it that way", async () => {
+    const c = await makeCompany(32);
+    const value = `info@${c.domain}`;
+    const { saveContacts } = await import("@/server/modules/companies/companies.repository");
+    const source = async () => (await db.select().from(contacts).where(eq(contacts.companyId, c.id))).find((r) => r.value === value)?.source;
+    await saveContacts(c.id, [{ kind: "email", value, source: "pattern", confidence: 25 }]);
+    expect(await source()).toBe("pattern");
+    await saveContacts(c.id, [{ kind: "email", value, source: "crawled", confidence: 65 }]);
+    expect(await source()).toBe("crawled");
+    await saveContacts(c.id, [{ kind: "email", value, source: "pattern", confidence: 25 }]);
+    expect(await source()).toBe("crawled");
+  });
+
   it("queues a stranger's takedown for review", async () => {
     const c = await makeCompany(31);
     const someone = await makeUser("free");

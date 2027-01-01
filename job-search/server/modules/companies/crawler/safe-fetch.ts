@@ -33,14 +33,17 @@ export async function assertPublicHost(hostname: string) {
 
 export type FetchedPage = { url: string; status: number; html: string };
 
-export async function fetchHtml(url: string, maxRedirects = 4): Promise<FetchedPage | null> {
+export const fetchHtml = (url: string) => fetchPage(url, "html", "text/html,application/xhtml+xml");
+export const fetchXml = (url: string) => fetchPage(url, "xml", "application/xml,text/xml");
+
+async function fetchPage(url: string, type: "html" | "xml", accept: string, maxRedirects = 4): Promise<FetchedPage | null> {
   let current = new URL(url);
   for (let hop = 0; hop <= maxRedirects; hop++) {
     if (current.protocol !== "http:" && current.protocol !== "https:") return null;
     await assertPublicHost(current.hostname);
     const res = await fetch(current, {
       redirect: "manual",
-      headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml" },
+      headers: { "user-agent": USER_AGENT, accept },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (res.status >= 300 && res.status < 400) {
@@ -49,8 +52,7 @@ export async function fetchHtml(url: string, maxRedirects = 4): Promise<FetchedP
       current = new URL(loc, current);
       continue;
     }
-    const type = res.headers.get("content-type") ?? "";
-    if (!res.ok || !type.includes("html")) return null;
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes(type)) return null;
     const html = await readCapped(res);
     return { url: current.toString(), status: res.status, html };
   }

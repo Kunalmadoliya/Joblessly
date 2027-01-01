@@ -55,6 +55,7 @@ export async function saveContacts(companyId: string, rows: ContactRow[]) {
     .onConflictDoUpdate({
       target: [contacts.companyId, contacts.kind, contacts.value],
       set: {
+        source: sql`case when ${contacts.source} = 'pattern' then excluded.source else ${contacts.source} end`,
         confidence: sql`greatest(${contacts.confidence}, excluded.confidence)`,
         sourceUrl: sql`coalesce(${contacts.sourceUrl}, excluded.source_url)`,
         verified: sql`${contacts.verified} or excluded.verified`,
