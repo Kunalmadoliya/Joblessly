@@ -1,20 +1,14 @@
-import type { Metadata } from "next";
 import { CreditUnitsTable } from "@/components/credit-units";
 import { PlanCards } from "@/components/landing/plan-cards";
 import { FaqList, Heading, LandingShell, faqLd, type QA } from "@/components/landing/shell";
 import { PASS_DAYS, PLANS, PLAN_INCLUDES } from "@/lib/billing/plans";
+import { pageMeta } from "@/lib/page-meta";
 import { SITE } from "@/lib/site";
 
 const title = "Pricing: free to start, passes from ₹199";
 const description = `Find HR emails and phone numbers free, with no card. ${PASS_DAYS}-day passes: Student ${PLANS.student.priceLabel}, Pro ${PLANS.pro.priceLabel}, Power ${PLANS.power.priceLabel}. They never auto-renew.`;
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: "/pricing" },
-  openGraph: { type: "website", locale: "en_IN", siteName: SITE.name, url: "/pricing", title, description, images: ["/opengraph-image"] },
-  twitter: { card: "summary_large_image", title, description, images: ["/twitter-image"] },
-};
+export const metadata = pageMeta({ path: "/pricing", title, description });
 
 const FAQ: QA[] = [
   { q: "Do passes renew on their own?", a: `No. A pass lasts ${PASS_DAYS} days and then ends. You are never charged again unless you buy another.` },

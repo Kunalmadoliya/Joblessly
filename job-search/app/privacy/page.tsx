@@ -1,9 +1,12 @@
-import type { Metadata } from "next";
 import { LegalPage, SUPPORT_EMAIL } from "@/components/legal-page";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
-import { SITE } from "@/lib/site";
+import { pageMeta } from "@/lib/page-meta";
 
-export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: `${SITE.url}/privacy` } };
+export const metadata = pageMeta({
+  path: "/privacy",
+  title: "Privacy policy",
+  description: "What Joblessly keeps from your account, resume and Gmail, who helps process it, and how to delete it.",
+});
 
 // Forwarding is shown only where it is set up, so the policy never describes a feature people can't use.
 const forwardingOn = Boolean(process.env.INBOUND_ADDRESS && process.env.INBOUND_WEBHOOK_SECRET);

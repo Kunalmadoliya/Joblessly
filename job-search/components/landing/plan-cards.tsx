@@ -1,9 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useId, useState } from "react";
-import { EASE_OUT, SPRING } from "@/components/motion";
 import { cx } from "@/components/ui";
 import { LIVE_FEATURES, METER_LABEL, PASS_DAYS, PLANS, type PlanSpec } from "@/lib/billing/plans";
 
@@ -41,16 +39,21 @@ export function PlanCards({ heading: PlanName = "h3" }: { heading?: "h2" | "h3" 
   const [expanded, setExpanded] = useState(false);
   const selectorId = useId();
   const limitsId = useId();
-  const reduceMotion = useReducedMotion();
 
   return (
     <div className="mx-auto max-w-5xl">
-      <fieldset className="mb-7 grid grid-cols-3 gap-1 rounded-2xl bg-paper p-1 md:hidden">
+      <fieldset className="relative isolate mb-7 grid grid-cols-3 gap-1 rounded-2xl bg-paper p-1 md:hidden">
         <legend className="sr-only">Choose a plan to view</legend>
+        {/* Plain CSS here and below: this is the only animation on the public pages, and a library for it costs 48 KB. */}
+        <span
+          aria-hidden
+          className="absolute inset-y-1 left-1 -z-10 w-[calc((100%-1rem)/3)] rounded-xl bg-sheet shadow-sm transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none"
+          style={{ transform: `translateX(calc(${mainPlans.findIndex((p) => p.id === selected)} * (100% + 0.25rem)))` }}
+        />
         {mainPlans.map((plan) => (
           <label
             key={plan.id}
-            className="relative isolate cursor-pointer rounded-xl py-2 text-center text-sm text-muted transition-colors has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-brand motion-reduce:transition-none"
+            className="relative cursor-pointer rounded-xl py-2 text-center text-sm text-muted transition-colors has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-brand motion-reduce:transition-none"
           >
             <input
               type="radio"
@@ -60,13 +63,6 @@ export function PlanCards({ heading: PlanName = "h3" }: { heading?: "h2" | "h3" 
               onChange={() => setSelected(plan.id)}
               className="sr-only"
             />
-            {selected === plan.id && (
-              <motion.span
-                layoutId={selectorId}
-                transition={reduceMotion ? { duration: 0 } : SPRING}
-                className="absolute inset-0 -z-10 rounded-xl bg-sheet shadow-sm"
-              />
-            )}
             {plan.name}
             <span className="block text-base font-semibold">{plan.priceLabel}</span>
           </label>
@@ -133,16 +129,18 @@ export function PlanCards({ heading: PlanName = "h3" }: { heading?: "h2" | "h3" 
                 <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
-            <motion.div
+            <div
               id={limitsId}
               aria-hidden={!expanded}
-              initial={false}
-              animate={{ height: expanded ? "auto" : 0, opacity: expanded ? 1 : 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.28, ease: EASE_OUT }}
-              className="max-w-sm overflow-hidden"
+              className={cx(
+                "grid max-w-sm transition-[grid-template-rows,opacity] duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
+                expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0",
+              )}
             >
-              <div className="pt-3"><PlanLimits plan={student} /></div>
-            </motion.div>
+              <div className="min-h-0 overflow-hidden">
+                <div className="pt-3"><PlanLimits plan={student} /></div>
+              </div>
+            </div>
           </div>
         </div>
         <Link href="/sign-up?plan=student" className={cx(button, secondary, "md:mt-3")}>Get Student</Link>

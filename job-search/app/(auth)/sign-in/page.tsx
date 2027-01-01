@@ -1,12 +1,12 @@
 import { AuthForm } from "@/components/auth-form";
 
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
+  path: "/sign-in",
   title: "Log in",
   description: "Log in to Joblessly to find HR emails and phone numbers, write to companies from your Gmail and keep track of every company.",
-  alternates: { canonical: "/sign-in" },
-};
+});
 export default function Page() {
   return <AuthForm mode="sign-in" />;
 }

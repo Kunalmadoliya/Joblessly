@@ -1,9 +1,13 @@
-import type { Metadata } from "next";
 import { LegalPage, SUPPORT_EMAIL } from "@/components/legal-page";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
+import { pageMeta } from "@/lib/page-meta";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Terms of service", alternates: { canonical: `${SITE.url}/terms` } };
+export const metadata = pageMeta({
+  path: "/terms",
+  title: "Terms of service",
+  description: "The rules for using Joblessly: your account, the emails you send, passes and payments.",
+});
 
 export default function Page() {
   return (
