@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { api, ApiError, type Jsonify } from "@/lib/client/api";
+import { api, type Jsonify } from "@/lib/client/api";
 import { keys, useEmail, useEmails, useGmail, useInbox, useProfile, type EmailDetail, type EmailListRow } from "@/lib/client/queries";
 import type { InboxRow } from "@/lib/data";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
@@ -237,7 +237,6 @@ export function EmailsPage() {
           </>
         }
       />
-      {sync.error && <p className="mb-3 text-[13.5px] font-medium" role="alert">{sync.error.message}</p>}
       {sync.data && !sync.isPending && (
         <p className="mb-3 text-[13.5px] text-muted" role="status">
           {sync.data.status === "busy" ? "Already checking. The list updates when it's done." : sync.data.newMessages ? `${sync.data.newMessages} new ${sync.data.newMessages === 1 ? "email" : "emails"} checked.` : "No new email."}
@@ -370,7 +369,6 @@ function Skeleton() {
 function GmailPrompt({ canRead, canSend }: { canRead: boolean; canSend: boolean }) {
   const connect = useConnectGmail();
   const sorting = useInboxSorting();
-  const error = connect.error ?? sorting.error;
   const busy = connect.isPending || sorting.isPending;
   return (
     <div className="grid place-items-center px-6 py-16 text-center lg:col-span-2">
@@ -384,7 +382,6 @@ function GmailPrompt({ canRead, canSend }: { canRead: boolean; canSend: boolean 
           {busy ? "One moment…" : canRead ? "Turn on" : canSend ? "Allow inbox access" : "Connect Gmail"}
         </Button>
         <p className="mt-3 text-[12.5px] text-muted">Nothing is sent until you press Send.</p>
-        {error && <p role="alert" className="mt-3 text-[13px] font-medium">{error.message}</p>}
       </div>
     </div>
   );
@@ -469,7 +466,6 @@ function GmailMessage({ row, gmailId }: { row: Row; gmailId: string }) {
             <Button type="submit" disabled={send.isPending || !body.trim()}>{send.isPending ? "Sending…" : "Send reply"}</Button>
             <Button type="button" tone="ghost" onClick={() => setReplying(false)}>Cancel</Button>
           </div>
-          {send.error && <p className="mt-2 text-[13px] font-medium" role="alert">{send.error.message}</p>}
         </form>
       )}
       {!replying && (
@@ -570,7 +566,6 @@ function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
       qc.invalidateQueries({ queryKey: keys.usage });
     },
   });
-  const sendError = send.error instanceof ApiError ? send.error : send.error ? new ApiError("Sending failed. Try again.", 500) : null;
 
   // Opening another email closes this one, so keep whatever was typed.
   const unsaved = useRef<() => void>(() => undefined);
@@ -627,14 +622,6 @@ function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
         <FieldError>{errors.body}</FieldError>
       </div>
       <AttachResume file={resumeFile} checked={attach} onChange={setAttach} />
-      {sendError && (
-        <p className="text-[14px] font-medium" role="alert">
-          {sendError.message}{" "}
-          {sendError.code === "quota_exceeded" && <TextLink href="/app/billing">See plans</TextLink>}
-          {sendError.code === "no_resume" && <TextLink href="/app/settings">Go to Profile</TextLink>}
-        </p>
-      )}
-      <FieldError>{save.error?.message ?? connect.error?.message}</FieldError>
       <div className="flex flex-wrap items-center gap-2">
         {gmail.data && !gmail.data.canSend ? (
           <Button type="button" disabled={connect.isPending} onClick={() => connect.mutate()}>Connect Gmail to send</Button>
@@ -688,7 +675,6 @@ function Compose({ onDone }: { onDone: () => void }) {
         <Label htmlFor="new-body">Email</Label>
         <textarea rows={11} className={cx(textareaCls, "!text-[16px] leading-relaxed lg:min-h-0 lg:flex-1 lg:resize-none")} {...field("body")} />
       </div>
-      {send.error && <p className="text-[13px] font-medium" role="alert">{send.error.message}</p>}
       <div className="flex gap-2">
         <Button type="submit" disabled={send.isPending}>{send.isPending ? "Sending…" : "Send"}</Button>
         <Button type="button" tone="ghost" onClick={onDone}>Cancel</Button>

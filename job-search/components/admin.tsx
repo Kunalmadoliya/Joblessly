@@ -154,6 +154,7 @@ function UserPanel({ id, onClose }: { id: string; onClose: () => void }) {
   const qc = useQueryClient();
   const detail = useQuery({ queryKey: ["admin", "user", id], queryFn: () => api<UserDetail>(`/api/admin/users/${id}`) });
   const act = useMutation({
+    meta: { inline: true },
     mutationFn: (body: Record<string, unknown>) => api(`/api/admin/users/${id}`, { method: "PATCH", json: body }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });

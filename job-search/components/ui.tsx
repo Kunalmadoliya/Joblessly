@@ -139,9 +139,17 @@ export const textareaCls =
 export function FieldError({children}: {children?: ReactNode}) {
   if (!children) return null;
   return (
-    <p className="mt-1.5 text-[13px] font-semibold text-ink" role="alert">
-      <span aria-hidden>! </span>
-      {children}
+    <p
+      className="mt-2 flex items-start gap-2 text-[13px] font-medium text-ink-soft"
+      role="alert"
+    >
+      <span
+        aria-hidden
+        className="mt-px grid size-4 shrink-0 place-items-center rounded-full bg-rose text-[11px] font-semibold leading-none text-[#a63a50] dark:text-[#f0a5b2]"
+      >
+        !
+      </span>
+      <span>{children}</span>
     </p>
   );
 }

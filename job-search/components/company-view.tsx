@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CompanyDetail } from "@/lib/data";
-import { api, ApiError, type Jsonify } from "@/lib/client/api";
+import { api, type Jsonify } from "@/lib/client/api";
 import { runAndWait } from "@/lib/client/runs";
 import { keys, useCallbackAction, useCallbacks, useCompany, useGmail, useMoveEntry, useProfile, useWebSearch } from "@/lib/client/queries";
 import { sendInput } from "@/lib/validators";
@@ -28,7 +28,8 @@ import { EASE_OUT, Segmented, SPRING } from "./motion";
 import { BrandLoader } from "./brand-loader";
 import { CompanyAbout } from "./company-about";
 import { AttachResume, EMAIL_STATUS } from "./emails";
-import { AnchorButton, Badge, Button, Card, Empty, FieldError, Label, PageHeader, Panel, STATUS_UI, TextLink, cx, inputCls, textareaCls } from "./ui";
+import { notifyError } from "./notify";
+import { AnchorButton, Badge, Button, ButtonLink, Card, Empty, FieldError, Label, PageHeader, Panel, STATUS_UI, TextLink, cx, inputCls, textareaCls } from "./ui";
 
 type Contact = Jsonify<CompanyDetail["contacts"][number]>;
 type Status = keyof typeof STATUS_UI;
@@ -51,6 +52,8 @@ export function CompanyView() {
   const phones = contacts.filter((c) => c.kind === "phone").sort((a, b) => phoneRank(a.value) - phoneRank(b.value) || b.confidence - a.confidence);
   const mails = contacts.filter((c) => c.kind === "email");
   const phone = phones[0];
+  /** Set when nobody published this address. It names a published one to use instead, if we found any. */
+  const guessNote = (to: string) => (mails.find((c) => c.value === to)?.source === "pattern" ? { better: mails.find((c) => c.source !== "pattern")?.value ?? null } : null);
 
   return (
     <div>
@@ -101,7 +104,7 @@ export function CompanyView() {
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.26, ease: EASE_OUT }}
           >
-            <Composer companyId={company.id} to={composeTo} role={role} onClearRole={() => setRole(null)} onClose={() => setComposeTo(null)} />
+            <Composer companyId={company.id} to={composeTo} guess={guessNote(composeTo)} onPick={setComposeTo} role={role} onClearRole={() => setRole(null)} onClose={() => setComposeTo(null)} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -264,7 +267,6 @@ function MoreContacts({ companyId, name, domain }: { companyId: string; name: st
           </span>
         )}
       </div>
-      <FieldError>{web.error?.message}</FieldError>
       <GoogleLinks company={name} domain={domain} className="mt-4" />
     </div>
   );
@@ -308,7 +310,7 @@ const col = createColumnHelper<typeof features, Contact>();
 /** A small flag, with the question asked before anything is reported. */
 function ReportContact({ id, value }: { id: string; value: string }) {
   const pop = useId();
-  const report = useMutation({ mutationFn: () => api(`/api/v1/directory/contacts/${id}/report`, { method: "POST", json: { reason: "" } }) });
+  const report = useMutation({ meta: { inline: true }, mutationFn: () => api(`/api/v1/directory/contacts/${id}/report`, { method: "POST", json: { reason: "" } }) });
   return (
     <>
       <button popoverTarget={pop} aria-label={`Report ${value} as wrong`} title={report.isSuccess ? "Reported" : "Wrong contact?"} className={cx("grid size-8 shrink-0 place-items-center rounded-[10px] transition-colors hover:bg-paper", report.isSuccess ? "text-brand" : "text-muted hover:text-ink")}>
@@ -402,10 +404,21 @@ function ContactsTable({ rows, onEmail, domain }: { rows: Contact[]; onEmail: (t
   );
 }
 
-function Composer({ companyId, to, role, onClearRole, onClose }: { companyId: string; to: string; role: string | null; onClearRole: () => void; onClose: () => void }) {
+type ComposerProps = {
+  companyId: string;
+  to: string;
+  guess: { better: string | null } | null;
+  onPick: (to: string) => void;
+  role: string | null;
+  onClearRole: () => void;
+  onClose: () => void;
+};
+
+function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: ComposerProps) {
   const qc = useQueryClient();
   const gmail = useGmail();
-  const resumeFile = useProfile().data?.resumeFile ?? null;
+  const profile = useProfile().data;
+  const resumeFile = profile?.resumeFile ?? null;
   const [attach, setAttach] = useState(true);
   const attachResume = attach && resumeFile !== null;
   const root = useRef<HTMLDivElement>(null);
@@ -424,7 +437,6 @@ function Composer({ companyId, to, role, onClearRole, onClose }: { companyId: st
   const [note, setNote] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [instructions, setInstructions] = useState("");
-  const [sendError, setSendError] = useState<ApiError | null>(null);
 
   const form = useForm({
     defaultValues: { toAddress: to, subject: "", body: "" },
@@ -465,6 +477,16 @@ function Composer({ companyId, to, role, onClearRole, onClose }: { companyId: st
       </Card>
     );
 
+  if (profile && !profile.resumeText.trim())
+    return (
+      <div ref={root} className="scroll-mt-24">
+        <Panel title="Upload your resume first" aside={<button className="font-semibold text-muted hover:text-ink" onClick={onClose}>Close</button>}>
+          <p className="max-w-[56ch] text-[14.5px] text-muted">AI writes this email from your real work, so it needs your resume. It reads it once, fills in your profile, and every email after that is ready in seconds.</p>
+          <ButtonLink href="/app/settings" className="mt-5">Upload resume</ButtonLink>
+        </Panel>
+      </div>
+    );
+
   return (
     <div ref={root} className="scroll-mt-24">
     <Panel
@@ -487,7 +509,6 @@ function Composer({ companyId, to, role, onClearRole, onClose }: { companyId: st
           {draft.isPending ? "Drafting…" : draftId ? "Redraft" : "Draft with AI"}
         </Button>
       </div>
-      <FieldError>{draft.error?.message}</FieldError>
       {note && <p className="mt-2 text-[13px] font-semibold">{note}</p>}
 
       <form
@@ -495,12 +516,7 @@ function Composer({ companyId, to, role, onClearRole, onClose }: { companyId: st
         noValidate
         onSubmit={async (e) => {
           e.preventDefault();
-          setSendError(null);
-          try {
-            await form.handleSubmit();
-          } catch (err) {
-            setSendError(err instanceof ApiError ? err : new ApiError("Sending failed. Try again.", 500));
-          }
+          await form.handleSubmit().catch(notifyError);
         }}
       >
         {(["toAddress", "subject"] as const).map((name) => (
@@ -514,6 +530,12 @@ function Composer({ companyId, to, role, onClearRole, onClose }: { companyId: st
             )}
           </form.Field>
         ))}
+        {guess && (
+          <p className="!mt-2 text-[13px] text-muted">
+            This address is a guess. The company doesn&rsquo;t publish it, so your email may bounce.
+            {guess.better && <> <button type="button" onClick={() => onPick(guess.better!)} className="font-medium text-brand underline-offset-4 hover:underline [overflow-wrap:anywhere]">Use {guess.better}</button></>}
+          </p>
+        )}
         <form.Field name="body">
           {(f) => (
             <div>
@@ -524,14 +546,6 @@ function Composer({ companyId, to, role, onClearRole, onClose }: { companyId: st
           )}
         </form.Field>
         <AttachResume file={resumeFile} checked={attach} onChange={setAttach} />
-        {sendError && (
-          <p className="text-[14px] font-semibold" role="alert">
-            {sendError.message}{" "}
-            {sendError.code === "quota_exceeded" && <Link href="/app/billing" className="underline underline-offset-4">See plans</Link>}
-            {sendError.code === "gmail_not_connected" && <Link href="/app/emails" className="underline underline-offset-4">Connect Gmail</Link>}
-            {sendError.code === "no_resume" && <Link href="/app/settings" className="underline underline-offset-4">Go to Profile</Link>}
-          </p>
-        )}
         <div className="flex flex-wrap items-center gap-3">
           <form.Subscribe selector={(s) => s.isSubmitting}>
             {(busy) => (
@@ -666,7 +680,6 @@ function CallLog({ entryId, companyId, history }: { entryId: string; companyId: 
         <Button type="submit" className="w-full" disabled={add.isPending || !canSave}>
           {kind === "note" ? "Save note" : noAnswer ? `Log and remind ${CALLBACK_CHOICES[callBack].label.toLowerCase()}` : "Log call"}
         </Button>
-        <FieldError>{add.error?.message}</FieldError>
         {confirm && <p className="text-[13px] font-semibold" role="status">{confirm}</p>}
       </form>
 

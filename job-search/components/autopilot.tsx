@@ -71,6 +71,7 @@ function SettingsForm({ initial, canScan }: { initial: Settings; canScan: boolea
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const save = useMutation({
+    meta: { inline: true },
     mutationFn: (next: Settings) => api<Autopilot>("/api/v1/autopilot", { method: "PUT", json: { ...next, mode: undefined } }),
     onSuccess: (res) => {
       setError(null);
@@ -167,7 +168,6 @@ function SettingsForm({ initial, canScan }: { initial: Settings; canScan: boolea
           </Button>
         )}
       </div>
-      {scan.error && <p className="text-[13px] font-semibold" role="alert">{scan.error.message}</p>}
       {error && <p className="text-[13px] font-semibold" role="alert">{error}</p>}
     </form>
   );
@@ -222,7 +222,6 @@ function ForwardingCard() {
           <Button type="button" size="sm" className="mt-3" disabled={create.isPending} onClick={() => create.mutate()}>
             {create.isPending ? "Making your address…" : "Get my forwarding address"}
           </Button>
-          {create.error && <p className="mt-2 text-[13px] font-semibold" role="alert">{create.error.message}</p>}
         </>
       ) : (
         <>
@@ -297,11 +296,13 @@ function ReviewItem({ job }: { job: JobItem }) {
     qc.invalidateQueries({ queryKey: ["usage"] });
   };
   const approve = useMutation({
+    meta: { inline: true },
     mutationFn: () => api(`/api/v1/autopilot/jobs/${job.id}/approve`, { method: "POST", json: { toAddress: job.toAddress, subject, body, attachResume: true } }),
     onSuccess: done,
     onError: (e) => setError(e.message),
   });
   const skip = useMutation({
+    meta: { inline: true },
     mutationFn: () => api(`/api/v1/autopilot/jobs/${job.id}/skip`, { method: "POST" }),
     onSuccess: done,
     onError: (e) => setError(e.message),

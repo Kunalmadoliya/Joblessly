@@ -24,6 +24,7 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const dialog = useRef<HTMLDialogElement>(null);
   const remove = useMutation({
+    meta: { inline: true },
     mutationFn: () => api("/api/v1/account", { method: "DELETE", json: { confirm: "DELETE" } }),
     onSuccess: async () => {
       // The account is already gone, so this only clears the cookie.

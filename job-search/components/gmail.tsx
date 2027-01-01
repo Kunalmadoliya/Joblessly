@@ -122,7 +122,6 @@ export function GmailRow({ compact = false }: { compact?: boolean }) {
             ))}
         </div>
       )}
-      {connect.error && !compact && <p role="alert" className="px-1 text-[12.5px] font-medium">{connect.error.message}</p>}
       {asking && <DisconnectDialog onClose={() => setAsking(false)} />}
     </>
   );
@@ -133,6 +132,7 @@ export function DisconnectDialog({ onClose }: { onClose: () => void }) {
   const [wipe, setWipe] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const disconnect = useMutation({
+    meta: { inline: true },
     mutationFn: () => api("/api/gmail/disconnect", { method: "POST", json: { deleteEmails: wipe } }),
     onSuccess: () => {
       qc.removeQueries({ queryKey: ["inbox"], type: "inactive" });

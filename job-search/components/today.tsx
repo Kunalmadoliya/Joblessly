@@ -7,15 +7,16 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useSession } from "@/lib/auth-client";
-import { api, ApiError } from "@/lib/client/api";
+import { api } from "@/lib/client/api";
 import { runAndWait } from "@/lib/client/runs";
-import { jobRowKey, keys, useCallbackAction, useCallbacks, useFeed, useGmail, useInbox, useJobs, usePipeline, useSearch, useUsage } from "@/lib/client/queries";
+import { jobRowKey, keys, useCallbackAction, useCallbacks, useFeed, useGmail, useInbox, useJobs, usePipeline, useProfile, useSearch, useUsage } from "@/lib/client/queries";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { searchInput } from "@/lib/validators";
 import { clock, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
 import { creditsNote } from "./billing";
 import { GoogleLinks } from "./google-links";
 import { CreditMeter, EASE_OUT } from "./motion";
+import { notifyError } from "./notify";
 import { Pager } from "./pager";
 import { AnchorButton, Badge, Button, ButtonLink, ChipLink, FieldError, Panel, STATUS_UI, TextLink, cx } from "./ui";
 
@@ -23,6 +24,7 @@ export function Today() {
   return (
     <div>
       <Greeting />
+      <ResumeFirst />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-3">
         <div className="min-w-0 md:col-span-2 [&>*]:h-full"><SearchPanel /></div>
         <div className="min-w-0 md:col-span-2 xl:col-span-1 [&>*]:h-full"><BoardStrip /></div>
@@ -56,6 +58,21 @@ function Greeting() {
         </span>
       )}
     </header>
+  );
+}
+
+/** AI writes every email from the resume, so it is the first thing to do. Gone once there is one. */
+function ResumeFirst() {
+  const profile = useProfile().data;
+  if (!profile || profile.resumeText.trim()) return null;
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-card bg-brand-tint px-5 py-4 md:px-6">
+      <div className="min-w-0">
+        <p className="text-[15px] font-medium">Start with your resume</p>
+        <p className="mt-0.5 text-[14px] text-ink-soft">AI reads it once, then writes your emails from your real work.</p>
+      </div>
+      <ButtonLink href="/app/settings">Upload resume</ButtonLink>
+    </div>
   );
 }
 
@@ -199,7 +216,7 @@ function SearchPanel() {
           </form.Subscribe>
         </form>
         <form.Subscribe selector={(s) => s.fieldMeta.query?.errors?.[0]}>
-          {(err) => <FieldError>{(err as { message?: string } | undefined)?.message ?? search.error?.message}</FieldError>}
+          {(err) => <FieldError>{(err as { message?: string } | undefined)?.message}</FieldError>}
         </form.Subscribe>
                 <Import />
 
@@ -250,7 +267,7 @@ type ImportReport = { added: number; queued: number; skipped: { row: number; rea
 function Import() {
   const qc = useQueryClient();
   const rows = useUsage().data?.importRows ?? 10;
-  const [state, setState] = useState<{ busy: boolean; report?: ImportReport; error?: string }>({ busy: false });
+  const [state, setState] = useState<{ busy: boolean; report?: ImportReport }>({ busy: false });
   const input = useRef<HTMLInputElement>(null);
 
   async function upload(file: File) {
@@ -264,7 +281,8 @@ function Import() {
       qc.invalidateQueries({ queryKey: keys.jobs });
       qc.invalidateQueries({ queryKey: keys.usage });
     } catch (e) {
-      setState({ busy: false, error: e instanceof ApiError ? e.message : "Upload failed. Try again." });
+      setState({ busy: false });
+      notifyError(e);
     }
   }
 
@@ -276,7 +294,6 @@ function Import() {
         {state.busy ? "Importing…" : "Import a spreadsheet"}
       </button>{" "}
       <span className="text-muted/80">(.xlsx or .csv, up to {rows} rows)</span>
-      <FieldError>{state.error}</FieldError>
       {state.report && (
         <p className="mt-2 text-ink" role="status">
           Added {state.report.added}. Searching {state.report.queued} now.

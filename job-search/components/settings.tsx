@@ -316,7 +316,7 @@ function RolesCard({ profile, roles }: { profile: Profile; roles: string[] }) {
         <input id="add-role" className={inputCls} placeholder="Add a role, like Data Analyst" value={draft} maxLength={80} onChange={(e) => setDraft(e.target.value)} />
         <Button type="submit" tone="outline" className="h-11 shrink-0" disabled={save.isPending || !draft.trim() || tooLong}>Add</Button>
       </form>
-      <FieldError>{tooLong ? "That's too many roles. Remove one first." : save.error?.message}</FieldError>
+      <FieldError>{tooLong ? "That's too many roles. Remove one first." : null}</FieldError>
     </Panel>
   );
 }
@@ -504,7 +504,6 @@ function Memories() {
         <input id="mem" className={inputCls} placeholder="I can join in 2 weeks" value={text} onChange={(e) => setText(e.target.value)} />
         <Button type="submit" tone="outline" className="h-11 shrink-0" disabled={add.isPending || text.trim().length < 4}>Add</Button>
       </form>
-      <FieldError>{add.error?.message}</FieldError>
 
       {options.length > 2 && (
         <Segmented label="Filter memories" role="tablist" options={options} value={filter} onChange={setFilter} className="well mt-4 w-fit max-w-full flex-wrap rounded-xl p-1" itemClassName="h-8 px-3 text-[13px]" />

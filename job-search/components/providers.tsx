@@ -1,10 +1,11 @@
 "use client";
 
-import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/client/api";
 import { keys } from "@/lib/client/queries";
 import type { TimedEvent } from "@/server/realtime/events";
+import { AppToaster, notifyError } from "./notify";
 
 type CallbackDue = Extract<TimedEvent, { type: "callback.due" }>;
 type ToastApi = { toasts: CallbackDue[]; dismiss: (id: string) => void };
@@ -26,6 +27,13 @@ const INVALIDATE: Record<TimedEvent["type"], (e: TimedEvent) => readonly (readon
   "callback.due": () => [keys.callbacks, ["company"]],
 };
 
+/** Every failed action shows a pop-up. Forms and dialogs that show the reason in place opt out with `meta: { inline: true }`. */
+const newClient = () =>
+  new QueryClient({
+    defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: retryOnce } },
+    mutationCache: new MutationCache({ onError: (err, _vars, _result, mutation) => (mutation.meta?.inline ? undefined : notifyError(err)) }),
+  });
+
 const retryOnce = (failures: number, err: unknown) => failures < 1 && !(err instanceof ApiError && err.status < 500);
 
 function Live({ onCallback }: { onCallback: (e: CallbackDue) => void }) {
@@ -44,7 +52,7 @@ function Live({ onCallback }: { onCallback: (e: CallbackDue) => void }) {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: retryOnce } } }));
+  const [client] = useState(newClient);
   const [toasts, setToasts] = useState<CallbackDue[]>([]);
   const [onCallback] = useState(() => (e: CallbackDue) => {
     setToasts((t) => [e, ...t.filter((x) => x.callbackId !== e.callbackId)].slice(0, 3));
@@ -59,6 +67,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ToastContext value={{ toasts, dismiss }}>
         <Live onCallback={onCallback} />
         {children}
+        <AppToaster />
       </ToastContext>
     </QueryClientProvider>
   );

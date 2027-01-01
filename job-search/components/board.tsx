@@ -119,7 +119,6 @@ export function Board() {
         description={total > 0 ? `${total} ${total === 1 ? "company" : "companies"}` : "Every company you find lands here."}
         actions={total === 0 ? <ButtonLink href="/app">Search a company</ButtonLink> : null}
       />
-      {move.error && <p className="-mt-2 mb-4 text-[14px] font-medium" role="alert">{move.error.message}</p>}
 
       <div role="tablist" aria-label="Status" className="surface mb-3 grid grid-cols-5 gap-1 rounded-2xl p-1 @min-[900px]:hidden">
         {COLUMNS.map(({ status }) => {

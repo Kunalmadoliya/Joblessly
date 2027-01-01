@@ -50,6 +50,7 @@ export async function requestDraft(userId: string, input: DraftInput) {
   await rateLimit(`draft-min:${userId}`, 10, 60, "AI drafts a minute");
   await rateLimit(`draft:${userId}`, 60, 86_400, "AI drafts a day");
   if (!(await findCompany(input.companyId))) throw new HttpError(404, "That company isn't in your list.");
+  if (!(await findProfile(userId))?.resumeText.trim()) throw new HttpError(412, "AI writes your emails from your resume. Add it in Profile, then come back.", "resume_needed");
 
   const open = await findOpenDraft(userId, input.companyId, input.toAddress);
   const free = open ? await claimFreeRegeneration(userId, open.id, FREE_REGENERATIONS) : false;

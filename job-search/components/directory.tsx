@@ -49,6 +49,7 @@ function CompanyCard({ c }: { c: DirectoryItem }) {
   const [added, setAdded] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const add = useMutation({
+    meta: { inline: true },
     mutationFn: () => api<{ companyId: string }>(`/api/v1/directory/companies/${c.id}/add`, { method: "POST" }),
     onSuccess: (r) => {
       setAdded(r.companyId);
@@ -85,6 +86,7 @@ function Takedown() {
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const send = useMutation({
+    meta: { inline: true },
     mutationFn: () => api<{ status: string }>("/api/v1/directory/takedown", { method: "POST", json: { domain, reason: "" } }),
     onSuccess: (r) => setDone(r.status === "honored" ? "Removed. Your company's contacts won't be shown again." : "Thanks. We'll review it and remove the contacts if it's your company."),
     onError: (e) => setError(e.message),
