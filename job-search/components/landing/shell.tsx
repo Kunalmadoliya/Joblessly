@@ -64,6 +64,7 @@ export function FaqList({ items }: { items: QA[] }) {
 function Footer() {
   const links = [
     ["Pricing", "/pricing"],
+    ["Guides", "/guides"],
     ["FAQ", "/#faq"],
     ["Privacy", "/privacy"],
     ["Terms", "/terms"],

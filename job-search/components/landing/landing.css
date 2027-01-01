@@ -215,3 +215,19 @@ html.dark .landing .ld-sent { background: var(--color-good); color: var(--color-
   .ld-logo, .ld-logo-mark, .ld-logo-tip { transition: none; }
   .ld-nav, .ld-view, .ld-fold, .ld-cursor { transition: none; }
 }
+
+/* guides: direct children only, so the copy boxes and lists inside keep their own look */
+.guide { font-size: 17px; line-height: 1.7; }
+.guide > h2 { margin: 52px 0 12px; font-size: 25px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; scroll-margin-top: 96px; }
+.guide > h3 { margin: 30px 0 6px; font-size: 18.5px; font-weight: 600; line-height: 1.35; }
+.guide > p { margin-top: 14px; }
+.guide > :is(ul, ol) { margin-top: 12px; padding-left: 24px; }
+.guide > ul { list-style: disc; }
+.guide > ol { list-style: decimal; }
+.guide > :is(ul, ol) > li { margin-top: 8px; padding-left: 4px; }
+.guide > :is(ul, ol) > li::marker { color: var(--color-muted); }
+.guide a { color: var(--color-brand-soft); text-decoration: underline; text-underline-offset: 4px; }
+.guide code { border-radius: 6px; background: var(--color-paper); padding: 2px 6px; font-size: 0.92em; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .guide > h2 { margin-top: 42px; font-size: 22.5px; }
+}

@@ -8,6 +8,7 @@ const LINKS = [
   ["How it works", "/#how"],
   ["Features", "/#features"],
   ["Pricing", "/pricing"],
+  ["Guides", "/guides"],
   ["FAQ", "/#faq"],
 ] as const;
 
