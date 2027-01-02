@@ -8,6 +8,7 @@ import type { MemoryRow } from "@/server/modules/memory/memory.service";
 import type { CompanyDetail, InboxRow, JobRow, PipelineRow } from "@/lib/data";
 import type { TimedEvent } from "@/server/realtime/events";
 import type { EmailDetail, EmailListRow } from "@/server/modules/emails/emails.service";
+import type { WritingStyleView } from "@/server/modules/emails/style.service";
 import { api } from "./api";
 import { runAndWait } from "./runs";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
@@ -17,6 +18,7 @@ export const keys = {
   pipeline: ["pipeline"] as const,
   company: (id: string) => ["company", id] as const,
   usage: ["usage"] as const,
+  style: ["style"] as const,
   feed: ["feed"] as const,
   inbox: (filter: string) => ["inbox", filter] as const,
   sent: ["inbox", "sent"] as const,
@@ -61,6 +63,7 @@ function useAfterHydration<T>(query: UseQueryResult<T>): UseQueryResult<T> {
 export const useJobs = () => useQuery({ queryKey: keys.jobs, queryFn: () => api<JobRow[]>("/api/jobs") });
 export const usePipeline = () => useQuery({ queryKey: keys.pipeline, queryFn: () => api<PipelineRow[]>("/api/pipeline") });
 export const useCompany = (id: string) => useQuery({ queryKey: keys.company(id), queryFn: () => api<CompanyDetail>(`/api/companies/${id}`) });
+export const useWritingStyle = () => useQuery({ queryKey: keys.style, queryFn: () => api<WritingStyleView>("/api/profile/style") });
 export const useUsage = () => useAfterHydration(useQuery({ queryKey: keys.usage, queryFn: () => api<Usage>("/api/usage") }));
 export const useFeed = () => useQuery({ queryKey: keys.feed, queryFn: () => api<TimedEvent[]>("/api/feed") });
 export const useInbox = (filter: string) => useQuery({ queryKey: keys.inbox(filter), queryFn: () => api<InboxRow[]>(`/api/inbox?filter=${filter}`), enabled: INBOX_ACCESS });

@@ -141,6 +141,13 @@
       "when": 1798474826851,
       "tag": "0019_personal_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798874632538,
+      "tag": "0020_email_style",
+      "breakpoints": true
     }
   ]
 }

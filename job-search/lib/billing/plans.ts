@@ -1,3 +1,4 @@
+import { templatesFor } from "@/lib/email-style";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 
 export type PlanId = "free" | "student" | "pro" | "power";
@@ -105,6 +106,7 @@ export function planPoints(p: PlanSpec): string[] {
   const points = [
     `${p.limits.site} company searches: phone numbers and HR emails`,
     `${p.limits.draft} AI email drafts`,
+    `${templatesFor(p.id).length} email templates`,
     `${p.limits.resume_scan} resume scans`,
     `Send up to ${p.limits.email} emails a day from your Gmail`,
     p.savedCompanies === null ? "Unlimited saved companies" : `Save up to ${p.savedCompanies} companies`,

@@ -1,3 +1,4 @@
+import type { EmailStyle, LearnedStyle } from "@/lib/email-style";
 import { relations } from "drizzle-orm";
 import type { LedgerMeter } from "@/lib/billing/plans";
 import {
@@ -222,6 +223,8 @@ export const emails = pgTable(
     toAddress: text("to_address").notNull(),
     subject: text("subject").notNull(),
     body: text("body").notNull(),
+    /** The draft as AI wrote it, to tell what the user changed. */
+    aiBody: text("ai_body"),
     status: emailStatus("status").default("draft").notNull(),
     regenerations: integer("regenerations").default(0).notNull(),
     usedFacts: jsonb("used_facts").$type<string[]>(),
@@ -345,6 +348,8 @@ export const userProfiles = pgTable("user_profiles", {
   portfolioUrl: text("portfolio_url").default("").notNull(),
   skills: text("skills").default("").notNull(),
   candidateType: text("candidate_type").default("").notNull(),
+  emailStyle: jsonb("email_style").$type<EmailStyle>(),
+  styleLearned: jsonb("style_learned").$type<LearnedStyle>(),
   automationPausedUntil: timestamp("automation_paused_until", { withTimezone: true }),
   automationPauseReason: text("automation_pause_reason"),
   nextAutomatedSendAt: timestamp("next_automated_send_at", { withTimezone: true }),

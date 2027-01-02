@@ -41,7 +41,8 @@ export default function Page() {
         <ul>
           <li>We keep a copy of each email you write in Joblessly, with the address it went to, when it was sent, and the message and thread ids Gmail gives us, so you can see it in the app.</li>
           <li>Google gives us access tokens so we can work for you. We store them encrypted.</li>
-          <li>To write a draft, OpenAI gets your name, details from your Joblessly profile and resume (such as skills, projects, city and phone), what you ask the draft to mention, and the company&rsquo;s public details.</li>
+          <li>To write a draft, OpenAI gets your name, details from your Joblessly profile and resume (such as skills, projects, city and phone), what you ask the draft to mention, any job description you paste, your writing style settings, and the company&rsquo;s public details.</li>
+          <li>If you turn on &ldquo;Learn from emails I send&rdquo;, or paste an email you like, OpenAI also gets that text to describe how you write. We use up to 5 recent emails that you wrote or edited in Joblessly, and first remove links, email addresses, phone numbers and the names of the companies you wrote to through Joblessly. We don&rsquo;t read your Gmail for this. It is off until you turn it on.</li>
         </ul>
         {INBOX_ACCESS ? (
           <>

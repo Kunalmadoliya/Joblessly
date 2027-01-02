@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { companies, emails, user } from "@/lib/db/schema";
 
@@ -43,9 +43,10 @@ export async function upsertDraft(
   const existing = await db.query.emails.findFirst({
     where: and(eq(emails.userId, userId), eq(emails.companyId, companyId), eq(emails.toAddress, toAddress), eq(emails.status, "draft")),
   });
+  const draft = { ...content, aiBody: content.body };
   const [row] = existing
-    ? await db.update(emails).set(content).where(and(eq(emails.id, existing.id), eq(emails.userId, userId))).returning()
-    : await db.insert(emails).values({ userId, companyId, toAddress, ...content }).returning();
+    ? await db.update(emails).set(draft).where(and(eq(emails.id, existing.id), eq(emails.userId, userId))).returning()
+    : await db.insert(emails).values({ userId, companyId, toAddress, ...draft }).returning();
   return row;
 }
 
@@ -78,6 +79,17 @@ export async function createPersonalEmail(userId: string, content: { toAddress: 
 
 export async function deleteUnsentPersonalEmail(userId: string, id: string) {
   await db.delete(emails).where(and(eq(emails.id, id), eq(emails.userId, userId), isNull(emails.companyId), eq(emails.status, "sending")));
+}
+
+/** What the user sent, newest first, to learn how they write. Follow-ups are left out: AI writes those. */
+export async function recentSentEmails(userId: string, limit: number) {
+  return db
+    .select({ id: emails.id, body: emails.body, aiBody: emails.aiBody, companyId: emails.companyId, companyName: companies.name })
+    .from(emails)
+    .leftJoin(companies, eq(companies.id, emails.companyId))
+    .where(and(eq(emails.userId, userId), eq(emails.status, "sent"), ne(emails.kind, "follow_up")))
+    .orderBy(desc(emails.sentAt))
+    .limit(limit);
 }
 
 const listColumns = {

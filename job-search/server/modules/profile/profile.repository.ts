@@ -5,7 +5,7 @@ import { userProfiles } from "@/lib/db/schema";
 export type ProfileRow = typeof userProfiles.$inferSelect;
 export type ProfileFields = Pick<
   typeof userProfiles.$inferInsert,
-  "headline" | "resumeText" | "targetRoles" | "signature" | "followUpDays" | "phone" | "city" | "currentRole" | "portfolioUrl" | "skills" | "candidateType"
+  "headline" | "resumeText" | "targetRoles" | "signature" | "followUpDays" | "phone" | "city" | "currentRole" | "portfolioUrl" | "skills" | "candidateType" | "emailStyle" | "styleLearned"
 >;
 
 export async function findProfile(userId: string): Promise<ProfileRow | null> {

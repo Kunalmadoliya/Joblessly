@@ -9,14 +9,18 @@ import pg from "pg";
 const SERVER = "postgresql://jobhunt:jobhunt@localhost:5433";
 const DB_NAME = process.env.DEMO_DB ?? "joblessly_demo";
 const DB = `${SERVER}/${DB_NAME}`;
+// Set these when another project already uses the usual ports.
+const PORT = Number(process.env.DEMO_PORT ?? 3000);
+const INNGEST_PORT = Number(process.env.DEMO_INNGEST_PORT ?? 8288);
+const URL = `http://localhost:${PORT}`;
 
 const env = {
   ...process.env,
   DATABASE_URL: DB,
   REDIS_URL: "redis://localhost:6380/1",
-  BETTER_AUTH_URL: "http://localhost:3000",
-  NEXT_PUBLIC_APP_URL: "http://localhost:3000",
-  INNGEST_DEV: "1",
+  BETTER_AUTH_URL: URL,
+  NEXT_PUBLIC_APP_URL: URL,
+  INNGEST_DEV: `http://localhost:${INNGEST_PORT}`,
   GMAIL_SYNC_ENABLED: "true",
   NEXT_PUBLIC_INBOX_ACCESS: "true",
 };
@@ -51,7 +55,7 @@ await pool.end();
 console.log(`\nDemo database ready: ${DB_NAME} on localhost. The live database is not used.\n`);
 
 const run = (command) => spawn(command, { env, stdio: "inherit", shell: true });
-const children = [run("npx next dev"), run("npx --yes inngest-cli@latest dev -u http://localhost:3000/api/inngest")];
+const children = [run(`npx next dev -p ${PORT}`), run(`npx --yes inngest-cli@latest dev -p ${INNGEST_PORT} -u ${URL}/api/inngest`)];
 const stop = () => children.forEach((c) => c.kill());
 children.forEach((c) => c.on("exit", stop));
 process.on("SIGINT", stop);

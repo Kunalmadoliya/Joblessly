@@ -19,7 +19,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { CompanyDetail } from "@/lib/data";
 import { api, type Jsonify } from "@/lib/client/api";
 import { runAndWait } from "@/lib/client/runs";
-import { keys, useCallbackAction, useCallbacks, useCompany, useGmail, useMoveEntry, useProfile, useWebSearch } from "@/lib/client/queries";
+import { keys, useCallbackAction, useCallbacks, useCompany, useGmail, useMoveEntry, useProfile, useWebSearch, useWritingStyle } from "@/lib/client/queries";
+import { ADJUSTMENT, ADJUSTMENTS, EMAIL_TEMPLATES, type Adjustment } from "@/lib/email-style";
 import { sendInput } from "@/lib/validators";
 import { CALLBACK_CHOICES, clock, formatPhone, timeAgo, timeUntil } from "./format";
 import { GoogleLinks } from "./google-links";
@@ -479,6 +480,9 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
   const [note, setNote] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [instructions, setInstructions] = useState("");
+  const [jobPosting, setJobPosting] = useState<string | null>(null);
+  const [adjusted, setAdjusted] = useState<Adjustment | null>(null);
+  const writing = useWritingStyle().data;
 
   const form = useForm({
     defaultValues: { toAddress: to, subject: "", body: "" },
@@ -493,14 +497,24 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
   });
 
   const draft = useMutation({
-    mutationFn: (extra: string) =>
+    mutationFn: (adjust: Adjustment | null) =>
       runAndWait<{ id: string; subject: string; body: string; needsProfile: boolean }>(() =>
         api<{ runId: string }>("/api/v1/outreach/drafts", {
           method: "POST",
-          json: { companyId, toAddress: form.getFieldValue("toAddress"), instructions: extra || undefined, targetRole: role ?? undefined, attachResume },
+          json: {
+            companyId,
+            toAddress: form.getFieldValue("toAddress"),
+            instructions: instructions || undefined,
+            targetRole: role ?? undefined,
+            jobPosting: jobPosting?.trim() || undefined,
+            attachResume,
+            ...(adjust ? { adjust, currentBody: form.getFieldValue("body") } : {}),
+          },
         }),
       ),
-    onSuccess: (d) => {
+    onSuccess: (d, adjust) => {
+      setAdjusted(adjust);
+      keepStyle.reset();
       setDraftId(d.id);
       form.setFieldValue("subject", d.subject);
       form.setFieldValue("body", d.body);
@@ -509,6 +523,13 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.usage }),
   });
+
+  const keepStyle = useMutation({
+    mutationFn: (a: Adjustment) => api("/api/profile/style", { method: "PUT", json: { ...writing!.style, template: ADJUSTMENT[a].template } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.style }),
+  });
+  const keepTemplate = adjusted && ADJUSTMENT[adjusted].template;
+  const canKeep = keepTemplate && writing && writing.allowed.includes(keepTemplate) && writing.style.template !== keepTemplate;
 
   if (sent)
     return (
@@ -544,9 +565,24 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
       <div className="flex flex-col gap-2 sm:flex-row">
         <label htmlFor="instr" className="sr-only">Anything the draft should mention</label>
         <input id="instr" className={inputCls} placeholder="Optional: anything to mention, like “I can join in 2 weeks”" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
-        <Button tone={draftId ? "outline" : "solid"} className="h-11" disabled={draft.isPending} onClick={() => draft.mutate(instructions)}>
+        <Button tone={draftId ? "outline" : "solid"} className="h-11" disabled={draft.isPending} onClick={() => draft.mutate(null)}>
           {draft.isPending ? "Drafting…" : draftId ? "Redraft" : "Draft with AI"}
         </Button>
+      </div>
+      {jobPosting !== null && (
+        <div className="mt-3">
+          <Label htmlFor="jd">Job description</Label>
+          <textarea id="jd" rows={4} maxLength={4000} className={textareaCls} placeholder="Paste it here. AI links your real skills to it." value={jobPosting} onChange={(e) => setJobPosting(e.target.value)} />
+        </div>
+      )}
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted">
+        {jobPosting === null && <button type="button" className="font-medium text-brand hover:underline max-lg:py-2" onClick={() => setJobPosting("")}>Add job description</button>}
+        {writing && (
+          <span>
+            Style: {EMAIL_TEMPLATES[writing.allowed.includes(writing.style.template) ? writing.style.template : "simple"].name}.{" "}
+            <Link href="/app/settings#writing-style" className="font-medium text-brand hover:underline">Change</Link>
+          </span>
+        )}
       </div>
       {note && <p className="mt-2 text-[13px] font-semibold">{note}</p>}
 
@@ -580,6 +616,24 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
             <div>
               <Label htmlFor="body">Email</Label>
               <textarea id="body" rows={12} className={cx(textareaCls, "leading-relaxed")} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
+              {draftId && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {ADJUSTMENTS.map((a) => (
+                    <Button key={a} type="button" tone="outline" size="sm" disabled={draft.isPending} onClick={() => draft.mutate(a)}>
+                      {draft.isPending && draft.variables === a ? "Rewriting…" : ADJUSTMENT[a].label}
+                    </Button>
+                  ))}
+                  {keepStyle.isSuccess ? (
+                    <span role="status" className="text-[13px] text-muted">Saved. New drafts will sound like this.</span>
+                  ) : (
+                    canKeep && (
+                      <button type="button" className="text-[13px] font-medium text-brand hover:underline max-lg:py-2" disabled={keepStyle.isPending} onClick={() => keepStyle.mutate(adjusted)}>
+                        Always write like this
+                      </button>
+                    )
+                  )}
+                </div>
+              )}
               <FieldError>{f.state.meta.errors[0]?.message}</FieldError>
             </div>
           )}

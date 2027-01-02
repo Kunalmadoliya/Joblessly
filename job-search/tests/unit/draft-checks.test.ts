@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { checkDraft, countWords, factIsGrounded, isStudentText, repairDraft, withoutStudentBits } from "@/server/modules/emails/draft-checks";
-import { buildDraftUserMessage, draftInputText, DRAFT_SYSTEM_PROMPT, firstSentences, type DraftContext } from "@/server/modules/emails/draft-prompt";
+import { EMAIL_TEMPLATES } from "@/lib/email-style";
+import { buildDraftSystemPrompt, buildDraftUserMessage, draftInputText, firstSentences, type DraftContext } from "@/server/modules/emails/draft-prompt";
+
+const DRAFT_SYSTEM_PROMPT = buildDraftSystemPrompt(EMAIL_TEMPLATES.simple);
 
 const ctx: DraftContext = {
   candidate: {
@@ -22,6 +25,8 @@ const ctx: DraftContext = {
   resumeAttached: true,
   language: "English",
   senderNotes: "",
+  style: { words: { min: 70, max: 120 }, greeting: "Hello Sir/Ma'am,", describe: "", learned: [], always: "", never: "" },
+  rewrite: null,
 };
 
 const goodBody = `Hello Sir/Ma'am,

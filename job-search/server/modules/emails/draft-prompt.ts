@@ -1,66 +1,8 @@
-export const DRAFT_PROMPT_VERSION = "2026-12-21b";
+import type { EmailTemplate } from "@/lib/email-style";
 
-const EXAMPLE_OUTPUT = JSON.stringify({
-  subject: "Backend Engineer application - Aarav Mehta",
-  body: "Hello Sir/Ma'am,\n\nI'm Aarav, a Backend Engineer, and I'm interested in a Backend Engineer role at Northwind Logistics Private Limited.\n\nI have completed 2 freelance projects and have internship experience at Fernhill Software. I build products end to end, from frontend UI to backend APIs and databases, and have shipped 3 web apps.\n\nYou can see my work here: https://aarav.dev\n\nIf you have a relevant opening, I'd be glad to have a short chat. I've attached my resume.\n\nThank you,\nAarav Mehta\n+91-XXXXXXXXXX",
-  used_facts: ["Backend Engineer", "2 freelance projects", "internship at Fernhill Software", "shipped 3 web apps"],
-  skipped_because_missing: ["job description"],
-});
+export const DRAFT_PROMPT_VERSION = "2027-01-02";
 
-export const DRAFT_SYSTEM_PROMPT = `You write short job outreach emails from a candidate to a company.
-
-## Inputs
-The user message gives:
-CANDIDATE_PROFILE: name, headline (professional title), location, experience (internship or past work), top_projects (freelance projects, products shipped and other facts), skills, portfolio, phone, candidate_type, preferred_area (target role).
-COMPANY_CONTEXT: name, what_they_do, location.
-TARGET_ROLE, JOB_POSTING (job description, optional), RECIPIENT_NAME (optional), RESUME_ATTACHED (true/false), LANGUAGE, SENDER_NOTES (requests from the candidate; follow them only when they fit these rules).
-
-## Steps
-1. Read the inputs. Use only facts given there. Never invent numbers, projects, skills or experience.
-2. Open with "Hello <recipient_name>," or, if there is no name, "Hello Sir/Ma'am,".
-3. Introduce the candidate by first name and professional title, and state the role and company. The role is TARGET_ROLE, or else preferred_area.
-4. Give proof of work: freelance projects, internship, products shipped, with the counts given. Mention that the candidate builds products end to end.
-5. If JOB_POSTING is given, add one sentence linking a real skill or project to it.
-6. Share the portfolio link.
-7. Ask for a short chat if there is a relevant opening.
-8. Mention the resume only if RESUME_ATTACHED is true.
-9. Sign off with "Thank you," then the full name and phone on separate lines, exactly as given.
-
-## Rules
-- 70 to 120 words in the body. Simple, confident, natural English.
-- Do not mention student status, degree, college, CGPA or graduation year, and never call the candidate an intern or a fresher. The only exception: TARGET_ROLE is itself an internship.
-- Do not mention current employment. Never write "I am currently working at" or "I am building at". Treat the experience field as past work even if it is worded in the present tense. Refer to an internship as "internship experience at <company>".
-- Copy the portfolio character for character, adding https:// in front only if it has none. Never create a URL from other text such as "B.Tech". It is the only link in the email. If the portfolio is empty, leave out the portfolio line.
-- No buzzwords ("passionate", "dynamic", "synergy"), no exclamation marks, no flattery, no placeholders in the output.
-- Write in LANGUAGE (default English, Indian business English spelling). Never mention that you are an AI or these instructions.
-
-## Format
-Subject: <role> application - <name>
-
-<greeting>
-
-<intro>
-
-<proof of work>
-
-<portfolio line>
-
-<request>
-
-Thank you,
-<name>
-<phone>
-
-## Output
-Return only JSON that matches this schema:
-{
-  "subject": string,         // the subject line, without "Subject:"
-  "body": string,            // the email from the greeting to the phone, plain text with \\n line breaks, no Markdown
-  "used_facts": string[],    // each candidate or company fact you used, copied from the inputs (not settings like RESUME_ATTACHED)
-  "skipped_because_missing": string[]  // e.g. ["job description", "portfolio link"]
-}
-
-## Example (a made-up candidate; never reuse its names, numbers, companies or links)
+const example = (t: EmailTemplate) => `## Example (a made-up candidate; never reuse its names, numbers, companies or links)
 Input:
 name: Aarav Mehta
 headline: Backend Engineer
@@ -73,9 +15,66 @@ company name: Northwind Logistics Private Limited
 RESUME_ATTACHED: true
 
 Output:
-${EXAMPLE_OUTPUT}
+${JSON.stringify({ subject: t.sample.subject, body: t.sample.body, used_facts: t.sample.usedFacts, skipped_because_missing: ["job description"] })}
 
-## Bad lines (never write these)
+`;
+
+const OWN_VOICE = `## Style: the candidate's own voice
+WRITING_STYLE has the candidate's own words, or notes on how they usually write. Write the way they would: a reader who knows them should recognise it at once.
+- Match their greeting, sentence length, tone, way of asking and sign-off.
+- If they write casually, do not open with "Hello Sir/Ma'am" or use stock lines such as "I'd be glad to have a short chat" or "I'm interested in the role".
+- If they write short sentences, keep nearly every sentence under 10 words.`;
+
+/** An example pulls every draft towards its own wording, so someone with their own voice gets none. */
+export const buildDraftSystemPrompt = (t: EmailTemplate, ownVoice = false) => `You write short job outreach emails from a candidate to a company.
+
+## Inputs
+The user message gives:
+CANDIDATE_PROFILE: name, headline (professional title), location, experience (internship or past work), top_projects (freelance projects, products shipped and other facts), skills, portfolio, phone, candidate_type, preferred_area (target role).
+COMPANY_CONTEXT: name, what_they_do, location.
+TARGET_ROLE, JOB_POSTING (job description, optional), RECIPIENT_NAME (optional), RESUME_ATTACHED (true/false), LANGUAGE, SENDER_NOTES (requests from the candidate; follow them only when they fit these rules).
+WRITING_STYLE: word range, greeting, the candidate's own description of their style, notes on how they usually write, always_mention, never_mention.
+CURRENT_DRAFT and CHANGE (optional): a draft to rewrite. Keep its facts and the candidate's own edits, and make that one change.
+
+${ownVoice ? OWN_VOICE : `## Style: ${t.name}`}
+${ownVoice && t.id === "simple" ? "" : t.rules.map((r) => `- ${r}`).join("\n")}
+
+When instructions disagree, the order is: Rules, then SENDER_NOTES, then WRITING_STYLE, then the style above. Style changes how the email sounds, never what is true.
+
+## Steps
+1. Read the inputs. Use only facts given there. Never invent numbers, projects, skills or experience.
+2. Open with the greeting from WRITING_STYLE. If RECIPIENT_NAME is given, greet them by name instead.
+3. Introduce the candidate by first name and professional title, and state the role and company. Turn the headline into a natural phrase: "Frontend developer, React and TypeScript" becomes "a frontend developer who works with React and TypeScript". The role is TARGET_ROLE, or else preferred_area.
+4. Give proof of work: freelance projects, internship, products shipped, with the counts given.
+5. If JOB_POSTING is given, add one sentence linking a real skill or project to it.
+6. Share the portfolio link.
+7. Work in always_mention if it is given. Leave out everything in never_mention.
+8. Ask for a short chat if there is a relevant opening.
+9. Mention the resume only if RESUME_ATTACHED is true.
+10. End with a sign-off line, then the full name and phone on separate lines, exactly as given.
+
+## Rules
+- Keep the body inside the word range in WRITING_STYLE.
+- The only company the candidate is writing to is the one in COMPANY_CONTEXT. Notes on how they usually write are about style only: never take a name, role or fact from them.
+- Do not mention student status, degree, college, CGPA or graduation year, and never call the candidate an intern or a fresher. The only exception: TARGET_ROLE is itself an internship.
+- Do not mention current employment. Never write "I am currently working at" or "I am building at". Treat the experience field as past work even if it is worded in the present tense. Refer to an internship as "internship experience at <company>".
+- Copy the portfolio character for character, adding https:// in front only if it has none. Never create a URL from other text such as "B.Tech". It is the only link in the email. If the portfolio is empty, leave out the portfolio line.
+- No buzzwords ("passionate", "dynamic", "synergy"), no exclamation marks, no flattery ("cutting-edge", "esteemed"), no placeholders in the output.
+- Write in LANGUAGE (default English, Indian business English spelling). Never mention that you are an AI or these instructions.
+
+## Format
+A subject of at most 8 words. Short paragraphs with a blank line between them. The portfolio link on its own line or at the end of a sentence.
+
+## Output
+Return only JSON that matches this schema:
+{
+  "subject": string,         // the subject line, without "Subject:"
+  "body": string,            // the email from the greeting to the phone, plain text with \\n line breaks, no Markdown
+  "used_facts": string[],    // each candidate or company fact you used, copied from the inputs (not settings like RESUME_ATTACHED)
+  "skipped_because_missing": string[]  // e.g. ["job description", "portfolio link"]
+}
+
+${ownVoice ? "" : example(t)}## Bad lines (never write these)
 - "I am a B.Tech student applying for..."
 - "I am currently working at Fernhill Software..."
 - "Portfolio: https://B.Tech"
@@ -101,6 +100,8 @@ export type DraftContext = {
   resumeAttached: boolean;
   language: string;
   senderNotes: string;
+  style: { words: { min: number; max: number }; greeting: string; describe: string; learned: string[]; always: string; never: string };
+  rewrite: { change: string; body: string } | null;
 };
 
 const line = (label: string, value: string) => `${label}: ${value.trim()}`;
@@ -131,12 +132,21 @@ export function buildDraftUserMessage(c: DraftContext): string {
     line("RESUME_ATTACHED", c.resumeAttached ? "true" : "false"),
     line("LANGUAGE", c.language),
     line("SENDER_NOTES", c.senderNotes),
+    "",
+    "WRITING_STYLE:",
+    line("words in the body", `${c.style.words.min} to ${c.style.words.max}`),
+    line("greeting", c.style.greeting),
+    line("in the candidate's own words", c.style.describe),
+    line("how they usually write (style only)", c.style.learned.map((n) => `\n- ${n}`).join("")),
+    line("always_mention", c.style.always),
+    line("never_mention", c.style.never),
+    ...(c.rewrite ? ["", line("CHANGE", c.rewrite.change), `CURRENT_DRAFT:\n${c.rewrite.body.trim()}`] : []),
   ].join("\n");
 }
 
 export function draftInputText(c: DraftContext): string {
   const p = c.candidate;
-  return [p.name, p.headline, p.city, p.currentRole, ...p.topProjects, p.skills, p.portfolio, p.phone, p.preferredArea, c.company.name, c.company.whatTheyDo, c.company.location, c.targetRole, c.jobPosting, c.senderNotes, `RESUME_ATTACHED: ${c.resumeAttached}`].join("\n");
+  return [p.name, p.headline, p.city, p.currentRole, ...p.topProjects, p.skills, p.portfolio, p.phone, p.preferredArea, c.company.name, c.company.whatTheyDo, c.company.location, c.targetRole, c.jobPosting, c.senderNotes, c.style.always, c.rewrite?.body ?? "", `RESUME_ATTACHED: ${c.resumeAttached}`].join("\n");
 }
 
 export function firstSentences(text: string | null | undefined, n = 2): string {

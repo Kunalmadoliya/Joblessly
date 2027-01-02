@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ADJUSTMENTS } from "@/lib/email-style";
 
 export const searchInput = z.object({
   query: z.string().trim().min(2, "Type at least 2 characters.").max(120, "Keep it under 120 characters."),
@@ -42,7 +43,10 @@ export const draftInput = z.object({
   toAddress: z.email("Enter a valid email address."),
   instructions: z.string().max(500).optional(),
   targetRole: z.string().trim().max(80).optional(),
+  jobPosting: z.string().trim().max(4000, "Keep the job description under 4,000 characters.").optional(),
   attachResume: z.boolean().optional(),
+  adjust: z.enum(ADJUSTMENTS).optional(),
+  currentBody: z.string().max(4000).optional(),
 });
 
 export const sendInput = z.object({

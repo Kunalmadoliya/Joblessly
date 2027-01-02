@@ -25,11 +25,13 @@ import {
   returnFreeRegeneration,
   upsertDraft,
 } from "./emails.repository";
-import { checkDraft, factIsGrounded, isStudentText, repairDraft, withoutStudentBits } from "./draft-checks";
+import { ADJUSTMENT, ADJUSTMENTS, EMAIL_TEMPLATES, SHORTER_WORDS } from "@/lib/email-style";
+import { buildClosing, checkDraft, factIsGrounded, isStudentText, repairDraft, withoutStudentBits } from "./draft-checks";
+import { buildDraftSystemPrompt, buildDraftUserMessage, draftInputText, firstSentences, type DraftContext } from "./draft-prompt";
+import { styleForDraft } from "./style.service";
+import { tidyDraftBody } from "./tidy-draft";
 
 const DRAFT_ATTEMPTS = 3;
-import { buildDraftUserMessage, draftInputText, DRAFT_SYSTEM_PROMPT, firstSentences, type DraftContext } from "./draft-prompt";
-import { tidyDraftBody } from "./tidy-draft";
 
 type DraftInput = z.infer<typeof draftInput>;
 type SendInput = z.infer<typeof sendInput>;
@@ -42,6 +44,8 @@ const draftRunInput = z.object({
   freeRewriteOf: z.string().optional(),
   targetRole: z.string().optional(),
   jobPosting: z.string().optional(),
+  adjust: z.enum(ADJUSTMENTS).optional(),
+  currentBody: z.string().optional(),
   kind: z.enum(["manual", "autopilot"]).optional(),
 });
 
@@ -95,6 +99,11 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
     3,
     CANDIDATE_FACT_SOURCES,
   ).catch(() => []);
+  const { style, notes, otherCompanies } = await styleForDraft(userId, profile);
+  const template = EMAIL_TEMPLATES[input.adjust ? ADJUSTMENT[input.adjust].template : style.template];
+  const ownVoice = !input.adjust && (style.describe !== "" || notes.length > 0);
+  // Someone's own voice can be shorter than the template allows.
+  const words = input.adjust === "shorter" ? SHORTER_WORDS : ownVoice ? { ...template.words, min: Math.min(template.words.min, 45) } : template.words;
   const resumeText = profile?.resumeText ?? "";
   const internshipRole = /\bintern/i.test(input.targetRole ?? "");
   const clean = (s: string) => (internshipRole ? s : withoutStudentBits(s));
@@ -120,9 +129,27 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
     resumeAttached: (input.attachResume ?? true) && Boolean(resumeFile?.filePath),
     language: "English",
     senderNotes: input.instructions ?? "",
+    style: {
+      words,
+      greeting: style.greeting ? `${style.greeting} (use exactly this)` : ownVoice ? "one that fits their own style, without a name" : `${template.greeting} (use exactly this)`,
+      describe: style.describe,
+      learned: notes,
+      always: style.always,
+      never: style.never,
+    },
+    rewrite: input.adjust && input.currentBody ? { change: ADJUSTMENT[input.adjust].rule, body: input.currentBody } : null,
   };
+  const closing = buildClosing({
+    signOff: style.signOff,
+    defaultSignOff: template.signOff,
+    signature: profile?.signature ?? "",
+    name: ctx.candidate.name,
+    phone: ctx.candidate.phone,
+    keepStudent: internshipRole,
+  });
+  const system = buildDraftSystemPrompt(template, ownVoice);
   const user = buildDraftUserMessage(ctx);
-  const draftFacts = { name: ctx.candidate.name, phone: ctx.candidate.phone, inputs: draftInputText(ctx), internshipRole };
+  const draftFacts = { name: ctx.candidate.name, phone: ctx.candidate.phone, inputs: draftInputText(ctx), internshipRole, words, closing, never: style.never, otherCompanies };
   const done = (draft: { subject: string; body: string; used_facts: string[]; skipped_because_missing: string[] }) => ({
     subject: draft.subject,
     body: draft.body,
@@ -134,8 +161,8 @@ export async function composeDraft(userId: string, runId: string): Promise<Compo
 
   let problems: string[] = [];
   for (let attempt = 0; attempt < DRAFT_ATTEMPTS; attempt++) {
-    const raw = await writeEmailDraft(DRAFT_SYSTEM_PROMPT, user, problems);
-    const draft = { ...raw, ...repairDraft({ subject: raw.subject, body: tidyDraftBody(raw.body) }, ctx.candidate.name, ctx.candidate.phone) };
+    const raw = await writeEmailDraft(system, user, problems);
+    const draft = { ...raw, ...repairDraft({ subject: raw.subject, body: tidyDraftBody(raw.body) }, ctx.candidate.name, ctx.candidate.phone, closing) };
     problems = checkDraft(draft, draftFacts);
     if (!problems.length) return done(draft);
     if (attempt === DRAFT_ATTEMPTS - 1 && !checkDraft(draft, draftFacts, { lenient: true }).length) return done(draft);

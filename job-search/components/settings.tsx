@@ -16,6 +16,7 @@ import { confirmResume, ResumeNeedsConfirmation, uploadResume } from "@/lib/clie
 import { timeAgo } from "./format";
 import { profileFormInput } from "@/lib/validators";
 import { EASE_OUT, Segmented } from "./motion";
+import { WritingStyle } from "./writing-style";
 import { Button, ButtonLink, Empty, FieldError, Label, PageHeader, Panel, cx, inputCls, textareaCls } from "./ui";
 
 
@@ -275,6 +276,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
             )}
           </Panel>
       </div>
+      <WritingStyle />
       <Memories />
     </div>
   );
