@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/ui";
+import { NavAuthLinks } from "./auth-links";
 
 const LINKS = [
   ["How it works", "/#how"],
@@ -39,12 +40,7 @@ export function LandingNav() {
             ))}
           </nav>
           <div className="flex items-center gap-1">
-            <Link href="/sign-in" className="whitespace-nowrap rounded-full px-2.5 py-2 text-[15px] text-muted transition-colors hover:text-ink sm:px-4 sm:text-[16px]">
-              Log in
-            </Link>
-            <Link href="/sign-up" className="flex h-11 items-center whitespace-nowrap rounded-full bg-brand px-4 text-[15px] sm:px-5 sm:text-[16px] font-medium text-on-brand transition-[background-color,transform] duration-150 hover:bg-brand-soft active:scale-[0.97]">
-              Sign up
-            </Link>
+            <NavAuthLinks />
           </div>
         </header>
       </div>

@@ -2,6 +2,7 @@ import { Inter_Tight } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Wordmark, cx } from "@/components/ui";
+import { FooterAuthLink } from "./auth-links";
 import { LandingNav } from "./nav";
 import "./landing.css";
 
@@ -68,7 +69,6 @@ function Footer() {
     ["FAQ", "/#faq"],
     ["Privacy", "/privacy"],
     ["Terms", "/terms"],
-    ["Log in", "/sign-in"],
   ];
   return (
     <footer className="mx-auto flex max-w-[1180px] flex-col gap-5 px-5 pb-10 pt-20 sm:pt-28 text-[15.5px] text-muted md:flex-row md:items-center md:justify-between">
@@ -80,6 +80,7 @@ function Footer() {
         {links.map(([l, h]) => (
           <Link key={h} href={h} className="transition-colors hover:text-ink">{l}</Link>
         ))}
+        <FooterAuthLink />
       </nav>
     </footer>
   );
