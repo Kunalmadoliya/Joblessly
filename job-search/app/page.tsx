@@ -6,6 +6,7 @@ import { LogoMarquee } from "@/components/landing/logo-marquee";
 import { PlanCards } from "@/components/landing/plan-cards";
 import { CtaButton, FaqList, Heading, LandingShell, faqLd, type QA } from "@/components/landing/shell";
 import { ShareButton } from "@/components/share";
+import { VerifiedBadge } from "@/components/verified-badge";
 import { PLANS } from "@/lib/billing/plans";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { SITE } from "@/lib/site";
@@ -101,6 +102,7 @@ function Hero() {
   return (
     <section className="px-4 pt-8 sm:px-5 sm:pt-12 md:pt-16">
       <div className="text-center">
+        <VerifiedBadge pill className="rise-sm mb-6 sm:mb-7" />
         <h1 className="hero-type rise-sm text-[clamp(3rem,7.4vw,4.75rem)] [--i:1]">
           Stop applying.{" "}
           <span className="block">

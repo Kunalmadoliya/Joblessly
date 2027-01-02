@@ -80,7 +80,7 @@ export function CreditMeter({ meter, used, limit, unlimited = false, compact = f
   const label = METER_LABEL[meter];
   const out = !unlimited && left === 0;
   return (
-    <div>
+    <div className="flex h-full flex-col">
       {compact ? (
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-[14px] font-semibold">{label.title}</p>
@@ -100,11 +100,11 @@ export function CreditMeter({ meter, used, limit, unlimited = false, compact = f
               </>
             )}
           </p>
-          <p className="mt-1 text-[14px] font-semibold">{label.title}</p>
+          <p className="mb-2.5 mt-1 text-[14px] font-semibold max-sm:text-[13px] max-sm:font-medium">{label.title}</p>
         </>
       )}
       <div
-        className="well mt-2.5 h-2 overflow-hidden rounded-full"
+        className={cx("well h-2 shrink-0 overflow-hidden rounded-full", compact ? "mt-2.5" : "max-sm:mt-auto")}
         role="meter"
         aria-label={`${label.title} left`}
         aria-valuemin={0}

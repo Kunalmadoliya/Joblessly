@@ -10,6 +10,7 @@ import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { DisconnectDialog, GmailMark, useConnectGmail, useInboxSorting } from "./gmail";
+import { VerifiedBadge } from "./verified-badge";
 import { keys, useGmail, useMemories, useProfile, type CandidateType, type Profile, type ProfileFields } from "@/lib/client/queries";
 import { confirmResume, ResumeNeedsConfirmation, uploadResume } from "@/lib/client/resume-upload";
 import { timeAgo } from "./format";
@@ -578,25 +579,25 @@ export function GmailPanel() {
   const connected = g?.canSend === true;
 
   return (
-    <Panel id="gmail" className="scroll-mt-24" title="Gmail" description={INBOX_ACCESS ? "Send from your own address and see company replies here." : "Send from your own address. Replies come to your Gmail."}>
+    <Panel id="gmail" className="scroll-mt-24" title="Gmail" description={g?.googleConfigured && !connected ? <VerifiedBadge /> : !connected ? "Send from your own address." : INBOX_ACCESS ? "Send from your own address and see company replies here." : "Send from your own address. Replies come to your Gmail."}>
       {!g ? null : !g.googleConfigured ? (
         <Empty>Google sign-in isn&rsquo;t set up on this server yet.</Empty>
       ) : (
         <div className="space-y-3">
           <div className="tile flex flex-wrap items-center gap-3 rounded-xl p-4">
             <GmailMark className="size-6 shrink-0" />
-            <div className="min-w-44 max-sm:min-w-32 flex-1">
+            <div className="min-w-0 flex-1">
               <p className="text-[14.5px] font-medium">{connected ? "Connected" : "Not connected"}</p>
-              <p className="text-[13px] text-muted">Nothing is sent until you press Send.</p>
+              {connected && <p className="text-[13px] text-muted max-sm:hidden">Nothing is sent until you press Send.</p>}
             </div>
             {connected ? (
               <Button tone="outline" size="sm" onClick={() => setAsking(true)}>Disconnect</Button>
             ) : (
-              <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate(false)}>{connect.isPending ? "Opening…" : "Connect Gmail"}</Button>
+              <Button size="sm" disabled={connect.isPending} aria-label="Connect Gmail" onClick={() => connect.mutate(false)}>{connect.isPending ? "Opening…" : "Connect"}</Button>
             )}
           </div>
           {INBOX_ACCESS && connected && (
-            <div className="tile flex flex-wrap items-center gap-3 rounded-xl p-4">
+            <div className="tile flex items-center gap-3 rounded-xl p-4 max-sm:flex-col max-sm:items-stretch">
               <div className="min-w-0 flex-1">
                 <p className="text-[14.5px] font-medium">Sort company replies</p>
                 <p className="text-[13px] text-muted">Labels replies and job alerts. Never deletes mail.</p>
@@ -611,7 +612,7 @@ export function GmailPanel() {
               )}
             </div>
           )}
-          <p className="px-1 pt-1 text-[13px] text-muted">{g.canRead ? "For sorting, we keep the sender, subject and preview. AI (OpenAI) reads the mail our rules can’t sort." : "Joblessly can only send. It can’t read your inbox."}</p>
+          {connected && <p className="px-1 pt-1 text-[13px] text-muted">{g.canRead ? "For sorting, we keep the sender, subject and preview. AI (OpenAI) reads the mail our rules can’t sort." : "Joblessly can only send. It can’t read your inbox."}</p>}
         </div>
       )}
       {error && <p className="mt-4 text-[13px] font-medium" role="alert">{error.message}</p>}

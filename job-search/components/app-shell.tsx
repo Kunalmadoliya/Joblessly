@@ -267,17 +267,17 @@ function useSearchesLeft() {
 
 function Credits() {
   const s = useSearchesLeft();
-  if (!s) return <div className="tile h-[86px] rounded-xl" />;
+  if (!s) return <div className="tile h-[101px] rounded-xl" />;
   const out = !s.unlimited && s.left === 0;
   return (
     <Link href="/app/billing" className="tile block rounded-xl p-4">
-      <div className="flex items-baseline justify-between">
-        <span className="text-[13px] font-medium">Company searches</span>
-        <span className="tabular text-[13px] text-muted">
-          {s.unlimited ? <span className="font-semibold text-ink">Unlimited</span> : <><span className={cx("font-semibold", out ? "text-brand" : "text-ink")}>{s.left}</span> / {s.limit}</>}
-        </span>
-      </div>
-      <div className="well mt-3 h-2 overflow-hidden rounded-full">
+      {/* The name and the numbers get a line each: "150 of 150" doesn't fit beside the name in the sidebar. */}
+      <p className="text-[13px] leading-5 text-muted">Company searches</p>
+      <p className="tabular mt-0.5 flex items-baseline justify-between gap-2 leading-7">
+        <span className={cx("text-[18px] font-semibold tracking-[-0.01em]", out ? "text-brand" : "text-ink")}>{s.unlimited ? "Unlimited" : `${s.left} left`}</span>
+        {!s.unlimited && <span className="text-[13px] text-muted">{out ? "See plans" : `of ${s.limit}`}</span>}
+      </p>
+      <div className="well mt-2.5 h-1.5 overflow-hidden rounded-full">
         <motion.div
           className="gloss gloss-sky h-full origin-left rounded-full"
           initial={{ scaleX: 0 }}
@@ -285,7 +285,6 @@ function Credits() {
           transition={{ duration: 0.8, ease: EASE_OUT }}
         />
       </div>
-      {out && <p className="mt-2 text-[12px] text-muted">None left. See plans</p>}
     </Link>
   );
 }

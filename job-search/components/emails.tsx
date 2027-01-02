@@ -15,6 +15,7 @@ import type { SentRow } from "@/server/modules/inbox/inbox.repository";
 import type { listMail, openMail } from "@/server/modules/inbox/mailbox.service";
 import { decodeEntities, timeAgo } from "./format";
 import { GmailMark, useConnectGmail, useInboxSorting } from "./gmail";
+import { VerifiedBadge } from "./verified-badge";
 import { Segmented } from "./motion";
 import { Pager } from "./pager";
 import { Badge, Button, CompanyAvatar, FieldError, Label, PageHeader, TextLink, cx, inputCls, textareaCls, type BadgeVariant } from "./ui";
@@ -374,15 +375,14 @@ export function GmailPrompt({ inbox, canRead, canSend }: { inbox: boolean; canRe
         <span className="chip mx-auto grid size-14 place-items-center rounded-2xl"><GmailMark className="size-7" /></span>
         <h2 className="mt-5 text-[17px] font-semibold tracking-[-0.01em]">{canRead ? "Reply sorting is off" : canSend ? "Let Joblessly read replies" : "Connect your Gmail"}</h2>
         <p className="mt-1.5 text-[14px] text-muted">
-          {!INBOX_ACCESS || !inbox ? "Send from your own address. Replies come to your Gmail." : canRead ? "Turn it on to see company replies here." : canSend ? "You can send already. Allow inbox access to see company replies here." : "Send from your own address and see company replies here."}
+          {!inbox && !canSend ? <VerifiedBadge /> : !INBOX_ACCESS || !inbox ? "Send from your own address." : canRead ? "Turn it on to see company replies here." : "See company replies here."}
         </p>
         <Button className="mt-5 !h-11 !px-6" disabled={busy} onClick={() => (canRead ? sorting.mutate(true) : connect.mutate(inbox))}>
           {busy ? "One moment…" : canRead ? "Turn on" : canSend ? "Allow inbox access" : "Connect Gmail"}
         </Button>
-        <p className="mt-3 text-[12.5px] text-muted">Nothing is sent until you press Send.</p>
         {INBOX_ACCESS && inbox && (
-          <p className="mt-2 text-[12.5px] text-muted">
-            We read recent mail to find replies and job alerts, and OpenAI helps sort it. <TextLink href="/privacy">Privacy policy</TextLink>
+          <p className="mt-4 text-[12.5px] text-muted">
+            We read recent mail, and OpenAI helps sort it. <TextLink href="/privacy">Privacy policy</TextLink>
           </p>
         )}
       </div>

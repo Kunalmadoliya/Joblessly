@@ -147,7 +147,7 @@ export function Billing() {
               </div>
               <p className="tabular mt-3 flex items-baseline gap-1.5">
                 <span className="font-display text-[38px] font-semibold leading-none tracking-[-0.03em]">{p.priceLabel}</span>
-                {id !== "free" && <span className="text-[13px] text-muted">for 30 days</span>}
+                {id !== "free" && <span className="whitespace-nowrap text-[13px] text-muted">/ 30 days</span>}
               </p>
               <ul className="mt-6 flex-1 space-y-3 border-t border-line pt-5 text-[14px] leading-snug">
                 {planPoints(p).map((t) => (

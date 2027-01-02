@@ -470,7 +470,7 @@ function BoardStrip() {
   const { data } = usePipeline();
   const total = data?.length ?? 0;
   return (
-    <Panel title="Your companies" aside={<ChipLink href="/app/board">View board</ChipLink>}>
+    <Panel title="Your companies" aside={<ChipLink href="/app/board">Board</ChipLink>}>
       <ul className="space-y-2">
         {COLS.map((s) => {
           const n = data?.filter((r) => r.status === s).length ?? 0;
