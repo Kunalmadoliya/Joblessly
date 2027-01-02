@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkDraft, countWords, factIsGrounded, isStudentText, repairDraft, withoutStudentBits } from "@/server/modules/emails/draft-checks";
+import { checkDraft, countWords, factIsGrounded, isStudentText, repairDraft, withoutStudentBits, withSubjects } from "@/server/modules/emails/draft-checks";
 import { EMAIL_TEMPLATES } from "@/lib/email-style";
 import { buildDraftSystemPrompt, buildDraftUserMessage, draftInputText, firstSentences, type DraftContext } from "@/server/modules/emails/draft-prompt";
 
@@ -25,6 +25,7 @@ const ctx: DraftContext = {
   resumeAttached: true,
   language: "English",
   senderNotes: "",
+  mustInclude: [],
   style: { words: { min: 70, max: 120 }, greeting: "Hello Sir/Ma'am,", describe: "", learned: [], always: "", never: "" },
   rewrite: null,
 };
@@ -50,6 +51,17 @@ const good = {
   used_facts: ["Frontend intern at Corvid Labs", "built a booking app in React used by three clinics", "Tessera Health builds scheduling software for clinics"],
 };
 const facts = { name: ctx.candidate.name, phone: ctx.candidate.phone, inputs: draftInputText(ctx) };
+
+describe("withSubjects", () => {
+  it.each([
+    ["Won the 2026 hackathon", "Won the 2026 hackathon. I also write React.", "I won the 2026 hackathon. I also write React."],
+    ["Speaks Hindi and English", "Hello.\n\nSpeaks Hindi and English.", "Hello.\n\nI speak Hindi and English."],
+    ["Can join in 2 weeks", "My work: https://a.dev\n\nCan join in 2 weeks. Thank you.", "My work: https://a.dev\n\nI can join in 2 weeks. Thank you."],
+    ["Won the 2026 hackathon", "I won the 2026 hackathon.", "I won the 2026 hackathon."],
+    ["React is my main skill", "React is my main skill.", "React is my main skill."],
+    ["Attached a demo", "Attached is my resume.", "Attached is my resume."],
+  ])("%s in %j", (fact, text, fixed) => expect(withSubjects(text, [fact])).toBe(fixed));
+});
 
 describe("checkDraft", () => {
   it("passes a draft that follows every rule", () => {

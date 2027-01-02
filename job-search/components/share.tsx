@@ -1,20 +1,21 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { INVITE_IMAGE } from "@/lib/page-meta";
 import { SITE } from "@/lib/site";
-import { Button, Wordmark, cx } from "./ui";
+import { Button } from "./ui";
 
 export function ShareButton({ label = "Share Joblessly", tone = "outline", className }: { label?: string; tone?: "outline" | "inverse" | "ghost" | "solid"; className?: string }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const url = SITE.url;
+  const url = `${SITE.url}${SITE.invitePath}`;
   const text = SITE.shareText;
   const enc = encodeURIComponent;
   const targets = [
     { name: "WhatsApp", href: `https://wa.me/?text=${enc(`${text} ${url}`)}` },
     { name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}` },
-    { name: "X", href: `https://x.com/intent/post?text=${enc(text)}&url=${enc(url)}` },
     { name: "Telegram", href: `https://t.me/share/url?url=${enc(url)}&text=${enc(text)}` },
     { name: "Email", href: `mailto:?subject=${enc("Try Joblessly")}&body=${enc(`${text} ${url}`)}` },
   ];
@@ -55,12 +56,12 @@ export function ShareButton({ label = "Share Joblessly", tone = "outline", class
             }}
             onClose={() => setOpen(false)}
             onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-            className="rise m-auto w-[min(92vw,460px)] rounded-card bg-sheet p-0 text-ink"
+            className="rise m-auto w-[min(92vw,420px)] rounded-card bg-sheet p-0 text-ink"
             aria-labelledby="share-title"
           >
-            <div className="p-7">
+            <div className="p-6 max-sm:p-5">
               <div className="flex items-start justify-between gap-4">
-                <h2 id="share-title" className="display text-[32px]">
+                <h2 id="share-title" className="text-[21px] font-semibold leading-snug tracking-[-0.02em]">
                   Know someone job hunting?
                 </h2>
                 <form method="dialog">
@@ -69,30 +70,20 @@ export function ShareButton({ label = "Share Joblessly", tone = "outline", class
                   </button>
                 </form>
               </div>
-              <p className="mt-3 text-[15px] text-muted">Send them Joblessly. It&rsquo;s free to start.</p>
+              <p className="mt-1.5 text-[14px] text-muted">Send them Joblessly. It&rsquo;s free to start.</p>
 
-              <div className="mt-6 overflow-hidden rounded-[18px] border border-line">
-                <div className="flex aspect-[1200/630] flex-col justify-between bg-canvas p-5">
-                  <Wordmark className="text-[16px]" />
-                  <span className="display text-[30px]">AI took your first job?</span>
-                </div>
-                <p className="truncate px-4 py-2.5 text-[13px] text-muted">{url.replace(/^https?:\/\//, "")}</p>
-              </div>
+              <Image src={INVITE_IMAGE.url} alt={INVITE_IMAGE.alt} width={INVITE_IMAGE.width} height={INVITE_IMAGE.height} sizes="380px" className="mt-5 h-auto w-full rounded-xl border border-line" />
 
-              <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-5">
+              <div className="mt-4 grid grid-cols-2 gap-2">
                 {targets.map((t) => (
-                  <a key={t.name} href={t.href} target="_blank" rel="noreferrer" className="flex h-11 items-center justify-center rounded-full border border-line text-[13px] font-semibold transition-colors hover:border-ink">
+                  <a key={t.name} href={t.href} target="_blank" rel="noreferrer" className="chip flex h-11 items-center justify-center rounded-[10px] text-[14px] font-medium">
                     {t.name}
                   </a>
                 ))}
               </div>
-              <button
-                className={cx("mt-3 flex h-12 w-full items-center justify-between rounded-full border px-5 text-[14px] font-semibold transition-colors", copied ? "border-brand bg-brand text-on-brand" : "border-line hover:border-ink")}
-                onClick={copy}
-              >
-                <span className="truncate">{url.replace(/^https?:\/\//, "")}</span>
-                <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
-              </button>
+              <Button className="mt-2.5 h-11 w-full" onClick={copy}>
+                <span aria-live="polite">{copied ? "Copied" : "Copy invite link"}</span>
+              </Button>
             </div>
           </dialog>,
           document.body,

@@ -47,6 +47,22 @@ export async function latestMemories(userId: string, k: number, sources?: Memory
     .limit(k);
 }
 
+export async function memoriesByIds(userId: string, ids: string[]) {
+  if (!ids.length) return [];
+  return db
+    .select({ id: userMemories.id, content: userMemories.content, source: userMemories.source })
+    .from(userMemories)
+    .where(and(eq(userMemories.userId, userId), inArray(userMemories.id, ids)));
+}
+
+export async function memoriesByContent(userId: string, contents: string[]) {
+  if (!contents.length) return [];
+  return db
+    .select({ id: userMemories.id, content: userMemories.content, source: userMemories.source })
+    .from(userMemories)
+    .where(and(eq(userMemories.userId, userId), inArray(userMemories.content, contents)));
+}
+
 export async function deleteMemoryRow(userId: string, id: string) {
   await db.delete(userMemories).where(and(eq(userMemories.userId, userId), eq(userMemories.id, id)));
 }

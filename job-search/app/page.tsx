@@ -62,7 +62,7 @@ export default function Home() {
           inLanguage: "en-IN",
           description: SITE.description,
           url: SITE.url,
-          image: `${SITE.url}/opengraph-image`,
+          image: `${SITE.url}/og.png`,
           publisher: { "@id": org["@id"] },
           audience: { "@type": "Audience", audienceType: "Freshers, students, freelancers and career switchers in India" },
           offers: Object.values(PLANS).map((p) => ({ "@type": "Offer", name: p.name, price: p.pricePaise / 100, priceCurrency: "INR", availability: "https://schema.org/InStock", url: `${SITE.url}/pricing` })),

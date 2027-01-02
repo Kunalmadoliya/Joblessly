@@ -4,34 +4,26 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { api, type Jsonify } from "@/lib/client/api";
-import { keys, useEmail, useEmails, useGmail, useInbox, useProfile, type EmailDetail, type EmailListRow } from "@/lib/client/queries";
+import { keys, useEmail, useEmails, useGmail, useInbox, type EmailDetail, type EmailListRow } from "@/lib/client/queries";
 import type { InboxRow } from "@/lib/data";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
-import { sendInput } from "@/lib/validators";
 import type { SyncResult } from "@/server/modules/inbox/inbox-sync.service";
 import type { SentRow } from "@/server/modules/inbox/inbox.repository";
 import type { listMail, openMail } from "@/server/modules/inbox/mailbox.service";
 import { decodeEntities, timeAgo } from "./format";
-import { GmailMark, useConnectGmail, useInboxSorting } from "./gmail";
-import { VerifiedBadge } from "./verified-badge";
+import { DraftEditor, EMAIL_STATUS } from "./draft-editor";
+import { GmailPrompt } from "./gmail-prompt";
 import { Segmented } from "./motion";
 import { Pager } from "./pager";
-import { Badge, Button, CompanyAvatar, FieldError, Label, PageHeader, TextLink, cx, inputCls, textareaCls, type BadgeVariant } from "./ui";
+import { Badge, Button, CompanyAvatar, Label, PageHeader, TextLink, cx, inputCls, textareaCls, type BadgeVariant } from "./ui";
 
 const MailBody = dynamic(() => import("./mail-body"), { loading: () => <p className="text-muted">Opening…</p> });
 const MailFrame = dynamic(() => import("./mail-frame"), { loading: () => <p className="text-muted">Opening…</p> });
 
 type MailPage = Jsonify<Awaited<ReturnType<typeof listMail>>>;
 type FullMail = Jsonify<Awaited<ReturnType<typeof openMail>>>;
-
-export const EMAIL_STATUS: Record<EmailDetail["status"], { label: string; badge: BadgeVariant }> = {
-  draft: { label: "Draft", badge: "dashed" },
-  sending: { label: "Sending…", badge: "soft" },
-  sent: { label: "Sent", badge: "solid" },
-  failed: { label: "Not sent", badge: "outline" },
-};
 
 const OUTCOME: Record<string, { text: string; badge: BadgeVariant }> = {
   selected: { text: "Selected", badge: "solid" },
@@ -364,32 +356,6 @@ function Skeleton() {
   );
 }
 
-/** `inbox` is set where the page needs to read mail, not just send it. */
-export function GmailPrompt({ inbox, canRead, canSend }: { inbox: boolean; canRead: boolean; canSend: boolean }) {
-  const connect = useConnectGmail();
-  const sorting = useInboxSorting();
-  const busy = connect.isPending || sorting.isPending;
-  return (
-    <div className="grid place-items-center px-6 py-16 text-center lg:col-span-2">
-      <div className="max-w-[340px]">
-        <span className="chip mx-auto grid size-14 place-items-center rounded-2xl"><GmailMark className="size-7" /></span>
-        <h2 className="mt-5 text-[17px] font-semibold tracking-[-0.01em]">{canRead ? "Reply sorting is off" : canSend ? "Let Joblessly read replies" : "Connect your Gmail"}</h2>
-        <p className="mt-1.5 text-[14px] text-muted">
-          {!inbox && !canSend ? <VerifiedBadge /> : !INBOX_ACCESS || !inbox ? "Send from your own address." : canRead ? "Turn it on to see company replies here." : "See company replies here."}
-        </p>
-        <Button className="mt-5 !h-11 !px-6" disabled={busy} onClick={() => (canRead ? sorting.mutate(true) : connect.mutate(inbox))}>
-          {busy ? "One moment…" : canRead ? "Turn on" : canSend ? "Allow inbox access" : "Connect Gmail"}
-        </Button>
-        {INBOX_ACCESS && inbox && (
-          <p className="mt-4 text-[12.5px] text-muted">
-            We read recent mail, and OpenAI helps sort it. <TextLink href="/privacy">Privacy policy</TextLink>
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function PaneHeader({ name, title, meta, actions }: { name: string; title: string; meta: ReactNode; actions?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-start gap-3">
@@ -513,7 +479,7 @@ function OwnEmail({ id }: { id: string }) {
   const { data: email, error } = useEmail(id);
   if (error) return <p className="p-7 text-[14px] font-medium" role="alert">{error.message}</p>;
   if (!email) return <p className="p-7 text-[14px] text-muted">Opening…</p>;
-  if (email.status === "draft" || email.status === "failed") return <EmailEditor key={email.id} email={email} />;
+  if (email.status === "draft" || email.status === "failed") return <UnsentEmail key={email.id} email={email} />;
   return (
     <article className="p-5 md:p-7">
       <PaneHeader
@@ -527,114 +493,23 @@ function OwnEmail({ id }: { id: string }) {
   );
 }
 
-function EmailEditor({ email }: { email: Jsonify<EmailDetail> }) {
-  const qc = useQueryClient();
-  const gmail = useGmail();
-  const connect = useConnectGmail();
-  const resumeFile = useProfile().data?.resumeFile ?? null;
-  const [value, setValue] = useState({ toAddress: email.toAddress, subject: email.subject, body: email.body });
-  const [attach, setAttach] = useState(true);
-  const [errors, setErrors] = useState<Partial<Record<keyof typeof value, string>>>({});
-  const [saved, setSaved] = useState(false);
-  const dirty = value.toAddress !== email.toAddress || value.subject !== email.subject || value.body !== email.body;
-
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: keys.email(email.id) });
-    qc.invalidateQueries({ queryKey: keys.emails });
-    if (email.companyId) qc.invalidateQueries({ queryKey: keys.company(email.companyId) });
-  };
-  const check = () => {
-    const r = sendInput.safeParse(value);
-    if (r.success) return setErrors({}), true;
-    const next: typeof errors = {};
-    for (const i of r.error.issues) next[i.path[0] as keyof typeof value] ??= i.message;
-    setErrors(next);
-    return false;
-  };
-  const write = (json: typeof value) => api(`/api/emails/${email.id}`, { method: "PATCH", json });
-  const save = useMutation({
-    mutationFn: () => write(value),
-    onSuccess: () => {
-      setSaved(true);
-      refresh();
-    },
-  });
-  const send = useMutation({
-    mutationFn: async () => {
-      if (dirty) await write(value);
-      return api(`/api/emails/${email.id}/send`, { method: "POST", json: { ...value, attachResume: attach && resumeFile !== null } });
-    },
-    onSuccess: () => {
-      refresh();
-      qc.invalidateQueries({ queryKey: keys.usage });
-    },
-  });
-
-  // Opening another email closes this one, so keep whatever was typed.
-  const unsaved = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    unsaved.current = () => {
-      if (dirty && send.isIdle && !save.isPending && sendInput.safeParse(value).success) void write(value).then(refresh, () => undefined);
-    };
-  });
-  useEffect(() => () => unsaved.current(), []);
-
-  if (send.isSuccess)
+function UnsentEmail({ email }: { email: Jsonify<EmailDetail> }) {
+  const [sent, setSent] = useState(false);
+  if (sent)
     return (
       <div className="p-5 md:p-7" role="status">
         <h2 className="text-[16px] font-semibold">Sending from your Gmail</h2>
         <p className="mt-1 text-[14px] text-muted">It moves to Sent, and the company moves to Awaiting.</p>
       </div>
     );
-
-  const field = (name: keyof typeof value) => ({
-    id: name,
-    value: value[name],
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setSaved(false);
-      setValue((v) => ({ ...v, [name]: e.target.value }));
-    },
-  });
-
   return (
-    <form
-      className="space-y-4 p-5 md:p-7 lg:flex lg:h-full lg:min-h-[580px] lg:flex-col"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (check()) send.mutate();
-      }}
-    >
-      <PaneHeader name={email.companyName} title={email.companyName} meta={<TextLink href={`/app/companies/${email.companyId}`}>Open company</TextLink>} />
+    <div className="p-5 md:p-7">
+      <PaneHeader name={email.companyName} title={email.companyName} meta={email.companyId && <TextLink href={`/app/companies/${email.companyId}`}>Open company</TextLink>} />
       {email.status === "failed" && email.error && (
-        <p className="tile rounded-xl px-4 py-3 text-[13.5px]" role="alert"><span className="font-medium">This email wasn&rsquo;t sent.</span> {email.error}</p>
+        <p className="tile mt-4 rounded-xl px-4 py-3 text-[13.5px]" role="alert"><span className="font-medium">This email wasn&rsquo;t sent.</span> {email.error}</p>
       )}
-      <div>
-        <Label htmlFor="toAddress">To</Label>
-        <input className={inputCls} type="email" {...field("toAddress")} />
-        <FieldError>{errors.toAddress}</FieldError>
-      </div>
-      <div>
-        <Label htmlFor="subject">Subject</Label>
-        <input className={inputCls} {...field("subject")} />
-        <FieldError>{errors.subject}</FieldError>
-      </div>
-      <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
-        <Label htmlFor="body">Email</Label>
-        <textarea rows={11} className={cx(textareaCls, "!text-[16px] leading-relaxed lg:min-h-0 lg:flex-1 lg:resize-none")} {...field("body")} />
-        <FieldError>{errors.body}</FieldError>
-      </div>
-      <AttachResume file={resumeFile} checked={attach} onChange={setAttach} />
-      <div className="flex flex-wrap items-center gap-2">
-        {gmail.data && !gmail.data.canSend ? (
-          <Button type="button" disabled={connect.isPending} onClick={() => connect.mutate(false)}>Connect Gmail to send</Button>
-        ) : (
-          <Button type="submit" disabled={send.isPending}>{send.isPending ? "Sending…" : "Send from Gmail"}</Button>
-        )}
-        <Button type="button" tone="outline" disabled={!dirty || save.isPending || send.isPending} onClick={() => check() && save.mutate()}>{save.isPending ? "Saving…" : "Save draft"}</Button>
-        {saved && !dirty && <span className="text-[13px] text-muted" role="status">Saved</span>}
-      </div>
-    </form>
+      <DraftEditor draft={email} onSent={() => setSent(true)} className="mt-4" />
+    </div>
   );
 }
 
@@ -683,23 +558,5 @@ function Compose({ onDone }: { onDone: () => void }) {
         <Button type="button" tone="ghost" onClick={onDone}>Cancel</Button>
       </div>
     </form>
-  );
-}
-
-export function AttachResume({ file, checked, onChange }: { file: { name: string } | null; checked: boolean; onChange: (v: boolean) => void }) {
-  if (!file)
-    return (
-      <p className="text-[13px] text-muted">
-        <TextLink href="/app/settings">Upload your resume</TextLink> to attach it to emails.
-      </p>
-    );
-  return (
-    <label className="tile flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-[14px]">
-      <input type="checkbox" className="size-4 accent-[var(--color-brand)]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className="min-w-0 flex-1">
-        <span className="font-medium">Attach my resume</span>
-        <span className="block truncate text-[13px] text-muted">{file.name}</span>
-      </span>
-    </label>
   );
 }

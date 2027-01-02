@@ -9,7 +9,7 @@ import type { InboxRow, JobRow } from "@/lib/data";
 import { JOB_SITES, siteName } from "@/lib/job-sites";
 import type { openAlert } from "@/server/modules/autopilot/autopilot.service";
 import type { addJobSite, listJobSites } from "@/server/modules/autopilot/job-sites.service";
-import { GmailPrompt } from "./emails";
+import { GmailPrompt } from "./gmail-prompt";
 import { decodeEntities, timeAgo } from "./format";
 import { notifyError } from "./notify";
 import { BrandLoader } from "./brand-loader";

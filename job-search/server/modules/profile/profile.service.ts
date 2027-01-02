@@ -1,9 +1,11 @@
 import { findLatestParsedResume } from "@/server/modules/resume/resume.repository";
-import { findProfile, upsertProfile, type ProfileFields } from "./profile.repository";
+import { findUserName } from "@/server/modules/emails/emails.repository";
+import { findProfile, renameUser, upsertProfile, type ProfileFields } from "./profile.repository";
 
 export async function getProfile(userId: string) {
-  const [p, file] = await Promise.all([findProfile(userId), findLatestParsedResume(userId)]);
+  const [p, file, name] = await Promise.all([findProfile(userId), findLatestParsedResume(userId), findUserName(userId)]);
   return {
+    name,
     headline: p?.headline ?? "",
     resumeText: p?.resumeText ?? "",
     targetRoles: p?.targetRoles ?? "",
@@ -20,7 +22,8 @@ export async function getProfile(userId: string) {
   };
 }
 
-export async function updateProfile(userId: string, input: Partial<ProfileFields>) {
+export async function updateProfile(userId: string, { name, ...input }: Partial<ProfileFields> & { name?: string }) {
+  if (name) await renameUser(userId, name);
   await upsertProfile(userId, input);
 }
 

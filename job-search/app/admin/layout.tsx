@@ -23,7 +23,7 @@ async function Gate({ children }: { children: React.ReactNode }) {
   if (!user) redirect("/sign-in?next=/admin");
   if (!isAdminEmail(user.email)) notFound();
   return (
-    <Providers>
+    <Providers user={{ name: user.name, email: user.email }} seed={[]}>
       <div className="flex flex-1 flex-col">
         <header className="border-b border-line bg-sheet">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5">

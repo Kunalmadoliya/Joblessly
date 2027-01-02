@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { PLANS } from "@/lib/billing/plans";
 import { api } from "@/lib/client/api";
 import { keys, useWritingStyle } from "@/lib/client/queries";
-import { EMAIL_TEMPLATES, emailStyleInput, TEMPLATE_IDS, type EmailStyle, type TemplateId } from "@/lib/email-style";
+import { EMAIL_TEMPLATES, TEMPLATE_IDS, type EmailStyle, type TemplateId } from "@/lib/email-style";
+import { emailStyleInput } from "@/lib/validators";
 import { Button, ButtonLink, Empty, FieldError, Label, Panel, cx, inputCls, textareaCls } from "./ui";
 
 type TextField = Exclude<keyof EmailStyle, "template" | "learnFromSent">;

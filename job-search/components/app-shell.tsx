@@ -23,6 +23,7 @@ const icon = (d: ReactNode) => (
 
 const NAV = [
   { href: "/app", label: "Home", icon: icon(<><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" /></>) },
+  { href: "/app/companies", label: "Companies", icon: icon(<path d="M4.5 20V6.5L13 4v16M13 9.5l6.5 2V20M3 20h18M7.5 9.5h2M7.5 13h2M7.5 16.5h2M16 14h.5M16 17h.5" />) },
   { href: "/app/board", label: "Board", icon: icon(<><rect x="3.5" y="4" width="5" height="16" rx="1.5" /><rect x="9.5" y="4" width="5" height="11" rx="1.5" /><rect x="15.5" y="4" width="5" height="7" rx="1.5" /></>) },
   { href: "/app/emails", label: "Emails", icon: icon(<><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="m4.5 7.5 7.5 6 7.5-6" /></>) },
   ...(INBOX_ACCESS ? [{ href: "/app/alerts", label: "Job Alert Autopilot", icon: icon(<><rect x="3.5" y="7.5" width="17" height="12" rx="2.5" /><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M12.8 10l-2.3 3.6h3L11.2 17" /></>) }] : []),
@@ -50,7 +51,7 @@ export function AppShell({ user, isAdmin, startCompact, children }: { user: User
     setCompact(!compact);
   };
   const nav = isAdmin ? [...NAV, ...ADMIN] : NAV;
-  const isActive = (href: string) => (href === "/app" ? path === "/app" || path.startsWith("/app/companies") : path.startsWith(href));
+  const isActive = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
 
   return (
     <MotionRoot>

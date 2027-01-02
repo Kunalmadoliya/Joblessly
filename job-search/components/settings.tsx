@@ -4,14 +4,17 @@ import { BrandLoader } from "./brand-loader";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { useSession } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { useUser } from "@/lib/client/user";
 import { api } from "@/lib/client/api";
+import { buildClosing, extraSignature, SIGN_OFF } from "@/lib/email-closing";
+import { EMAIL_TEMPLATES } from "@/lib/email-style";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 import { DisconnectDialog, GmailMark, useConnectGmail, useInboxSorting } from "./gmail";
 import { VerifiedBadge } from "./verified-badge";
-import { keys, useGmail, useMemories, useProfile, type CandidateType, type Profile, type ProfileFields } from "@/lib/client/queries";
+import { keys, useGmail, useMemories, useProfile, useWritingStyle, type CandidateType, type Profile, type ProfileFields } from "@/lib/client/queries";
 import { confirmResume, ResumeNeedsConfirmation, uploadResume } from "@/lib/client/resume-upload";
 import { timeAgo } from "./format";
 import { profileFormInput } from "@/lib/validators";
@@ -26,6 +29,7 @@ export function Settings() {
 }
 
 const fieldsOf = (p: Profile): ProfileFields => ({
+  name: p.name,
   headline: p.headline,
   resumeText: p.resumeText,
   targetRoles: p.targetRoles,
@@ -191,15 +195,16 @@ function StartProfile({ resume, onManual }: { resume: ResumeUpload; onManual: ()
 }
 
 function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: ResumeUpload; onEdit: () => void }) {
-  const { data: session } = useSession();
+  const { email } = useUser();
   const memories = useMemories().data?.length ?? 0;
-  const name = session?.user.name ?? "";
+  const closing = useClosing(profile);
+  const name = profile.name;
   const roles = splitRoles(profile.targetRoles);
   const checks = [
     { done: !!profile.headline, label: "Headline" },
     { done: roles.length > 0, label: "Roles you want" },
     { done: !!profile.resumeText, label: "Resume" },
-    { done: !!profile.signature, label: "Email sign-off" },
+    { done: !!profile.phone.trim(), label: "Phone number" },
     { done: memories >= 3, label: "3 facts AI remembers" },
   ];
   const actions = (
@@ -228,7 +233,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
           <div className="mt-4 grid grid-cols-2 gap-2 sm:hidden">{actions}</div>
           <div className="tile mt-5 max-sm:mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 rounded-xl p-4 md:p-5">
             <div className="flex min-w-0 flex-wrap gap-2 text-[12.5px] text-muted max-sm:w-full max-sm:flex-col max-sm:flex-nowrap max-sm:gap-1 max-sm:text-[14px]">
-              {session?.user.email && <Chip>{session.user.email}</Chip>}
+              <Chip>{email}</Chip>
               <Chip>Follow up after {profile.followUpDays} {profile.followUpDays === 1 ? "day" : "days"}</Chip>
               {profile.updatedAt && <Chip>Updated {timeAgo(profile.updatedAt)}</Chip>}
             </div>
@@ -241,7 +246,7 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
                 <motion.div className={cx("gloss h-full origin-left rounded-full", score === 100 ? "gloss-mint" : "gloss-sky")} initial={{ scaleX: 0 }} animate={{ scaleX: score / 100 }} transition={{ duration: 0.7, ease: EASE_OUT }} />
               </div>
               <p className="mt-2 truncate text-[12.5px] text-muted">
-                {score === 100 ? "All set for great drafts." : `Add: ${checks.filter((c) => !c.done).map((c) => c.label.toLowerCase()).join(", ")}`}
+                {score === 100 ? "All set for great drafts." : `Add: ${checks.filter((c) => !c.done).map((c) => c.label.charAt(0).toLowerCase() + c.label.slice(1)).join(", ")}`}
               </p>
             </div>
           </div>
@@ -269,17 +274,22 @@ function ProfileView({ profile, resume, onEdit }: { profile: Profile; resume: Re
             )}
           </Panel>
           <Panel title="How your emails end" aside={<button className="font-medium text-brand hover:underline max-lg:-m-2 max-lg:p-3 max-lg:text-[14px]" onClick={onEdit}>Edit</button>}>
-            {profile.signature ? (
-              <p className="whitespace-pre-line border-l-2 border-brand/40 pl-4 text-[14px] leading-relaxed text-ink-soft">{profile.signature}</p>
-            ) : (
-              <Empty>Not set. Emails end with your name.</Empty>
-            )}
+            <p className="whitespace-pre-line border-l-2 border-brand/40 pl-4 text-[14px] leading-relaxed text-ink-soft [overflow-wrap:anywhere]">{closing}</p>
+            {oneWord(name) && <p className="mt-3 text-[13px] text-muted">Only your first name is saved. <button className="font-medium text-brand hover:underline" onClick={onEdit}>Add your surname</button></p>}
           </Panel>
       </div>
       <WritingStyle />
       <Memories />
     </div>
   );
+}
+
+const oneWord = (name: string) => name.trim() !== "" && !/\s/.test(name.trim());
+
+/** The end of every email, built the same way the server builds it. */
+function useClosing({ name, phone, signature }: Pick<ProfileFields, "name" | "phone" | "signature">) {
+  const style = useWritingStyle().data?.style;
+  return buildClosing({ signOff: style?.signOff ?? "", defaultSignOff: EMAIL_TEMPLATES[style?.template ?? "simple"].signOff, signature, name, phone });
 }
 
 const splitRoles = (s: string) => s.split(/[,\n]/).map((r) => r.trim()).filter(Boolean);
@@ -382,19 +392,37 @@ function Section({ title, hint, children }: { title: string; hint: string; child
   );
 }
 
+function ClosingPreview(fields: Pick<ProfileFields, "name" | "phone" | "signature">) {
+  const closing = useClosing(fields);
+  return (
+    <div className="tile rounded-xl p-4">
+      <p className="text-[13px] font-medium text-muted">How it looks</p>
+      <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed [overflow-wrap:anywhere]">{closing}</p>
+    </div>
+  );
+}
+
 function ProfileForm({ initial, onDone }: { initial: ProfileFields; onDone: (saved: boolean) => void }) {
   const qc = useQueryClient();
+  const router = useRouter();
+  const firstLine = initial.signature.trim().split("\n")[0].trim();
+  const signOff = SIGN_OFF.test(firstLine) ? `${firstLine}\n` : "";
   const form = useForm({
-    defaultValues: initial,
+    // Name and phone have their own fields, so an older sign-off that repeats them is shown without them.
+    defaultValues: { ...initial, signature: extraSignature(initial.signature, initial.name) },
     validators: { onSubmit: profileFormInput },
     onSubmit: async ({ value }) => {
-      await api("/api/profile", { method: "PUT", json: value });
+      await api("/api/profile", { method: "PUT", json: { ...value, signature: `${signOff}${value.signature.trim()}`.trim() } });
       await qc.invalidateQueries({ queryKey: keys.profile });
+      if (value.name.trim() !== initial.name) {
+        await authClient.getSession({ query: { disableCookieCache: true } });
+        router.refresh();
+      }
       onDone(true);
     },
   });
 
-  const text = (name: "headline" | "targetRoles" | "phone" | "city" | "currentRole" | "portfolioUrl" | "skills", label: string, placeholder: string) => (
+  const text = (name: "name" | "headline" | "targetRoles" | "phone" | "city" | "currentRole" | "portfolioUrl" | "skills", label: string, placeholder: string) => (
     <form.Field name={name}>
       {(f) => (
         <div>
@@ -416,6 +444,10 @@ function ProfileForm({ initial, onDone }: { initial: ProfileFields; onDone: (sav
       }}
     >
       <Section title="About you" hint="One line each.">
+        {text("name", "Full name", "Riya Sharma")}
+        <form.Subscribe selector={(s) => s.values.name}>
+          {(name) => (oneWord(name) ? <p className="!mt-1.5 text-[13px] text-muted">Add your surname too. Emails use your full name.</p> : null)}
+        </form.Subscribe>
         {text("headline", "Headline", "Backend developer, 2 years, Node.js and Postgres")}
         {text("targetRoles", "Roles you want", "Backend engineer, SDE 1, platform engineer")}
       </Section>
@@ -451,15 +483,19 @@ function ProfileForm({ initial, onDone }: { initial: ProfileFields; onDone: (sav
           )}
         </form.Field>
       </Section>
-      <Section title="Emails" hint="Your sign-off, and when to follow up.">
+      <Section title="Emails" hint="How they end, and when to follow up.">
         <form.Field name="signature">
           {(f) => (
             <div>
-              <Label htmlFor="sig">Email signature</Label>
-              <textarea id="sig" rows={3} className={textareaCls} placeholder={"Your name\nYour phone number\nlinkedin.com/in/you"} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
+              <Label htmlFor="sig">One more line, if you want</Label>
+              <textarea id="sig" rows={2} className={textareaCls} placeholder="linkedin.com/in/you" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
+              <p className="mt-1 text-[12.5px] text-muted">Your name and phone are added for you, once.</p>
             </div>
           )}
         </form.Field>
+        <form.Subscribe selector={(s) => s.values}>
+          {(v) => <ClosingPreview name={v.name} phone={v.phone} signature={`${signOff}${v.signature}`} />}
+        </form.Subscribe>
         <form.Field name="followUpDays">
           {(f) => (
             <div>
@@ -516,7 +552,7 @@ function Memories() {
   const shown = all ? matching : matching.slice(0, 6);
 
   return (
-    <Panel title="What AI remembers" description="Facts used in your emails. Remove anything wrong.">
+    <Panel id="facts" className="scroll-mt-24" title="What AI remembers" description="Facts used in your emails. Remove anything wrong.">
       <form
         className="flex max-w-2xl gap-2"
         onSubmit={(e) => {

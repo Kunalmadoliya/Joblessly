@@ -5,6 +5,8 @@ import {
   deleteMemoryRow,
   insertMemories,
   latestMemories,
+  memoriesByContent,
+  memoriesByIds,
   nearestMemories,
   pruneMemories,
   type MemorySource,
@@ -29,7 +31,34 @@ export async function remember(userId: string, items: { content: string; source:
 
 export const forgetSource = (userId: string, source: MemorySource) => deleteMemoriesFrom(userId, source);
 
-export const CANDIDATE_FACT_SOURCES: MemorySource[] = ["resume", "manual"];
+const OWN_FACTS = 3;
+const FACTS_PER_EMAIL = 4;
+
+export type EmailFacts = {
+  /** Picked by the user, or added by them. The email has to say these. */
+  must: string[];
+  /** From the resume, closest to the company. AI may use them. */
+  others: string[];
+};
+
+/**
+ * The facts for a new email. What the user wrote themselves comes first: they added it because they want it said.
+ * The resume fills the places that are left.
+ */
+export async function factsForEmail(userId: string, about: string, pickedIds?: string[]): Promise<EmailFacts> {
+  const must = pickedIds ? (await memoriesByIds(userId, pickedIds)).map((m) => m.content) : (await latestMemories(userId, OWN_FACTS, ["manual"])).map((m) => m.content);
+  const left = FACTS_PER_EMAIL - must.length;
+  const others = left > 0 ? await recall(userId, about, left, ["resume"]).catch(() => []) : [];
+  return { must, others };
+}
+
+/** For a rewrite: the picked facts, or the user's own facts that are already in the email. */
+export async function factsForRewrite(userId: string, inEmail: string[], pickedIds?: string[]): Promise<{ must: string[]; dropped: string[] }> {
+  const inside = await memoriesByContent(userId, inEmail);
+  if (!pickedIds) return { must: inside.filter((m) => m.source === "manual").map((m) => m.content), dropped: [] };
+  const must = (await memoriesByIds(userId, pickedIds)).map((m) => m.content);
+  return { must, dropped: inside.map((m) => m.content).filter((f) => !must.includes(f)) };
+}
 
 export async function recall(userId: string, query: string, k = 8, sources?: MemorySource[]): Promise<string[]> {
   const vector = query.trim() ? await embed(query).catch(() => null) : null;

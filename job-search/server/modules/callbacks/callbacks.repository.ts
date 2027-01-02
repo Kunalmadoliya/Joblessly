@@ -1,6 +1,7 @@
-import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lte } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { callbacks, companies, contacts, pipelineEntries } from "@/lib/db/schema";
+import { callbacks, companies, pipelineEntries } from "@/lib/db/schema";
+import { reachOf } from "@/server/modules/companies/companies.repository";
 
 export type CallbackRowDb = typeof callbacks.$inferSelect;
 
@@ -67,15 +68,11 @@ export async function findEntryCompany(userId: string, entryId: string) {
 }
 
 export async function findBestPhone(companyId: string) {
-  const row = await db.query.contacts.findFirst({
-    where: and(eq(contacts.companyId, companyId), eq(contacts.kind, "phone")),
-    orderBy: (c, { desc }) => [desc(c.confidence)],
-  });
-  return row?.value ?? null;
+  return (await reachOf([companyId])).get(companyId)?.phone ?? null;
 }
 
 export async function listPendingCallbacks(userId: string) {
-  return db
+  const rows = await db
     .select({
       id: callbacks.id,
       dueAt: callbacks.dueAt,
@@ -83,7 +80,6 @@ export async function listPendingCallbacks(userId: string) {
       attempt: callbacks.attempt,
       entryId: callbacks.entryId,
       company: { id: companies.id, name: companies.name },
-      phone: sql<string | null>`(select c.value from contacts c where c.company_id = ${companies.id} and c.kind = 'phone' order by c.confidence desc limit 1)`,
     })
     .from(callbacks)
     .innerJoin(pipelineEntries, eq(pipelineEntries.id, callbacks.entryId))
@@ -91,5 +87,7 @@ export async function listPendingCallbacks(userId: string) {
     .where(and(eq(callbacks.userId, userId), eq(callbacks.status, "pending")))
     .orderBy(asc(callbacks.dueAt))
     .limit(50);
+  const reach = await reachOf(rows.map((r) => r.company.id));
+  return rows.map((r) => ({ ...r, phone: reach.get(r.company.id)?.phone ?? null }));
 }
 export type CallbackRow = Awaited<ReturnType<typeof listPendingCallbacks>>[number];

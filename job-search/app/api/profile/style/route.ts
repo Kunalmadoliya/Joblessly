@@ -1,5 +1,5 @@
 import { authed, parseJson } from "@/lib/api";
-import { emailStyleInput } from "@/lib/email-style";
+import { emailStyleInput } from "@/lib/validators";
 import { getWritingStyle, saveWritingStyle } from "@/server/modules/emails/style.service";
 
 export const GET = authed(async ({ user }) => getWritingStyle(user.id));

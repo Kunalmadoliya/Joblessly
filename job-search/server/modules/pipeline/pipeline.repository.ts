@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { activities, companies, contacts, pipelineEntries, userProfiles } from "@/lib/db/schema";
+import { reachOf } from "@/server/modules/companies/companies.repository";
 
 export type EntryRow = typeof pipelineEntries.$inferSelect;
 export type ActivityKind = (typeof activities.$inferInsert)["kind"];
@@ -48,7 +49,7 @@ export async function findFollowUpDays(userId: string) {
 }
 
 export async function listBoard(userId: string) {
-  return db
+  const rows = await db
     .select({
       id: pipelineEntries.id,
       status: pipelineEntries.status,
@@ -63,5 +64,11 @@ export async function listBoard(userId: string) {
     .leftJoin(contacts, eq(contacts.id, pipelineEntries.contactId))
     .where(eq(pipelineEntries.userId, userId))
     .orderBy(desc(pipelineEntries.updatedAt));
+  const reach = await reachOf(rows.filter((r) => r.contact?.kind === "phone").map((r) => r.company.id));
+  return rows.map((r) => {
+    const own = reach.get(r.company.id);
+    if (r.contact?.kind !== "phone" || !own?.phone || own.numbers.includes(r.contact.value)) return r;
+    return { ...r, contact: { ...r.contact, value: own.phone } };
+  });
 }
 export type PipelineRow = Awaited<ReturnType<typeof listBoard>>[number];

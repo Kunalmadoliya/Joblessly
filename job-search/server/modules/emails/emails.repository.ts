@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { companies, emails, user } from "@/lib/db/schema";
+import { companies, emails, user, userProfiles } from "@/lib/db/schema";
+import { fullName } from "@/lib/email-closing";
 
 export type EmailRow = typeof emails.$inferSelect;
 export type CompanyEmailRow = EmailRow & { companyId: string };
@@ -9,6 +10,9 @@ export const hasCompany = (e: EmailRow): e is CompanyEmailRow => e.companyId !==
 export async function findEmail(userId: string, id: string): Promise<EmailRow | null> {
   return (await db.query.emails.findFirst({ where: and(eq(emails.id, id), eq(emails.userId, userId)) })) ?? null;
 }
+
+const UNSENT = ["draft", "failed"] as const;
+export const isUnsent = (e: Pick<EmailRow, "status">) => e.status === "draft" || e.status === "failed";
 
 export async function findOpenDraft(userId: string, companyId: string, toAddress: string) {
   return (
@@ -22,7 +26,7 @@ export async function claimFreeRegeneration(userId: string, emailId: string, fre
   const rows = await db
     .update(emails)
     .set({ regenerations: sql`${emails.regenerations} + 1` })
-    .where(and(eq(emails.id, emailId), eq(emails.userId, userId), eq(emails.status, "draft"), lt(emails.regenerations, freeLimit)))
+    .where(and(eq(emails.id, emailId), eq(emails.userId, userId), inArray(emails.status, UNSENT), lt(emails.regenerations, freeLimit)))
     .returning({ id: emails.id });
   return rows.length > 0;
 }
@@ -34,11 +38,23 @@ export async function returnFreeRegeneration(userId: string, emailId: string) {
     .where(and(eq(emails.id, emailId), eq(emails.userId, userId)));
 }
 
+type DraftContent = { subject: string; body: string; usedFacts?: string[]; skippedBecauseMissing?: string[] };
+
+/** Null when the email was sent, or is being sent, while AI was writing. */
+export async function rewriteEmail(userId: string, id: string, content: DraftContent) {
+  const [row] = await db
+    .update(emails)
+    .set({ ...content, aiBody: content.body })
+    .where(and(eq(emails.id, id), eq(emails.userId, userId), inArray(emails.status, UNSENT)))
+    .returning();
+  return row ?? null;
+}
+
 export async function upsertDraft(
   userId: string,
   companyId: string,
   toAddress: string,
-  content: { subject: string; body: string; usedFacts?: string[]; skippedBecauseMissing?: string[]; kind?: "manual" | "autopilot" },
+  content: DraftContent & { kind?: "manual" | "autopilot" },
 ) {
   const existing = await db.query.emails.findFirst({
     where: and(eq(emails.userId, userId), eq(emails.companyId, companyId), eq(emails.toAddress, toAddress), eq(emails.status, "draft")),
@@ -117,7 +133,7 @@ export async function listEmails(userId: string, limit = 300) {
 
 export async function findEmailDetail(userId: string, id: string) {
   const [row] = await db
-    .select({ ...listColumns, body: emails.body, gmailThreadId: emails.gmailThreadId, createdAt: emails.createdAt })
+    .select({ ...listColumns, body: emails.body, usedFacts: emails.usedFacts, gmailThreadId: emails.gmailThreadId, createdAt: emails.createdAt })
     .from(emails)
     .leftJoin(companies, eq(companies.id, emails.companyId))
     .where(and(eq(emails.id, id), eq(emails.userId, userId)));
@@ -128,12 +144,17 @@ export async function updateUnsent(userId: string, id: string, content: { toAddr
   const rows = await db
     .update(emails)
     .set(content)
-    .where(and(eq(emails.id, id), eq(emails.userId, userId), inArray(emails.status, ["draft", "failed"])))
+    .where(and(eq(emails.id, id), eq(emails.userId, userId), inArray(emails.status, UNSENT)))
     .returning({ id: emails.id });
   return rows.length > 0;
 }
 
+/** The user's full name, the one every email uses. */
 export async function findUserName(userId: string) {
-  const row = await db.query.user.findFirst({ where: eq(user.id, userId), columns: { name: true } });
-  return row?.name ?? "";
+  const [row] = await db
+    .select({ name: user.name, signature: userProfiles.signature })
+    .from(user)
+    .leftJoin(userProfiles, eq(userProfiles.userId, user.id))
+    .where(eq(user.id, userId));
+  return fullName(row?.name ?? "", row?.signature ?? "");
 }

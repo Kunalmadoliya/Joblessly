@@ -4,6 +4,7 @@ import { MutationCache, QueryClient, QueryClientProvider, useQueryClient } from 
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/client/api";
 import { keys } from "@/lib/client/queries";
+import { UserContext, type AppUser } from "@/lib/client/user";
 import type { TimedEvent } from "@/server/realtime/events";
 import { AppToaster, notifyError } from "./notify";
 
@@ -13,7 +14,7 @@ const ToastContext = createContext<ToastApi>({ toasts: [], dismiss: () => undefi
 export const useToasts = () => use(ToastContext);
 
 const INVALIDATE: Record<TimedEvent["type"], (e: TimedEvent) => readonly (readonly string[])[]> = {
-  "crawl.progress": (e) => [keys.jobs, ...(e.type === "crawl.progress" && e.status === "done" ? [keys.pipeline] : []), ...(e.type === "crawl.progress" && e.companyId ? [keys.company(e.companyId)] : [])],
+  "crawl.progress": (e) => [keys.jobs, ...(e.type === "crawl.progress" && e.status === "done" ? [keys.pipeline, keys.companies] : []), ...(e.type === "crawl.progress" && e.companyId ? [keys.company(e.companyId)] : [])],
   "contacts.found": (e) => (e.type === "contacts.found" ? [keys.company(e.companyId)] : []),
   "company.enriched": (e) => (e.type === "company.enriched" ? [keys.company(e.companyId)] : []),
   "email.sent": (e) => [keys.pipeline, keys.usage, keys.emails, keys.sent, ...(e.type === "email.sent" ? [keys.company(e.companyId), keys.email(e.emailId)] : [])],
@@ -22,17 +23,20 @@ const INVALIDATE: Record<TimedEvent["type"], (e: TimedEvent) => readonly (readon
   "reply.received": (e) => [keys.pipeline, ["inbox"], ...(e.type === "reply.received" ? [keys.company(e.companyId)] : [])],
   "autopilot.job_ready": () => [["autopilot"]],
   "inbox.synced": () => [["inbox"], keys.gmail],
-  "pipeline.changed": () => [keys.pipeline, ["company"]],
+  "pipeline.changed": () => [keys.pipeline, keys.companies, ["company"]],
   "followup.due": () => [keys.pipeline],
   "callback.due": () => [keys.callbacks, ["company"]],
 };
 
 /** Every failed action shows a pop-up. Forms and dialogs that show the reason in place opt out with `meta: { inline: true }`. */
-const newClient = () =>
-  new QueryClient({
+const newClient = (seed: Seed) => {
+  const client = new QueryClient({
     defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: retryOnce } },
     mutationCache: new MutationCache({ onError: (err, _vars, _result, mutation) => (mutation.meta?.inline ? undefined : notifyError(err)) }),
   });
+  for (const [key, data] of seed) client.setQueryData(key, data);
+  return client;
+};
 
 const retryOnce = (failures: number, err: unknown) => failures < 1 && !(err instanceof ApiError && err.status < 500);
 
@@ -51,8 +55,11 @@ function Live({ onCallback }: { onCallback: (e: CallbackDue) => void }) {
   return null;
 }
 
-export function Providers({ children }: { children: ReactNode }) {
-  const [client] = useState(newClient);
+/** What the server loaded with the page, by query key. */
+export type Seed = [key: readonly string[], data: unknown][];
+
+export function Providers({ user, seed, children }: { user: AppUser; seed: Seed; children: ReactNode }) {
+  const [client] = useState(() => newClient(seed));
   const [toasts, setToasts] = useState<CallbackDue[]>([]);
   const [onCallback] = useState(() => (e: CallbackDue) => {
     setToasts((t) => [e, ...t.filter((x) => x.callbackId !== e.callbackId)].slice(0, 3));
@@ -64,11 +71,13 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={client}>
-      <ToastContext value={{ toasts, dismiss }}>
-        <Live onCallback={onCallback} />
-        {children}
-        <AppToaster />
-      </ToastContext>
+      <UserContext value={user}>
+        <ToastContext value={{ toasts, dismiss }}>
+          <Live onCallback={onCallback} />
+          {children}
+          <AppToaster />
+        </ToastContext>
+      </UserContext>
     </QueryClientProvider>
   );
 }

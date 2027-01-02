@@ -1,0 +1,16 @@
+@import "./loader-scene.css";
+
+.loader-scene {
+  --st-stairs: #e4eaf1;
+  --st-riser: #cbd5df;
+  --st-tread: #8a99a9;
+  --st-shoe: #55606b;
+  mask-image: linear-gradient(90deg, #0000, #000 22%, #000 78%, #0000), linear-gradient(#0000, #000 8%, #000 70%, #0000);
+  mask-composite: intersect;
+}
+html.dark .loader-scene {
+  --st-stairs: #1f262e;
+  --st-riser: #333e49;
+  --st-tread: #6b7987;
+  --st-shoe: #8a97a3;
+}

@@ -1,6 +1,5 @@
 "use client";
 
-import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   createColumnHelper,
@@ -18,18 +17,16 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CompanyDetail } from "@/lib/data";
 import { api, type Jsonify } from "@/lib/client/api";
-import { runAndWait } from "@/lib/client/runs";
-import { keys, useCallbackAction, useCallbacks, useCompany, useGmail, useMoveEntry, useProfile, useWebSearch, useWritingStyle } from "@/lib/client/queries";
-import { ADJUSTMENT, ADJUSTMENTS, EMAIL_TEMPLATES, type Adjustment } from "@/lib/email-style";
-import { sendInput } from "@/lib/validators";
-import { CALLBACK_CHOICES, clock, formatPhone, timeAgo, timeUntil } from "./format";
+import { keys, useCallbackAction, useCallbacks, useCompany, useMoveEntry, useProfile, useWebSearch, useWritingStyle } from "@/lib/client/queries";
+import { EMAIL_TEMPLATES } from "@/lib/email-style";
+import { CALLBACK_CHOICES, clock, formatPhone, phoneKind, timeAgo, timeUntil } from "./format";
 import { GoogleLinks } from "./google-links";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { EASE_OUT, Segmented, SPRING } from "./motion";
 import { BrandLoader } from "./brand-loader";
 import { CompanyAbout } from "./company-about";
-import { AttachResume, EMAIL_STATUS } from "./emails";
-import { notifyError } from "./notify";
+import { DraftEditor, EMAIL_STATUS, type EditableDraft } from "./draft-editor";
+import { askForDraft, FactPicker, useFactPicker } from "./draft-tools";
 import { AnchorButton, Badge, Button, ButtonLink, Card, Empty, FieldError, Label, PageHeader, Panel, STATUS_UI, TextLink, cx, inputCls, textareaCls } from "./ui";
 
 type Contact = Jsonify<CompanyDetail["contacts"][number]>;
@@ -112,7 +109,7 @@ export function CompanyView() {
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.26, ease: EASE_OUT }}
           >
-            <Composer companyId={company.id} to={composeTo} guess={guessNote(composeTo)} onPick={setComposeTo} role={role} onClearRole={() => setRole(null)} onClose={() => setComposeTo(null)} />
+            <Composer companyId={company.id} to={composeTo} saved={emails.find((e) => e.status === "draft" && e.toAddress === composeTo) ?? null} guess={guessNote(composeTo)} onPick={setComposeTo} role={role} onClearRole={() => setRole(null)} onClose={() => setComposeTo(null)} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -146,13 +143,9 @@ export function CompanyView() {
   );
 }
 
-function phoneKind(v: string) {
-  if (/^\+91[6-9]\d{9}$/.test(v)) return "Mobile";
-  if (/^\+91(1800|1860)/.test(v)) return "Toll-free";
-  if (v.startsWith("+91")) return "Office line";
-  return "International";
-}
-const phoneRank = (v: string) => ({ Mobile: 0, "Office line": 1, "Toll-free": 2, International: 3 })[phoneKind(v)];
+/** Indian mobiles are the cheapest to ring and the likeliest to be picked up. */
+const phoneRank = (v: string) => (v.startsWith("+91") ? { mobile: 0, "office line": 1, "toll-free": 2 }[phoneKind(v) ?? "office line"] : 3);
+const phoneAbout = (r: Contact) => [r.country ?? "Other country", phoneKind(r.value)].filter(Boolean).join(", ");
 
 const onDomain = (url: string | null, domain: string) => {
   if (!url) return false;
@@ -244,12 +237,11 @@ function PhoneList({ rows, reading, domain }: { rows: Contact[]; reading: boolea
   return (
     <ul className="@container divide-y divide-line border-y border-line">
       {rows.map((r) => {
-        const kind = phoneKind(r.value);
         return (
           <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
             <div className="min-w-0 flex-1">
               <p className="tabular text-[16px] font-medium">{formatPhone(r.value)}</p>
-              <About r={r} domain={domain} kind={kind} />
+              <About r={r} domain={domain} kind={phoneAbout(r)} />
             </div>
             <AnchorButton href={`tel:${r.value}`}>Call</AnchorButton>
           </li>
@@ -450,6 +442,7 @@ function ResumeFirst({ companyId, to, role, onClose }: Pick<ComposerProps, "comp
 type ComposerProps = {
   companyId: string;
   to: string;
+  saved: EditableDraft | null;
   guess: { better: string | null } | null;
   onPick: (to: string) => void;
   role: string | null;
@@ -457,13 +450,10 @@ type ComposerProps = {
   onClose: () => void;
 };
 
-function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: ComposerProps) {
+function Composer({ companyId, to, saved, guess, onPick, role, onClearRole, onClose }: ComposerProps) {
   const qc = useQueryClient();
-  const gmail = useGmail();
   const profile = useProfile().data;
   const resumeFile = profile?.resumeFile ?? null;
-  const [attach, setAttach] = useState(true);
-  const attachResume = attach && resumeFile !== null;
   const root = useRef<HTMLDivElement>(null);
   const bringIntoView = (target: Element | null, block: ScrollLogicalPosition) => {
     if (!target) return;
@@ -476,60 +466,36 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
     bringIntoView(el, "start");
     el.querySelector<HTMLInputElement>("#instr")?.focus({ preventScroll: true });
   }, []);
-  const [draftId, setDraftId] = useState<string | null>(null);
+  /** The draft already waiting for this address, or the one AI just wrote. */
+  const [draft, setDraft] = useState<EditableDraft | null>(saved);
   const [note, setNote] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [instructions, setInstructions] = useState("");
   const [jobPosting, setJobPosting] = useState<string | null>(null);
-  const [adjusted, setAdjusted] = useState<Adjustment | null>(null);
+  const facts = useFactPicker(null);
   const writing = useWritingStyle().data;
 
-  const form = useForm({
-    defaultValues: { toAddress: to, subject: "", body: "" },
-    validators: { onSubmit: sendInput },
-    onSubmit: async ({ value }) => {
-      if (!draftId) return;
-      await api(`/api/emails/${draftId}/send`, { method: "POST", json: { ...value, attachResume } });
-      setSent(true);
-      qc.invalidateQueries({ queryKey: keys.usage });
-      qc.invalidateQueries({ queryKey: keys.company(companyId) });
-    },
-  });
-
-  const draft = useMutation({
-    mutationFn: (adjust: Adjustment | null) =>
-      runAndWait<{ id: string; subject: string; body: string; needsProfile: boolean }>(() =>
-        api<{ runId: string }>("/api/v1/outreach/drafts", {
-          method: "POST",
-          json: {
-            companyId,
-            toAddress: form.getFieldValue("toAddress"),
-            instructions: instructions || undefined,
-            targetRole: role ?? undefined,
-            jobPosting: jobPosting?.trim() || undefined,
-            attachResume,
-            ...(adjust ? { adjust, currentBody: form.getFieldValue("body") } : {}),
-          },
-        }),
+  const write = useMutation({
+    mutationFn: () =>
+      askForDraft(
+        { companyId, toAddress: to, targetRole: role ?? undefined, jobPosting: jobPosting?.trim() || undefined, attachResume: resumeFile !== null },
+        { instructions: instructions.trim() || undefined, ...(facts.touched ? { factIds: facts.ids } : {}) },
       ),
-    onSuccess: (d, adjust) => {
-      setAdjusted(adjust);
-      keepStyle.reset();
-      setDraftId(d.id);
-      form.setFieldValue("subject", d.subject);
-      form.setFieldValue("body", d.body);
-      setNote(d.needsProfile ? "Add your resume in Profile so drafts can mention your real experience." : null);
-      bringIntoView(root.current?.querySelector("#body") ?? null, "center");
+    onSuccess: (d) => {
+      setDraft({ id: d.id, companyId, toAddress: to, subject: d.subject, body: d.body, usedFacts: d.usedFacts });
+      setNote(
+        d.needsProfile
+          ? "Add your resume in Profile so drafts can mention your real experience."
+          : d.missedFacts.length
+            ? `AI left this out: ${d.missedFacts.join("; ")}. Tick it below and press Rewrite, or type it in yourself.`
+            : null,
+      );
+      qc.invalidateQueries({ queryKey: keys.emails });
+      qc.invalidateQueries({ queryKey: keys.company(companyId) });
+      bringIntoView(root.current, "start");
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.usage }),
   });
-
-  const keepStyle = useMutation({
-    mutationFn: (a: Adjustment) => api("/api/profile/style", { method: "PUT", json: { ...writing!.style, template: ADJUSTMENT[a].template } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.style }),
-  });
-  const keepTemplate = adjusted && ADJUSTMENT[adjusted].template;
-  const canKeep = keepTemplate && writing && writing.allowed.includes(keepTemplate) && writing.style.template !== keepTemplate;
 
   if (sent)
     return (
@@ -540,7 +506,7 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
       </Card>
     );
 
-  if (profile && !profile.resumeText.trim())
+  if (profile && !profile.resumeText.trim() && !draft)
     return (
       <div ref={root} className="scroll-mt-24">
         <ResumeFirst companyId={companyId} to={to} role={role} onClose={onClose} />
@@ -550,8 +516,8 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
   return (
     <div ref={root} className="scroll-mt-24">
     <Panel
-      title="Write an email"
-      description={`To ${to}. A new AI draft uses 1 draft credit. Up to 3 rewrites are free.`}
+      title={draft ? "Your email" : "Write an email"}
+      description={draft ? "Edit it here. It saves by itself." : `To ${to}. Uses 1 draft credit.`}
       aside={<button className="font-semibold text-muted hover:text-ink max-lg:-m-2 max-lg:p-3" onClick={onClose}>Close</button>}
     >
       {role && (
@@ -562,20 +528,30 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
           </button>
         </p>
       )}
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <label htmlFor="instr" className="sr-only">Anything the draft should mention</label>
-        <input id="instr" className={inputCls} placeholder="Optional: anything to mention, like “I can join in 2 weeks”" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
-        <Button tone={draftId ? "outline" : "solid"} className="h-11" disabled={draft.isPending} onClick={() => draft.mutate(null)}>
-          {draft.isPending ? "Drafting…" : draftId ? "Redraft" : "Draft with AI"}
-        </Button>
-      </div>
+      {!draft && (
+        <form
+          className="space-y-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            write.mutate();
+          }}
+        >
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <label htmlFor="instr" className="sr-only">Anything the email should mention</label>
+            <input id="instr" maxLength={500} className={inputCls} placeholder="Optional: anything to mention, like “I can join in 2 weeks”" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+            <Button type="submit" className="h-11 shrink-0" disabled={write.isPending}>{write.isPending ? "Writing…" : "Write with AI"}</Button>
+          </div>
+          <FactPicker facts={facts} disabled={write.isPending} />
+          {guess && <GuessNote {...guess} onPick={onPick} />}
+        </form>
+      )}
       {jobPosting !== null && (
-        <div className="mt-3">
+        <div className="mt-4">
           <Label htmlFor="jd">Job description</Label>
           <textarea id="jd" rows={4} maxLength={4000} className={textareaCls} placeholder="Paste it here. AI links your real skills to it." value={jobPosting} onChange={(e) => setJobPosting(e.target.value)} />
         </div>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted">
+      <div className={cx("flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted", !draft && "mt-4")}>
         {jobPosting === null && <button type="button" className="font-medium text-brand hover:underline max-lg:py-2" onClick={() => setJobPosting("")}>Add job description</button>}
         {writing && (
           <span>
@@ -584,79 +560,29 @@ function Composer({ companyId, to, guess, onPick, role, onClearRole, onClose }: 
           </span>
         )}
       </div>
-      {note && <p className="mt-2 text-[13px] font-semibold">{note}</p>}
-
-      <form
-        className="mt-6 space-y-4"
-        noValidate
-        onSubmit={async (e) => {
-          e.preventDefault();
-          await form.handleSubmit().catch(notifyError);
-        }}
-      >
-        {(["toAddress", "subject"] as const).map((name) => (
-          <form.Field key={name} name={name}>
-            {(f) => (
-              <div>
-                <Label htmlFor={name}>{name === "toAddress" ? "To" : "Subject"}</Label>
-                <input id={name} className={inputCls} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
-                <FieldError>{f.state.meta.errors[0]?.message}</FieldError>
-              </div>
-            )}
-          </form.Field>
-        ))}
-        {guess && (
-          <p className="!mt-2 text-[13px] text-muted">
-            This address is a guess. The company doesn&rsquo;t publish it, so your email may bounce.
-            {guess.better && <> <button type="button" onClick={() => onPick(guess.better!)} className="font-medium text-brand underline-offset-4 hover:underline [overflow-wrap:anywhere]">Use {guess.better}</button></>}
-          </p>
-        )}
-        <form.Field name="body">
-          {(f) => (
-            <div>
-              <Label htmlFor="body">Email</Label>
-              <textarea id="body" rows={12} className={cx(textareaCls, "leading-relaxed")} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} />
-              {draftId && (
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {ADJUSTMENTS.map((a) => (
-                    <Button key={a} type="button" tone="outline" size="sm" disabled={draft.isPending} onClick={() => draft.mutate(a)}>
-                      {draft.isPending && draft.variables === a ? "Rewriting…" : ADJUSTMENT[a].label}
-                    </Button>
-                  ))}
-                  {keepStyle.isSuccess ? (
-                    <span role="status" className="text-[13px] text-muted">Saved. New drafts will sound like this.</span>
-                  ) : (
-                    canKeep && (
-                      <button type="button" className="text-[13px] font-medium text-brand hover:underline max-lg:py-2" disabled={keepStyle.isPending} onClick={() => keepStyle.mutate(adjusted)}>
-                        Always write like this
-                      </button>
-                    )
-                  )}
-                </div>
-              )}
-              <FieldError>{f.state.meta.errors[0]?.message}</FieldError>
-            </div>
-          )}
-        </form.Field>
-        <AttachResume file={resumeFile} checked={attach} onChange={setAttach} />
-        <div className="flex flex-wrap items-center gap-3">
-          <form.Subscribe selector={(s) => s.isSubmitting}>
-            {(busy) => (
-              <Button type="submit" size="lg" className="max-sm:w-full" disabled={busy || !draftId}>
-                {busy ? "Sending…" : "Send from Gmail"}
-              </Button>
-            )}
-          </form.Subscribe>
-          {!draftId && <span className="text-[13px] text-muted">Draft first, then edit and send.</span>}
-          {gmail.data && !gmail.data.canSend && (
-            <span className="text-[13px] text-muted">
-              Gmail isn&rsquo;t connected. <Link href="/app/emails" className="font-semibold text-ink underline underline-offset-4">Connect it</Link>
-            </span>
-          )}
-        </div>
-      </form>
+      {note && <p className="mt-3 text-[13px] font-medium" role="status">{note}</p>}
+      {draft && (
+        <DraftEditor
+          key={draft.id}
+          draft={draft}
+          targetRole={role ?? undefined}
+          jobPosting={jobPosting ?? undefined}
+          underTo={guess && <GuessNote {...guess} onPick={onPick} />}
+          onSent={() => setSent(true)}
+          className="mt-4"
+        />
+      )}
     </Panel>
     </div>
+  );
+}
+
+function GuessNote({ better, onPick }: { better: string | null; onPick: (to: string) => void }) {
+  return (
+    <p className="!mt-2 text-[13px] text-muted">
+      This address is a guess. The company doesn&rsquo;t publish it, so your email may bounce.
+      {better && <> <button type="button" onClick={() => onPick(better)} className="font-medium text-brand underline-offset-4 hover:underline [overflow-wrap:anywhere]">Use {better}</button></>}
+    </p>
   );
 }
 

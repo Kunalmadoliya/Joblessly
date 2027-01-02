@@ -1,5 +1,5 @@
 import { extractPages, mapSite, type ExtractedPage } from "@/server/integrations/tavily";
-import { extractContactsFromMarkdown, type FoundContact } from "./contact-extractor";
+import { extractContactsFromMarkdown, settleContacts, type FoundContact } from "./contact-extractor";
 import { fetchXml } from "./safe-fetch";
 import type { CrawlResult } from "./site-crawler";
 
@@ -89,7 +89,7 @@ export async function crawlWithTavily(
   const found = mapped.length ? mapped : pagesFromSitemap(sitemap?.html ?? "");
   const pages = await readPages(choosePages(homepage, domain, found), homepage);
 
-  const contacts = new Map<string, FoundContact>();
+  const contacts: FoundContact[] = [];
   const texts: string[] = [];
   let title = "";
   let description = "";
@@ -104,12 +104,8 @@ export async function crawlWithTavily(
       description = out.description;
     }
     if (texts.join(" ").length < 12_000) texts.push(out.text.slice(0, 3000));
-    for (const c of out.contacts) {
-      const k = `${c.kind}:${c.value}`;
-      const prev = contacts.get(k);
-      if (!prev || prev.confidence < c.confidence) contacts.set(k, c);
-    }
+    contacts.push(...out.contacts);
   });
 
-  return { contacts: [...contacts.values()], pages: pages.length, siteText: texts.join("\n\n"), title, description };
+  return { contacts: settleContacts(contacts, domain), pages: pages.length, siteText: texts.join("\n\n"), title, description };
 }

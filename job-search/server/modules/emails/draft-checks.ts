@@ -1,4 +1,7 @@
+import { isStudentText, SIGN_OFF, STUDENT_TEXT } from "@/lib/email-closing";
 import { mentionsCompany } from "./style-learn";
+
+export { buildClosing, isStudentText } from "@/lib/email-closing";
 
 /** What the prompt asks for. The check allows 10 words less. */
 export const BODY_WORDS = { min: 70, max: 120 } as const;
@@ -18,9 +21,9 @@ const BANNED: { phrase: RegExp; say: string }[] = [
 ];
 
 const STUDENT: { phrase: RegExp; say: string }[] = [
-  { phrase: /\b(?:student|undergrad(?:uate)?|final[- ]year|pursuing)\b/i, say: "Don't describe the candidate as a student." },
-  { phrase: /\b[bm]\.\s?(?:tech|e|sc|com)\b|\b[bm]tech\b|\bbca\b|\bmca\b|\bdegree\b|\bcollege\b/i, say: "Don't mention the degree or college." },
-  { phrase: /\b(?:fresher|intern)\b(?!ship)/i, say: `Don't call the candidate an intern or a fresher; say "I have completed an internship at ...".` },
+  { phrase: STUDENT_TEXT.status, say: "Don't describe the candidate as a student." },
+  { phrase: STUDENT_TEXT.degree, say: "Don't mention the degree or college." },
+  { phrase: STUDENT_TEXT.title, say: `Don't call the candidate an intern or a fresher; say "I have completed an internship at ...".` },
 ];
 
 const NUMBER_WORDS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10" };
@@ -50,9 +53,42 @@ export function factIsGrounded(fact: string, inputs: string): boolean {
   return meaningful.filter((w) => have.has(w)).length / meaningful.length >= 0.75;
 }
 
+const FILLER = new Set("that this have with from into over your their they them were been also more than when which where about while some very just work worked working".split(" "));
+const ENGLISH = /\b(?:the|an?|and|in|of|for|with|to|my|i|is|was|have|at|on|by)\b/i;
+
+/** How much of a fact the text says, allowing for small changes in wording ("won" a prize, "winner" of it). */
+function overlap(fact: string, text: string): number {
+  const stem = (w: string) => w.slice(0, 5);
+  const meaningful = [...new Set(normalize(fact.replace(INPUT_LABEL, "")).filter((w) => (w.length >= 4 && !FILLER.has(w)) || /\d/.test(w)).map(stem))];
+  if (meaningful.length === 0) return 1;
+  const said = new Set(normalize(text).map(stem));
+  return meaningful.filter((w) => said.has(w)).length / meaningful.length;
+}
+
+/** A fact written in Hindi or Hinglish comes out translated, so there we take the model's word that it used it. */
+export function factIsSaid(fact: string, text: string, claimed: string[] = []): boolean {
+  const share = overlap(fact, text);
+  if (share >= 0.5) return true;
+  return (share >= 0.25 || !ENGLISH.test(fact)) && claimed.some((c) => overlap(fact, c) >= 0.8);
+}
+
+const STARTS_WITH_VERB = /^(won|built|led|made|ran|wrote|got|did|grew|taught|sold|cut|can|have|has|speaks?|knows?|\w+ed)\b/i;
+const FIRST_PERSON: Record<string, string> = { has: "have", speaks: "speak", knows: "know" };
+
+/** People note facts without "I" ("Won a hackathon"), and AI sometimes copies them as they are. This makes them full sentences. */
+export function withSubjects(text: string, facts: string[]): string {
+  const start = (s: string) => s.trim().toLowerCase().split(/\s+/).slice(0, 3).join(" ");
+  const noted = new Set(facts.filter((f) => STARTS_WITH_VERB.test(f.trim())).map(start));
+  if (!noted.size) return text;
+  return text
+    .split(/((?<=[.?:])[ \t]+|\n+)/)
+    .map((part) => (noted.has(start(part)) ? part.replace(/^\w+/, (verb) => `I ${FIRST_PERSON[verb.toLowerCase()] ?? verb.toLowerCase()}`) : part))
+    .join("");
+}
+
 /** Short items can be checked word for word. Longer ones are left to the prompt. */
-const neverTerms = (never = "") => never.split(/[,;\n]/).map((t) => t.trim()).filter((t) => t.length >= 3 && t.split(/\s+/).length <= 3);
-const hasTerm = (text: string, term: string) => new RegExp(`(?<![\\p{L}\\p{N}])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(text);
+export const neverTerms = (never = "") => never.split(/[,;\n]/).map((t) => t.trim()).filter((t) => t.length >= 3 && t.split(/\s+/).length <= 3);
+export const hasTerm = (text: string, term: string) => new RegExp(`(?<![\\p{L}\\p{N}])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(text);
 
 export type DraftToCheck = { subject: string; body: string; used_facts: string[] };
 export type DraftFacts = {
@@ -65,9 +101,11 @@ export type DraftFacts = {
   never?: string;
   /** Companies from the emails the style was learned from. They must not show up here. */
   otherCompanies?: string[];
+  /** Facts the user picked for this email. */
+  mustInclude?: string[];
+  /** The user's own words for this email. What they ask for themselves is not held against the draft. */
+  asked?: string;
 };
-
-export const isStudentText = (text: string) => STUDENT.some((s) => s.phrase.test(text));
 
 export function withoutStudentBits(text: string): string {
   return text
@@ -78,18 +116,12 @@ export function withoutStudentBits(text: string): string {
 }
 
 const digitsOf = (s: string) => s.replace(/\D/g, "");
-const SIGN_OFF = /^\s*(thank you|thanks|many thanks|regards|best regards|kind regards|warm regards|thanks and regards|yours sincerely|yours faithfully|sincerely|cheers|best)[,.]?\s*$/i;
-
-const PHONE_LINE = /^[^\p{L}]*(?:(?:phone|mobile|mob|tel|call|ph)\b[^\p{L}]*)?\+?\d[\d\s()-]{7,}\d\s*$/iu;
-
-/** How the email ends: the user's own signature, always with their exact name and phone. */
-export function buildClosing(c: { signOff: string; defaultSignOff: string; signature: string; name: string; phone: string; keepStudent?: boolean }): string {
-  const name = c.name.trim();
-  const lines = c.signature.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const own = lines[0] && SIGN_OFF.test(lines[0]) ? lines.shift()! : "";
-  const signOff = c.signOff.trim() || own || c.defaultSignOff;
-  const rest = lines.filter((l) => !PHONE_LINE.test(l) && !name.toLowerCase().startsWith(l.toLowerCase()) && (c.keepStudent || !isStudentText(l)));
-  return [/[,.]$/.test(signOff) ? signOff : `${signOff},`, name, c.phone.trim(), ...rest].filter(Boolean).join("\n");
+/** "I'm Kunal, a developer" becomes "I'm Kunal Madoliya, a developer". */
+function introduceInFull(text: string, name: string): string {
+  const [first, ...rest] = name.trim().split(/\s+/);
+  if (!rest.length) return text;
+  const safe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(new RegExp(`\\b(I'm|I am|my name is|this is) ${safe(first)}(?![\\p{L}'])(?! ${safe(rest[0])})`, "iu"), (_, lead: string) => `${lead} ${name.trim()}`);
 }
 
 export function repairDraft(draft: { subject: string; body: string }, name: string, phone: string, closing?: string) {
@@ -113,7 +145,7 @@ export function repairDraft(draft: { subject: string; body: string }, name: stri
       else break;
     }
   }
-  const body = `${lines.slice(0, end).join("\n").trimEnd()}\n\n${signature}`;
+  const body = `${introduceInFull(lines.slice(0, end).join("\n").trimEnd(), name)}\n\n${signature}`;
   return { subject: draft.subject.replace(/!/g, "").trim(), body };
 }
 
@@ -132,8 +164,13 @@ export function checkDraft(draft: DraftToCheck, facts: DraftFacts, opts: { lenie
   if (subjectWords > SUBJECT_MAX_WORDS) problems.push(`The subject has ${subjectWords} words. Use at most ${SUBJECT_MAX_WORDS}.`);
 
   const text = `${draft.subject}\n${written}`;
-  for (const b of BANNED) if (b.phrase.test(text)) problems.push(b.say);
-  if (!facts.internshipRole) for (const b of STUDENT) if (b.phrase.test(text)) problems.push(b.say);
+  const broken = (b: { phrase: RegExp }) => b.phrase.test(text) && !b.phrase.test(facts.asked ?? "");
+  for (const b of BANNED) if (broken(b)) problems.push(b.say);
+  if (!facts.internshipRole) for (const b of STUDENT) if (broken(b)) problems.push(b.say);
+
+  // On the last try a draft without one of them still goes to the user, who is told which one is missing.
+  const unsaid = (facts.mustInclude ?? []).filter((f) => !factIsSaid(f, written, draft.used_facts));
+  if (unsaid.length && !opts.lenient) problems.push(`Work these facts into the body, they are in MUST_INCLUDE: ${unsaid.map((f) => `"${f}"`).join(", ")}.`);
 
   for (const term of neverTerms(facts.never)) if (hasTerm(text, term)) problems.push(`The candidate asked never to mention "${term}". Remove it.`);
   for (const company of facts.otherCompanies ?? []) {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ADJUSTMENTS } from "@/lib/email-style";
+import { ADJUSTMENTS, MAX_FACTS, TEMPLATE_IDS, type EmailStyle } from "@/lib/email-style";
 
 export const searchInput = z.object({
   query: z.string().trim().min(2, "Type at least 2 characters.").max(120, "Keep it under 120 characters."),
@@ -40,14 +40,30 @@ export const adminPlanInput = z.object({
 
 export const draftInput = z.object({
   companyId: z.uuid(),
+  /** A saved email to rewrite. Without it, the open draft for this company and address is used. */
+  emailId: z.uuid().optional(),
+  /** The facts the user ticked. Left out when they didn't touch them. */
+  factIds: z.array(z.uuid()).max(MAX_FACTS, `Pick up to ${MAX_FACTS} facts.`).optional(),
   toAddress: z.email("Enter a valid email address."),
   instructions: z.string().max(500).optional(),
   targetRole: z.string().trim().max(80).optional(),
   jobPosting: z.string().trim().max(4000, "Keep the job description under 4,000 characters.").optional(),
   attachResume: z.boolean().optional(),
   adjust: z.enum(ADJUSTMENTS).optional(),
+  /** The email as it is on screen, when AI should change it instead of writing a new one. */
   currentBody: z.string().max(4000).optional(),
 });
+
+export const emailStyleInput = z.object({
+  template: z.enum(TEMPLATE_IDS),
+  describe: z.string().trim().max(400, "Keep it under 400 characters."),
+  greeting: z.string().trim().max(80, "Keep it under 80 characters."),
+  signOff: z.string().trim().max(40, "Keep it under 40 characters.").regex(/^[^\n]*$/, "Use one line."),
+  always: z.string().trim().max(300, "Keep it under 300 characters."),
+  never: z.string().trim().max(300, "Keep it under 300 characters."),
+  sample: z.string().trim().max(3000, "Keep it under 3,000 characters."),
+  learnFromSent: z.boolean(),
+}) satisfies z.ZodType<EmailStyle>;
 
 export const sendInput = z.object({
   toAddress: z.email("Enter a valid email address."),
@@ -59,6 +75,7 @@ export const sendInput = z.object({
 export const emailEditInput = sendInput.omit({ attachResume: true });
 
 export const profileInput = z.object({
+  name: z.string().trim().min(2, "Add your full name.").max(80, "Keep your name under 80 characters."),
   headline: z.string().max(160),
   resumeText: z.string().max(12000),
   targetRoles: z.string().max(300),

@@ -10,30 +10,17 @@ import type { TimedEvent } from "@/server/realtime/events";
 import type { EmailDetail, EmailListRow } from "@/server/modules/emails/emails.service";
 import type { WritingStyleView } from "@/server/modules/emails/style.service";
 import { api } from "./api";
+import { keys } from "./keys";
 import { runAndWait } from "./runs";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
 
-export const keys = {
-  jobs: ["jobs"] as const,
-  pipeline: ["pipeline"] as const,
-  company: (id: string) => ["company", id] as const,
-  usage: ["usage"] as const,
-  style: ["style"] as const,
-  feed: ["feed"] as const,
-  inbox: (filter: string) => ["inbox", filter] as const,
-  sent: ["inbox", "sent"] as const,
-  gmail: ["gmail"] as const,
-  profile: ["profile"] as const,
-  callbacks: ["callbacks"] as const,
-  memories: ["memories"] as const,
-  emails: ["emails"] as const,
-  email: (id: string) => ["email", id] as const,
-};
+export { keys };
 
 export type { Usage } from "@/server/modules/billing/billing.service";
 export type GmailStatus = { googleConfigured: boolean; canSend: boolean; canRead: boolean; inboxSyncEnabled: boolean; lastSyncedAt: string | null };
 export type CandidateType = "" | "intern" | "fresher" | "experienced";
 export type ProfileFields = {
+  name: string;
   headline: string;
   resumeText: string;
   targetRoles: string;
@@ -52,21 +39,27 @@ export type Profile = ProfileFields & { updatedAt: string | null; resumeFile: Re
 const never = () => () => undefined;
 
 /**
- * The sidebar hydrates before the page and may already have filled the cache, while the server's HTML still
- * shows the loading state. Queries used by both stay "loading" until the page has hydrated, so the two match.
+ * The app layout fills the cache with what the server already loaded. The server's HTML shows the loading state,
+ * because it doesn't know the visitor's clock or time zone. These queries stay "loading" until the page has
+ * hydrated, so the two match, and then show the data without asking the server again.
  */
 function useAfterHydration<T>(query: UseQueryResult<T>): UseQueryResult<T> {
   const hydrated = useSyncExternalStore(never, () => true, () => false);
   return hydrated ? query : ({ data: undefined, error: null, isPending: true, isLoading: true, isError: false, isSuccess: false, refetch: query.refetch } as UseQueryResult<T>);
 }
 
-export const useJobs = () => useQuery({ queryKey: keys.jobs, queryFn: () => api<JobRow[]>("/api/jobs") });
-export const usePipeline = () => useQuery({ queryKey: keys.pipeline, queryFn: () => api<PipelineRow[]>("/api/pipeline") });
+export const useJobs = () => useAfterHydration(useQuery({ queryKey: keys.jobs, queryFn: () => api<JobRow[]>("/api/jobs") }));
+export const usePipeline = () => useAfterHydration(useQuery({ queryKey: keys.pipeline, queryFn: () => api<PipelineRow[]>("/api/pipeline") }));
 export const useCompany = (id: string) => useQuery({ queryKey: keys.company(id), queryFn: () => api<CompanyDetail>(`/api/companies/${id}`) });
+/** Starts loading a company when the pointer reaches its row, so it is often there by the click. */
+export function usePrefetchCompany() {
+  const qc = useQueryClient();
+  return (id: string) => void qc.prefetchQuery({ queryKey: keys.company(id), queryFn: () => api<CompanyDetail>(`/api/companies/${id}`) });
+}
 export const useWritingStyle = () => useQuery({ queryKey: keys.style, queryFn: () => api<WritingStyleView>("/api/profile/style") });
 export const useUsage = () => useAfterHydration(useQuery({ queryKey: keys.usage, queryFn: () => api<Usage>("/api/usage") }));
-export const useFeed = () => useQuery({ queryKey: keys.feed, queryFn: () => api<TimedEvent[]>("/api/feed") });
-export const useInbox = (filter: string) => useQuery({ queryKey: keys.inbox(filter), queryFn: () => api<InboxRow[]>(`/api/inbox?filter=${filter}`), enabled: INBOX_ACCESS });
+export const useFeed = () => useAfterHydration(useQuery({ queryKey: keys.feed, queryFn: () => api<TimedEvent[]>("/api/feed") }));
+export const useInbox = (filter: string) => useAfterHydration(useQuery({ queryKey: keys.inbox(filter), queryFn: () => api<InboxRow[]>(`/api/inbox?filter=${filter}`), enabled: INBOX_ACCESS }));
 export type { EmailDetail, EmailListRow };
 /** Live updates can drop, so a list with an email on its way out also checks by itself. */
 export const useEmails = () =>
@@ -77,7 +70,7 @@ export const useEmails = () =>
   });
 export const useEmail = (id: string) => useQuery({ queryKey: keys.email(id), queryFn: () => api<EmailDetail>(`/api/emails/${id}`) });
 export const useGmail = () => useAfterHydration(useQuery({ queryKey: keys.gmail, queryFn: () => api<GmailStatus>("/api/gmail") }));
-export const useCallbacks = () => useQuery({ queryKey: keys.callbacks, queryFn: () => api<CallbackRow[]>("/api/callbacks") });
+export const useCallbacks = () => useAfterHydration(useQuery({ queryKey: keys.callbacks, queryFn: () => api<CallbackRow[]>("/api/callbacks") }));
 
 export function useCallbackAction() {
   const qc = useQueryClient();
@@ -88,7 +81,7 @@ export function useCallbackAction() {
   });
 }
 
-export const useProfile = () => useQuery({ queryKey: keys.profile, queryFn: () => api<Profile>("/api/profile") });
+export const useProfile = () => useAfterHydration(useQuery({ queryKey: keys.profile, queryFn: () => api<Profile>("/api/profile") }));
 
 const rowKeys = new Map<string, string>();
 export const jobRowKey = (id: string) => rowKeys.get(id) ?? id;
@@ -144,7 +137,10 @@ export function useMoveEntry() {
       return { prev };
     },
     onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(keys.pipeline, ctx.prev),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.pipeline }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: keys.pipeline });
+      qc.invalidateQueries({ queryKey: keys.companies });
+    },
   });
 }
 

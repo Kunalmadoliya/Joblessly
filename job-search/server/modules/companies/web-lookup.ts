@@ -1,10 +1,11 @@
 import * as cheerio from "cheerio";
 import OpenAI from "openai";
-import { findPhoneNumbersInText, parsePhoneNumberFromString } from "libphonenumber-js";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { z } from "zod";
 import { isJunkEmail, labelForEmail } from "./crawler/contact-extractor";
 import { normalizeDomain } from "./crawler/domain";
 import { fetchHtml } from "./crawler/safe-fetch";
+import { countryOfDomain, hasCountryCode, mostCommonCountry, phonesInText, readFullPhone, readLocalPhone } from "./phones";
 import { env, features } from "@/lib/env";
 import { OPENAI_TIMEOUT_MS } from "@/server/integrations/openai";
 
@@ -85,10 +86,9 @@ function toCandidates(raw: z.infer<typeof reply>["contacts"], website: string | 
         needle: flatten(value),
       });
     } else {
-      const phone = parsePhoneNumberFromString(c.value, "IN");
-      if (!phone?.isValid()) continue;
-      const value = phone.number;
-      if (seen.has(value)) continue;
+      const value = hasCountryCode(c.value) ? readFullPhone(c.value) : readLocalPhone(c.value, countryOfDomain(website));
+      const phone = value ? parsePhoneNumberFromString(value) : undefined;
+      if (!value || !phone || seen.has(value)) continue;
       seen.add(value);
       out.push({ contact: { kind: "phone", value, label: c.label ?? null, sourceUrl: c.source_url, confidence: 55 }, needle: String(phone.nationalNumber) });
     }
@@ -144,7 +144,7 @@ export async function verifyWebContacts(
     }
     const confidence = own ? Math.min(90, c.contact.confidence + 10) : Math.max(30, c.contact.confidence - 10);
     if (c.contact.kind === "phone") {
-      const value = phoneAsWritten(text, flat, at, c.needle);
+      const value = phoneAsWritten(text, flat, at, c.needle, own ? (who.domain ?? who.website) : null);
       if (value) out.push({ ...c.contact, value, confidence });
       continue;
     }
@@ -155,13 +155,16 @@ export async function verifyWebContacts(
 
 // The search model reformats numbers and can get the country code wrong (a page's
 // "+91 7275128646" came back as "+1 727 512 8646"). Take the number as the page writes it.
-function phoneAsWritten(text: string, flat: string, at: number, national: string): string | null {
-  for (const m of findPhoneNumbersInText(text, "IN")) {
-    if (String(m.number.nationalNumber) === national && m.number.isValid()) return m.number.number;
-  }
+function phoneAsWritten(text: string, flat: string, at: number, national: string, site: string | null): string | null {
+  const home = countryOfDomain(site);
+  const found = phonesInText(text, home).map((p) => p.raw);
+  const full = found.filter(hasCountryCode).map(readFullPhone).filter((p) => p !== null);
+  const same = full.find((p) => p.endsWith(national));
+  if (same) return same;
   const cc = /\+(\d{1,3})$/.exec(flat.slice(Math.max(0, at - 4), at))?.[1];
-  const p = parsePhoneNumberFromString(cc ? `+${cc}${national}` : national, "IN");
-  return p?.isValid() ? p.number : null;
+  if (cc) return readFullPhone(`+${cc}${national}`);
+  const written = found.find((raw) => raw.replace(/\D/g, "").endsWith(national)) ?? national;
+  return readLocalPhone(written, home ?? mostCommonCountry(full));
 }
 
 async function fetchPageText(url: string): Promise<string | null> {

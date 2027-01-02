@@ -16,12 +16,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   devIndicators: false,
-  outputFileTracingIncludes: {
-    "/opengraph-image": ["./assets/**/*"],
-    "/twitter-image": ["./assets/**/*"],
-  },
   async redirects() {
     return [
+      // Old links to the share image, still saved by chat apps and search engines.
+      { source: "/opengraph-image", destination: "/og.png", permanent: true },
+      { source: "/twitter-image", destination: "/og.png", permanent: true },
       { source: "/app/inbox", destination: "/app/emails", permanent: false },
       { source: "/app/emails/:id", destination: "/app/emails?open=:id", permanent: false },
     ];

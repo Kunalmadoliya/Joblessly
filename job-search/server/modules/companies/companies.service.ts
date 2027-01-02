@@ -7,7 +7,7 @@ import { rateLimit } from "@/server/cache/rate-limit";
 import { inngest } from "@/server/inngest/client";
 import { crawlRequested, webSearchRequested } from "@/server/inngest/events";
 import { createRun, findRun, markRunDone, markRunRunning } from "@/server/modules/runs/runs.repository";
-import { createCrawlJob, findCompany, findCompanyDetailForUser, listCrawlJobs, saveContacts } from "./companies.repository";
+import { createCrawlJob, findCompany, findCompanyDetailForUser, listCrawlJobs, listMyCompanies, saveContacts, type MyCompaniesFilter } from "./companies.repository";
 import { webContactsToRows, webLookup, webSearchEnabled, type WebContact } from "./web-lookup";
 
 export type CompanyDetail = NonNullable<Awaited<ReturnType<typeof findCompanyDetailForUser>>>;
@@ -29,6 +29,9 @@ export async function getCompanyDetail(userId: string, companyId: string): Promi
   if (!detail) throw new HttpError(404, "That company isn't in your list.");
   return detail;
 }
+
+export type MyCompanies = Awaited<ReturnType<typeof listMyCompanies>>;
+export const getMyCompanies = (userId: string, filter: MyCompaniesFilter): Promise<MyCompanies> => listMyCompanies(userId, filter);
 
 export const listRecentSearches = (userId: string) => listCrawlJobs(userId);
 

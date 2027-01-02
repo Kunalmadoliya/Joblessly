@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { OG_IMAGE } from "@/lib/page-meta";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
@@ -34,8 +35,9 @@ export const metadata: Metadata = {
     siteName: SITE.name,
     title: SITE.title,
     description: SITE.description,
+    images: [OG_IMAGE],
   },
-  twitter: { card: "summary_large_image", title: SITE.title, description: SITE.description },
+  twitter: { card: "summary_large_image", title: SITE.title, description: SITE.description, images: [OG_IMAGE] },
   appleWebApp: { capable: true, title: SITE.name, statusBarStyle: "default" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
   formatDetection: { telephone: false },

@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import { findPhoneNumbersInText, parsePhoneNumberFromString } from "libphonenumber-js";
+import { countryOfDomain, dropRepeatedPhones, hasCountryCode, mostCommonCountry, phonesInText, readFullPhone, readLocalPhone } from "../phones";
 
 export type FoundContact = {
   kind: "phone" | "email";
@@ -7,7 +7,31 @@ export type FoundContact = {
   label: string | null;
   sourceUrl: string;
   confidence: number;
+  /** For a number the page wrote without a country code: how it was written. The country is settled from the whole site. */
+  local?: string;
 };
+
+/** One row per contact, with each local number read in the country the rest of the site points to. */
+export function settleContacts(found: FoundContact[], companyDomain: string): FoundContact[] {
+  const main = countryOfDomain(companyDomain) ?? mostCommonCountry(found.filter((c) => c.kind === "phone" && !c.local).map((c) => c.value));
+  const full = found.filter((c) => !c.local);
+  const digits = (s: string) => s.replace(/\D/g, "").replace(/^0+/, "");
+  const best = new Map<string, FoundContact>();
+  const add = (c: FoundContact) => {
+    const key = `${c.kind}:${c.value}`;
+    const prev = best.get(key);
+    if (!prev || prev.confidence < c.confidence) best.set(key, c);
+  };
+  full.forEach(add);
+  for (const c of found) {
+    if (!c.local) continue;
+    const local = digits(c.local);
+    const written = full.find((f) => f.kind === "phone" && f.value.endsWith(local));
+    const value = written?.value ?? readLocalPhone(c.local, main);
+    if (value) add({ ...c, value, ...(written ? { local: undefined } : {}) });
+  }
+  return dropRepeatedPhones([...best.values()], { domain: companyDomain });
+}
 
 const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,24}/gi;
 const JUNK_EMAIL = /\.(png|jpe?g|gif|svg|webp|css|js)$|@(example|domain|email|sentry|wixpress|sentry-next)\.|^(abuse|no-?reply|do-?not-?reply|privacy|legal|dmca|security|postmaster|webmaster|unsubscribe)@/i;
@@ -43,32 +67,36 @@ function collectContacts(input: { text: string; mailtos: string[]; tels: string[
     if (!prev || prev.confidence < confidence) found.set(key, { kind: "email", value, label, sourceUrl: pageUrl, confidence });
   };
 
-  const addPhone = (e164: string, labelHint: string | null, base: number) => {
-    const key = `phone:${e164}`;
+  const main = countryOfDomain(companyDomain);
+  const addPhone = (raw: string, labelHint: string | null, base: number) => {
+    const local = hasCountryCode(raw) ? undefined : raw.trim();
+    const e164 = local ? readLocalPhone(local, main) : readFullPhone(raw);
+    if (!e164) return;
+    const key = `phone:${local ? "local" : "full"}:${e164}`;
     const prev = found.get(key);
     const confidence = Math.min(100, base + (isCareerPage ? 10 : 0));
     if (!prev || prev.confidence < confidence)
-      found.set(key, { kind: "phone", value: e164, label: labelHint, sourceUrl: pageUrl, confidence });
+      found.set(key, { kind: "phone", value: e164, label: labelHint, sourceUrl: pageUrl, confidence, ...(local ? { local } : {}) });
   };
 
   for (const m of input.mailtos) addEmail(m);
   for (const t of input.tels) {
-    const p = parsePhoneNumberFromString(t, "IN");
-    if (p?.isValid()) addPhone(p.number, null, 70);
+    let raw = t;
+    try {
+      raw = decodeURIComponent(t);
+    } catch {}
+    addPhone(raw.split(/[;,?]/)[0], null, 70);
   }
   for (const m of text.match(EMAIL_RE) ?? []) addEmail(m);
-  for (const m of findPhoneNumbersInText(text, "IN")) {
-    if (!m.number.isValid()) continue;
-    const raw = text.slice(m.startsAt, m.endsAt);
-
+  for (const { raw, start } of phonesInText(text, main)) {
     if (raw.replace(/\D/g, "").length < 10 || /(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}/.test(raw) || /[,;]/.test(raw)) continue;
-    const before = text.slice(Math.max(0, m.startsAt - 40), m.startsAt).toLowerCase();
+    const before = text.slice(Math.max(0, start - 40), start).toLowerCase();
     const label = /\bhr\b|career|recruit|hiring/.test(before) ? "Hiring" : /fax/.test(before) ? "Fax" : null;
     if (label === "Fax") continue;
     if (!raw.trim().startsWith("+") && !PHONE_CONTEXT.test(before)) continue;
-    addPhone(m.number.number, label, label ? 65 : 50);
+    addPhone(raw, label, label ? 65 : 50);
   }
-  return [...found.values()];
+  return settleContacts([...found.values()], companyDomain);
 }
 
 export function extractContacts(html: string, pageUrl: string, companyDomain: string) {

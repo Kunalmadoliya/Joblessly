@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { signOut, useSession } from "@/lib/auth-client";
+import { signOut } from "@/lib/auth-client";
+import { useUser } from "@/lib/client/user";
 import { DeleteAccount } from "./delete-account";
 import { GmailPanel } from "./settings";
 import { ShareButton } from "./share";
@@ -10,7 +11,7 @@ import { Button, PageHeader, Panel, TextLink } from "./ui";
 
 export function AccountSettings() {
   const router = useRouter();
-  const user = useSession().data?.user;
+  const user = useUser();
 
   return (
     <div>
@@ -24,11 +25,11 @@ export function AccountSettings() {
           <dl className="divide-y divide-line border-y border-line text-[14px]">
             <div className="flex items-center justify-between gap-4 py-3">
               <dt className="text-muted">Name</dt>
-              <dd className="truncate font-medium">{user?.name ?? "…"}</dd>
+              <dd className="truncate font-medium">{user.name}</dd>
             </div>
             <div className="flex items-center justify-between gap-4 py-3">
               <dt className="text-muted">Email</dt>
-              <dd className="truncate font-medium">{user?.email ?? "…"}</dd>
+              <dd className="truncate font-medium">{user.email}</dd>
             </div>
             <div className="flex items-center justify-between gap-4 py-3">
               <dt className="text-muted">Plan</dt>

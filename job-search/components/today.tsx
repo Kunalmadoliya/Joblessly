@@ -6,18 +6,17 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/client/api";
 import { runAndWait } from "@/lib/client/runs";
-import { jobRowKey, keys, useCallbackAction, useCallbacks, useFeed, useGmail, useInbox, useJobs, usePipeline, useProfile, useSearch, useUsage } from "@/lib/client/queries";
+import { jobRowKey, keys, useCallbackAction, useCallbacks, useFeed, useGmail, useInbox, useJobs, usePipeline, usePrefetchCompany, useProfile, useSearch, useUsage } from "@/lib/client/queries";
+import { useUser } from "@/lib/client/user";
 import { INBOX_ACCESS } from "@/lib/gmail-scopes";
-import { searchInput } from "@/lib/validators";
-import { clock, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
+import { searchProblem } from "@/lib/email-fields";
+import { clock, contactCount, formatPhone, shortDate, timeAgo, timeUntil } from "./format";
 import { creditsNote } from "./billing";
 import { GoogleLinks } from "./google-links";
 import { CreditMeter, EASE_OUT } from "./motion";
 import { notifyError } from "./notify";
-import { Pager } from "./pager";
 import { AnchorButton, Badge, Button, ButtonLink, ChipLink, FieldError, Panel, STATUS_UI, TextLink, cx } from "./ui";
 
 export function Today() {
@@ -25,19 +24,23 @@ export function Today() {
     <div>
       <Greeting />
       <ResumeFirst />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <div className="min-w-0 md:col-span-2 [&>*]:h-full"><SearchPanel /></div>
-        <div className="min-w-0 md:col-span-2 xl:col-span-1 [&>*]:h-full"><BoardStrip /></div>
-        <div className="min-w-0 [&>*]:h-full"><CallsPanel /></div>
-        <div className="min-w-0 [&>*]:h-full"><NextUpPanel /></div>
-        <div className="min-w-0 md:col-span-2 xl:col-span-1 [&>*]:h-full"><CreditsPanel /></div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 [&>*]:h-full"><SearchPanel /></div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-4 md:grid-cols-2 xl:grid-cols-1 xl:grid-rows-[auto_1fr] [&>*]:min-w-0">
+          <BoardStrip />
+          <CallsPanel />
+        </div>
+      </div>
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:mt-4 max-sm:gap-4 md:grid-cols-2 [&>*]:min-w-0">
+        <NextUpPanel />
+        <CreditsPanel />
       </div>
     </div>
   );
 }
 
 function Greeting() {
-  const name = useSession().data?.user.name?.trim().split(/\s+/)[0];
+  const name = useUser().name.trim().split(/\s+/)[0];
   const hour = useSyncExternalStore(() => () => undefined, () => new Date().getHours(), () => 12);
   const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const today = useSyncExternalStore(() => () => undefined, () => new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "long" }), () => "");
@@ -104,7 +107,8 @@ const STEPS = [
   ["Keep track", "Your board reminds you when to follow up."],
 ] as const;
 
-const PER_PAGE = 5;
+const SHOWN = 4;
+const CALLS_SHOWN = 3;
 
 /** Ready to type on a computer. On a phone it would open the keyboard over the page. */
 const focusWithKeyboard = (el: HTMLInputElement | null) => {
@@ -125,26 +129,28 @@ function SearchPanel() {
 
   const form = useForm({
     defaultValues: { query: params.get("q") ?? "" },
-    validators: { onSubmit: searchInput },
+    validators: {
+      onSubmit: ({ value }) => {
+        const message = searchProblem(value.query);
+        return message ? { fields: { query: { message } } } : undefined;
+      },
+    },
     onSubmit: async ({ value, formApi }) => {
       const query = value.query.trim();
       formApi.reset({ query: "" });
       try {
         await search.mutateAsync(query);
-        setPage(1);
       } catch {
         formApi.setFieldValue("query", query);
       }
     },
   });
 
-  const [picked, setPage] = useState(1);
-  const recentHeading = useRef<HTMLHeadingElement>(null);
+  const companies = usePipeline().data?.length ?? 0;
+  const prefetch = usePrefetchCompany();
   const all = jobs.data ?? [];
-  const pages = Math.max(1, Math.ceil(all.length / PER_PAGE));
-  const page = Math.min(picked, pages);
-  const first = (page - 1) * PER_PAGE;
-  const list = all.slice(first, first + PER_PAGE);
+  const list = all.slice(0, SHOWN);
+  const stillRunning = all.slice(SHOWN).filter((j) => !["done", "failed"].includes(j.status)).length;
 
   const row = (j: (typeof all)[number]) => {
     const busy = !["done", "failed"].includes(j.status);
@@ -156,6 +162,7 @@ function SearchPanel() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.32, ease: EASE_OUT }}
+        onPointerEnter={() => j.companyId && j.status === "done" && prefetch(j.companyId)}
         className={cx("tile relative rounded-xl px-4 py-3.5 max-sm:px-3 max-sm:py-3", j.status !== "failed" && "tile-hover")}
       >
         <div className="flex items-center gap-3.5 max-sm:gap-3">
@@ -176,7 +183,7 @@ function SearchPanel() {
                 ? "We couldn't find this site. Try the exact web address."
                 : busy
                   ? (lastMessage.get(j.id) ?? "Starting…")
-                  : <>{j.role ? `${j.role}. ` : ""}{j.phones} phone{j.phones === 1 ? "" : "s"}, {j.emails} email{j.emails === 1 ? "" : "s"}<span className="max-sm:hidden">, searched {timeAgo(j.createdAt)}</span></>}
+                  : <>{j.role ? `${j.role}. ` : ""}{contactCount(j)}<span className="max-sm:hidden">, searched {timeAgo(j.createdAt)}</span></>}
             </p>
           </div>
           {j.companyId && j.status === "done" ? (
@@ -186,8 +193,7 @@ function SearchPanel() {
               )}
               {j.phone && !(j.role && j.emails > 0) && (
                 <AnchorButton size="sm" href={`tel:${j.phone}`} aria-label={`Call ${formatPhone(j.phone)}`}>
-                  <span className="hidden sm:inline">Call {formatPhone(j.phone)}</span>
-                  <span className="sm:hidden">Call</span>
+                  Call
                 </AnchorButton>
               )}
               <ButtonLink size="sm" tone="outline" href={`/app/companies/${j.companyId}`} className="max-sm:hidden">Open</ButtonLink>
@@ -233,7 +239,7 @@ function SearchPanel() {
         <form.Subscribe selector={(s) => s.fieldMeta.query?.errors?.[0]}>
           {(err) => <FieldError>{(err as { message?: string } | undefined)?.message}</FieldError>}
         </form.Subscribe>
-                <Import />
+        <Import />
 
         {jobs.data && list.length === 0 && (
           <ol className="mt-6 hidden gap-3 sm:grid sm:grid-cols-3">
@@ -251,24 +257,16 @@ function SearchPanel() {
 
         {list.length > 0 && (
           <>
-            <h2 ref={recentHeading} className="mt-7 scroll-mt-24 text-[13px] font-medium text-muted">Recent searches</h2>
-            <ul key={page} className="mt-3 space-y-2.5">
+            <h2 className="mt-6 text-[13px] font-medium text-muted">Recent searches</h2>
+            <ul className="mt-3 space-y-2.5">
               <AnimatePresence initial={false}>{list.map(row)}</AnimatePresence>
             </ul>
-            {pages > 1 && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <span className="tabular text-[13px] text-muted">{first + 1} to {first + list.length} of {all.length}</span>
-                <Pager
-                  label="Recent searches pages"
-                  page={page}
-                  pages={pages}
-                  onChange={(n) => {
-                    setPage(n);
-                    const h = recentHeading.current;
-                    if (h && h.getBoundingClientRect().top < 0) h.scrollIntoView({ block: "start" });
-                  }}
-                />
-              </div>
+            {stillRunning > 0 && <p className="mt-3 text-[13px] text-muted" role="status">{stillRunning} more {stillRunning === 1 ? "search is" : "searches are"} running.</p>}
+            {companies > 0 && (
+              <ButtonLink href="/app/companies" tone="outline" className="mt-3 w-full !h-11 !text-brand">
+                {companies === 1 ? "See your company" : `See all ${companies} companies`}
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </ButtonLink>
             )}
           </>
         )}
@@ -328,6 +326,7 @@ function CallsPanel() {
     () => "denied",
   );
   const [asked, setAsked] = useState(false);
+  const [all, setAll] = useState(false);
   const count = data?.length ?? 0;
   return (
     <Panel
@@ -342,7 +341,7 @@ function CallsPanel() {
       ) : (
         <ul className="space-y-2.5">
           <AnimatePresence initial={false}>
-            {data!.slice(0, 6).map((c) => {
+            {data!.slice(0, all ? undefined : CALLS_SHOWN).map((c) => {
               const due = new Date(c.dueAt) <= new Date();
               return (
                 <motion.li key={c.id} layout="position" exit={{ opacity: 0, x: 12 }} transition={{ duration: 0.22, ease: EASE_OUT }} className={cx("flex items-center gap-3 rounded-xl p-4 max-sm:p-3", due ? "gloss gloss-sun" : "tile")}>
@@ -369,6 +368,7 @@ function CallsPanel() {
           </AnimatePresence>
         </ul>
       )}
+      {count > CALLS_SHOWN && <button className="mt-3 text-left text-[13px] font-medium text-brand hover:underline max-lg:py-2" onClick={() => setAll((a) => !a)}>{all ? "Show fewer" : `Show all ${count}`}</button>}
       {permission === "default" && !asked && (
         <button
           className="mt-4 text-left text-[13px] font-medium text-muted underline decoration-line-strong underline-offset-4 hover:text-ink"

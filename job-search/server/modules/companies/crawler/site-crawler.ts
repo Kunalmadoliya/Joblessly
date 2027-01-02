@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { extractContacts, type FoundContact } from "./contact-extractor";
+import { extractContacts, settleContacts, type FoundContact } from "./contact-extractor";
 import { fetchHtml } from "./safe-fetch";
 import { loadRobots } from "./robots";
 
@@ -26,7 +26,7 @@ export async function crawlSite(
   const allowed = await loadRobots(origin);
   const queue: string[] = [homepage, ...["/contact", "/contact-us", "/careers", "/about", "/about-us"].map((p) => origin + p)];
   const seen = new Set<string>();
-  const contacts = new Map<string, FoundContact>();
+  const contacts: FoundContact[] = [];
   const texts: string[] = [];
   let title = "";
   let description = "";
@@ -52,11 +52,7 @@ export async function crawlSite(
       description = out.description;
     }
     if (texts.join(" ").length < 12_000) texts.push(out.text.slice(0, 3000));
-    for (const c of out.contacts) {
-      const k = `${c.kind}:${c.value}`;
-      const prev = contacts.get(k);
-      if (!prev || prev.confidence < c.confidence) contacts.set(k, c);
-    }
+    contacts.push(...out.contacts);
 
     const next: string[] = [];
     for (const href of out.links) {
@@ -72,5 +68,5 @@ export async function crawlSite(
     else queue.push(u);
   }
 
-  return { contacts: [...contacts.values()], pages, siteText: texts.join("\n\n"), title, description };
+  return { contacts: settleContacts(contacts, domain), pages, siteText: texts.join("\n\n"), title, description };
 }

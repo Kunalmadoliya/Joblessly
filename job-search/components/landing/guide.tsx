@@ -17,7 +17,7 @@ export function GuidePage({ guide, answer, sections, children }: { guide: Guide;
       "@type": "Article",
       headline: guide.title,
       description: guide.description,
-      image: `${SITE.url}/opengraph-image`,
+      image: `${SITE.url}/og.png`,
       datePublished: guide.published,
       dateModified: guide.updated,
       inLanguage: "en-IN",
